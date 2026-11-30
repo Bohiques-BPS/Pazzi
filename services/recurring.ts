@@ -67,6 +67,10 @@ export interface RecurringPayment {
     cardUnlinkedAt?: string | null;
     deletedAt?: string | null;
     nextChargeDate: string;
+    /** Esperando tarjeta con fechas vencidas: lo que debe (se cobra junto al registrar la tarjeta) y el próximo cobro real. */
+    owedPeriods?: number;
+    owedAmount?: number;
+    upcomingChargeDate?: string;
     lastChargeAt?: string | null;
     lastResult?: string | null;
     failureCount: number;
