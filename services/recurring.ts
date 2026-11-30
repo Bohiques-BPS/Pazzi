@@ -178,6 +178,10 @@ export interface PublicEnroll {
     /** Períodos vencidos que se cobran al autorizar (enrolamiento tardío) y el total de hoy. */
     periodsDue?: number;
     amountDue?: number;
+    /** Desglose al enrolar: período actual (obligatorio) y anteriores sin pagar (el cliente elige). */
+    currentPeriod?: { key: string; label: string; amount: number };
+    previousPeriods?: { key: string; label: string; amount: number }[];
+    nextChargeAfter?: string;
     items?: RecurringItem[] | null;
     interval: RecurringPayment['interval'];
     intervalCount?: number;
@@ -188,7 +192,7 @@ export interface PublicEnroll {
 }
 export const recurringPublic = {
     get: (token: string) => api.get<PublicEnroll>(`/public/recurring/${token}`),
-    enroll: (token: string, body: { card: string; expMonth: string; expYear: string; cvv: string; zipCode?: string; acceptedTerms: boolean }) =>
+    enroll: (token: string, body: { card: string; expMonth: string; expYear: string; cvv: string; zipCode?: string; acceptedTerms: boolean; payPrevious?: string[] }) =>
         api.post<{ success: boolean; reference?: string | null }>(`/public/recurring/${token}/enroll`, body),
     /** El cliente pide cancelar su plan (no cancela solo: avisa al negocio). */
     requestCancel: (token: string, reason: string) => api.post<{ ok: boolean }>(`/public/recurring/${token}/cancel-request`, { reason }),

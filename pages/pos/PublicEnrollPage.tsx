@@ -21,6 +21,8 @@ export const PublicEnrollPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [accepted, setAccepted] = useState(false);
     const [done, setDone] = useState(false);
+    // Períodos anteriores vencidos que el cliente decide pagar hoy (el actual es obligatorio).
+    const [payPrev, setPayPrev] = useState<string[]>([]);
 
     const load = async () => {
         if (!token) return;
@@ -71,13 +73,48 @@ export const PublicEnrollPage: React.FC = () => {
                         <div className="flex justify-between font-bold text-neutral-900 dark:text-white pt-1 border-t border-neutral-100 dark:border-neutral-700">
                             <span>{t('enroll.per_period')}</span><span>{money(data.amount)} · {freq}</span>
                         </div>
-                        {(data.periodsDue ?? 1) > 1 && (
-                            <div className="flex justify-between font-bold text-amber-700 dark:text-amber-400 pt-1">
-                                <span>Hoy se cobran {data.periodsDue} períodos vencidos</span><span>{money(data.amountDue ?? data.amount)}</span>
-                            </div>
-                        )}
                         {data.description && <p className="text-xs text-neutral-500 pt-1">{data.description}</p>}
                     </div>
+
+                    {/* Cobro de hoy: el período actual (obligatorio) y, si hay, los anteriores sin pagar (opcionales). */}
+                    {!alreadyEnrolled && data.currentPeriod && (() => {
+                        const prev = data.previousPeriods || [];
+                        const totalToday = data.currentPeriod.amount + prev.filter(p => payPrev.includes(p.key)).reduce((s, p) => s + p.amount, 0);
+                        const allOn = prev.length > 0 && payPrev.length === prev.length;
+                        return (
+                            <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 p-3 text-sm mb-4 space-y-2">
+                                <div className="font-semibold text-neutral-800 dark:text-neutral-100">Cobro de hoy</div>
+                                <label className="flex items-center gap-2 text-neutral-700 dark:text-neutral-200">
+                                    <input type="checkbox" checked disabled className="h-4 w-4" />
+                                    <span className="flex-1">{data.currentPeriod.label} <span className="text-xs text-neutral-400">(período actual)</span></span>
+                                    <span className="font-medium">{money(data.currentPeriod.amount)}</span>
+                                </label>
+                                {prev.length > 0 && (
+                                    <div className="pt-2 border-t border-neutral-100 dark:border-neutral-700 space-y-1.5">
+                                        <div className="flex items-center justify-between">
+                                            <span className="font-medium text-amber-700 dark:text-amber-400">Períodos anteriores sin pagar ({prev.length})</span>
+                                            <button type="button" onClick={() => setPayPrev(allOn ? [] : prev.map(p => p.key))} className="text-xs text-primary hover:underline">{allOn ? 'Quitar todos' : 'Pagar todos'}</button>
+                                        </div>
+                                        <p className="text-xs text-neutral-500">Marca los que quieres pagar hoy. Los que no marques quedan como saldo pendiente con el negocio.</p>
+                                        {prev.map(p => (
+                                            <label key={p.key} className="flex items-center gap-2 text-neutral-700 dark:text-neutral-200 cursor-pointer">
+                                                <input type="checkbox" checked={payPrev.includes(p.key)} onChange={e => setPayPrev(v => e.target.checked ? [...v, p.key] : v.filter(k => k !== p.key))} className="h-4 w-4" />
+                                                <span className="flex-1">{p.label}</span>
+                                                <span>{money(p.amount)}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                )}
+                                <div className="flex justify-between font-bold text-neutral-900 dark:text-white pt-2 border-t border-neutral-100 dark:border-neutral-700">
+                                    <span>Total a pagar hoy</span><span>{money(totalToday)}</span>
+                                </div>
+                                <p className="text-xs text-neutral-500">
+                                    Recibirás por correo una factura por cada período pagado.
+                                    {data.nextChargeAfter ? ` Próximo cobro automático: ${new Date(data.nextChargeAfter).toLocaleDateString()} (${money(data.amount)}).` : ''}
+                                </p>
+                            </div>
+                        );
+                    })()}
 
                     {alreadyEnrolled ? (
                         <div className="text-center space-y-3 py-4">
@@ -105,11 +142,11 @@ export const PublicEnrollPage: React.FC = () => {
                             <div className={accepted ? '' : 'opacity-50 pointer-events-none select-none'} aria-disabled={!accepted}>
                                 {!accepted && <p className="text-xs text-amber-600 dark:text-amber-400 mb-2">{t('enroll.terms_required')}</p>}
                                 <AgilPayCardForm
-                                    amount={data.amountDue ?? data.amount}
+                                    amount={data.currentPeriod ? data.currentPeriod.amount + (data.previousPeriods || []).filter(p => payPrev.includes(p.key)).reduce((s, p) => s + p.amount, 0) : (data.amountDue ?? data.amount)}
                                     t={t}
                                     onSuccess={() => setDone(true)}
                                     chargeFn={async (card) => {
-                                        const r = await recurringPublic.enroll(token!, { ...card, acceptedTerms: true });
+                                        const r = await recurringPublic.enroll(token!, { ...card, acceptedTerms: true, payPrevious: payPrev });
                                         return { success: !!r.success, reference: r.reference || '' };
                                     }}
                                 />
