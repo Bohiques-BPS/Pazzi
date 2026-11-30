@@ -839,10 +839,13 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                     <section className="space-y-3 border-t border-neutral-100 dark:border-neutral-700 pt-5">
                         <StepTitle n={4} title="Cobro" />
                         <div className="space-y-2">
+                            {/* Solo al crear: al editar no se envía nada (para reenviar está "Enviar por correo" en la lista). */}
+                            {!editId && (
                             <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200">
                                 <input type="checkbox" checked={sendOnCreate} onChange={e => setSendOnCreate(e.target.checked)} className="h-4 w-4" />
                                 {t('posx.invoices.send_on_create')}
                             </label>
+                            )}
                             <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200">
                                 <input type="checkbox" checked={allowPartial} onChange={e => setAllowPartial(e.target.checked)} className="h-4 w-4" />
                                 {t('posx.invoices.allow_partial')}
