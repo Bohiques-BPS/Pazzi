@@ -839,8 +839,14 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                     <section className="space-y-3 border-t border-neutral-100 dark:border-neutral-700 pt-5">
                         <StepTitle n={4} title="Cobro" />
                         <div className="space-y-2">
-                            {/* Solo al crear: al editar no se envía nada (para reenviar está "Enviar por correo" en la lista). */}
-                            {!editId && (
+                            {/* Al editar: solo informativo (marcado si ya se envió); guardar los cambios no reenvía el correo. */}
+                            {editId ? (
+                            <label className="flex items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400 cursor-not-allowed">
+                                <input type="checkbox" checked={!!editingInvoice?.sentAt} disabled readOnly className="h-4 w-4" />
+                                {t('posx.invoices.send_on_create')}
+                                <span className="text-xs">{editingInvoice?.sentAt ? '(ya se envió; no se volverá a enviar al guardar)' : '(no se envió; para enviarla usa «Enviar por correo» en la lista)'}</span>
+                            </label>
+                            ) : (
                             <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200">
                                 <input type="checkbox" checked={sendOnCreate} onChange={e => setSendOnCreate(e.target.checked)} className="h-4 w-4" />
                                 {t('posx.invoices.send_on_create')}
