@@ -22,6 +22,8 @@ import { inventoryService } from '../../services/inventory';
 import { ApiError } from '../../services/api';
 import { z } from 'zod';
 import { zodIssuesToFieldErrors } from '../../schemas/common.schema';
+import { BundleItemsEditor } from '../../components/products/BundleItemsEditor';
+import { bundleTotal } from '../../utils/bundles';
 
 // Subset del productSchema centrado en los campos que el form maneja directamente.
 // La validación de business (sucursales activas, fecha range, etc.) sigue en validateForm.
@@ -82,6 +84,7 @@ const fieldToTabMap: Record<string, string> = {
     priceLevels: 'Niveles de Precio',
     hasVariations: 'Variaciones',
     variations: 'Variaciones',
+    bundleItems: 'Paquete',
     displayOnScreen: 'Configuración POS',
     requiresSerialNumber: 'Configuración POS',
     useKitchenPrinter: 'Configuración POS',
@@ -433,10 +436,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
 
         // Reglas de negocio que no caben en el schema
         if (!formData.category) errors.category = t('pmx.product.err_category');
+        if (formData.isBundle && !(formData.bundleItems || []).length) errors.bundleItems = 'Agrega al menos un producto al paquete';
 
         const activeBranches = branches.filter(b => b.isActive);
 
-        if (formData.unitPrice && formData.costPrice && formData.unitPrice < formData.costPrice) {
+        if (!formData.isBundle && formData.unitPrice && formData.costPrice && formData.unitPrice < formData.costPrice) {
             errors.unitPrice = t('pmx.product.err_price_below_cost');
         }
 
@@ -518,7 +522,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                 ...formData,
                 imageUrl: finalImageUrl,
                 categoryId: formData.category || null, // Usar null para que viaje en el JSON
-                unitPrice: Number(formData.unitPrice),
+                // Paquete: su precio es la suma de sus productos; los datos del editor no se envían.
+                unitPrice: formData.isBundle ? bundleTotal(formData.bundleItems || []) : Number(formData.unitPrice),
+                ...(formData.isBundle
+                    ? { bundleItems: (formData.bundleItems || []).map(b => ({ productId: b.productId, variationId: b.variationId || null, quantity: b.quantity, unitPrice: Number(b.unitPrice) || 0 })) }
+                    : (productToEdit as any)?.isBundle ? { isBundle: false, bundleItems: null } : {}),
                 ivaRate: Number(formData.ivuRate), // Alineado con Prisma
                 costPrice: Number(formData.costPrice || 0),
                 profit: Number(formData.profit || 0),
@@ -609,6 +617,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
         { id: 'Especificaciones', label: t('product.tab.specs') },
         { id: 'Niveles de Precio', label: t('product.tab.prices') },
         { id: 'Variaciones', label: t('product.tab.variations') },
+        { id: 'Paquete', label: 'Paquete' },
         { id: 'Configuración POS', label: t('product.tab.pos') },
         { id: 'Avanzado', label: t('pmx.common.advanced') },
     ];
@@ -1260,6 +1269,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                                 </>
                             )}
                         </div>
+                    )}
+
+                    {activeTab === 'Paquete' && (
+                        <BundleItemsEditor
+                            enabled={!!formData.isBundle}
+                            items={formData.bundleItems || []}
+                            selfId={productToEdit?.id}
+                            error={fieldErrors.bundleItems}
+                            onToggle={on => setFormData(prev => ({ ...prev, isBundle: on, ...(on ? { hasVariations: false, allowNoStock: true } : {}) }))}
+                            onChange={items => setFormData(prev => ({ ...prev, bundleItems: items, unitPrice: bundleTotal(items) }))}
+                        />
                     )}
 
                     {activeTab === 'Configuración POS' && (

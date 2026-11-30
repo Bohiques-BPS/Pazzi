@@ -40,6 +40,8 @@ import { ManualPriceModal } from '../../components/pos/ManualPriceModal';
 import { GeneralItemModal } from '../../components/pos/GeneralItemModal';
 import { PunchModal } from '../../components/pos/PunchModal';
 import { productsService } from '../../services/products';
+import { newBundleKey } from '../../utils/bundles';
+import { BundleCartHeader, isBundleGroupStart } from '../../components/pos/BundleCartHeader';
 
 // Precio manual: la caja pide el precio al agregar productos/variantes con "Pedir precio manual al vender".
 // Poner en false para apagarlo en todas las cajas (se agregan con su precio base).
@@ -882,9 +884,76 @@ export function useCashierController() {
         if (productSearchRef.current) productSearchRef.current.focus();
     };
 
+    // ── Paquetes (bundles) ──
+    // Un paquete se agrega como sus productos por separado (cada uno con su precio dentro del paquete y
+    // descontando su propio inventario). Las líneas de una misma unidad comparten bundleKey; se guarda la
+    // composición original para poder "volver a poner" lo que el cajero quitó.
+    const bundleDefsRef = useRef<Map<string, CartItem[]>>(new Map());
+    const addBundleToCart = async (bundle: Product, q: number) => {
+        const comps = (bundle.bundleItems || []).filter(c => c && c.productId && c.quantity > 0);
+        if (!comps.length) { toast.error('Este paquete no tiene productos.'); return; }
+        const key = newBundleKey();
+        try {
+            const prods = await Promise.all(comps.map(c =>
+                (products.find(x => x.id === c.productId) as Product | undefined) || productsService.getByIdNormalized(c.productId).catch(() => null)));
+            const lines: CartItem[] = [];
+            comps.forEach((c, i) => {
+                const p: any = prods[i];
+                if (!p) return;
+                const v = c.variationId ? (p.variations || []).find((x: any) => x.id === c.variationId) : null;
+                lines.push({
+                    ...p,
+                    id: `${p.id}${v ? `::${v.id}` : ''}::${key}`,
+                    productId: p.id,
+                    name: v ? `${p.name} — ${v.name}` : p.name,
+                    ...(v ? { variationId: v.id, variationName: v.name, skus: v.sku ? [v.sku] : p.skus } : {}),
+                    unitPrice: Number(c.unitPrice) || 0,
+                    quantity: c.quantity * q,
+                    bundleId: bundle.id,
+                    bundleName: bundle.name,
+                    bundleKey: key,
+                } as CartItem);
+            });
+            if (!lines.length) { toast.error('No se pudieron cargar los productos del paquete.'); return; }
+            if (lines.length < comps.length) toast.warning('Algunos productos del paquete ya no existen y no se agregaron.');
+            bundleDefsRef.current.set(key, lines);
+            setCart(prev => [...prev, ...lines]);
+        } catch {
+            toast.error('No se pudo cargar el paquete.');
+        } finally {
+            setQuantityInput('1');
+            pendingQtyRef.current = 1;
+            if (productSearchRef.current) productSearchRef.current.focus();
+        }
+    };
+    // Productos del paquete que el cajero quitó (se pueden volver a poner).
+    const bundleMissingCount = (key: string) => {
+        const defs = bundleDefsRef.current.get(key);
+        return defs ? defs.filter(d => !cart.some(ci => ci.id === d.id)).length : 0;
+    };
+    const restoreBundle = (key: string) => {
+        const defs = bundleDefsRef.current.get(key);
+        if (!defs) return;
+        setCart(prev => {
+            const missing = defs.filter(d => !prev.some(ci => ci.id === d.id));
+            if (!missing.length) return prev;
+            let last = -1;
+            prev.forEach((ci, i) => { if (ci.bundleKey === key) last = i; });
+            if (last < 0) return [...prev, ...missing];
+            return [...prev.slice(0, last + 1), ...missing, ...prev.slice(last + 1)];
+        });
+    };
+    // Quitar el paquete completo pasa por el mismo control (PIN) que quitar una línea.
+    const requestRemoveBundle = (key: string) => {
+        const first = cart.find(ci => ci.bundleKey === key);
+        if (!first) return;
+        handleRequestItemDelete({ ...first, id: `bundle:${key}`, name: `Paquete ${first.bundleName || ''}`.trim() } as CartItem);
+    };
+
     const addProductToCart = (product: Product, qty: number = 1) => {
         setPosError(null);
         const q = Math.max(1, Math.floor(qty) || 1);
+        if (product.isBundle) { addBundleToCart(product, q); return; }
         pendingQtyRef.current = q; // se usa cuando el producto abre un modal (variación / precio manual)
         // Si el producto tiene variaciones, primero se elige cuál (cada una con su precio/SKU).
         if (product.hasVariations && Array.isArray(product.variations) && product.variations.length > 0) {
@@ -1006,6 +1075,11 @@ export function useCashierController() {
     // Elimina la línea del carrito.
     const removeCartItem = (productId: string) => {
         setPosError(null);
+        if (productId.startsWith('bundle:')) {
+            const key = productId.slice('bundle:'.length);
+            setCart(prev => prev.filter(item => item.bundleKey !== key));
+            return;
+        }
         setCart(prev => prev.filter(item => item.id !== productId));
     };
 
@@ -1738,6 +1812,9 @@ export function useCashierController() {
         handleCameraScan,
         updateQuantity,
         removeCartItem,
+        bundleMissingCount,
+        restoreBundle,
+        requestRemoveBundle,
         updateItemNote,
         itemToDelete,
         setItemToDelete,
@@ -1938,6 +2015,9 @@ export function renderCashierGate(c: CashierController): React.ReactElement | nu
         handleCameraScan,
         updateQuantity,
         removeCartItem,
+        bundleMissingCount,
+        restoreBundle,
+        requestRemoveBundle,
         updateItemNote,
         itemToDelete,
         setItemToDelete,
@@ -2206,6 +2286,9 @@ export const CashierModals: React.FC<{ c: CashierController; variant?: 'classic'
         handleCameraScan,
         updateQuantity,
         removeCartItem,
+        bundleMissingCount,
+        restoreBundle,
+        requestRemoveBundle,
         updateItemNote,
         itemToDelete,
         setItemToDelete,
@@ -2770,6 +2853,9 @@ export const POSCashierPage: React.FC = () => {
         handleCameraScan,
         updateQuantity,
         removeCartItem,
+        bundleMissingCount,
+        restoreBundle,
+        requestRemoveBundle,
         updateItemNote,
         itemToDelete,
         setItemToDelete,
@@ -3014,8 +3100,13 @@ export const POSCashierPage: React.FC = () => {
                             </div>
                         ) : (
                             <div className="divide-y divide-gray-200 dark:divide-neutral-700">
-                                {cart.map(item => (
-                                    <div key={item.id} className="flex flex-col sm:grid sm:grid-cols-12 items-start sm:items-center p-2 sm:p-3 gap-2 sm:gap-3">
+                                {cart.map((item, idx) => (
+                                    <React.Fragment key={item.id}>
+                                    {isBundleGroupStart(cart, idx) && (
+                                        <BundleCartHeader cart={cart} bundleKey={item.bundleKey!} missing={bundleMissingCount(item.bundleKey!)}
+                                            onRestore={() => restoreBundle(item.bundleKey!)} onRemove={() => requestRemoveBundle(item.bundleKey!)} />
+                                    )}
+                                    <div className={`flex flex-col sm:grid sm:grid-cols-12 items-start sm:items-center p-2 sm:p-3 gap-2 sm:gap-3 ${item.bundleKey ? 'border-l-4 border-violet-200 dark:border-violet-800' : ''}`}>
                                         <div
                                             className="flex w-full sm:col-span-6 items-center gap-3 cursor-pointer"
                                             onClick={() => setEditingLineId(item.id)}
@@ -3089,6 +3180,7 @@ export const POSCashierPage: React.FC = () => {
                                             </div>
                                         </div>
                                     </div>
+                                    </React.Fragment>
                                 ))}
                             </div>
                         )}

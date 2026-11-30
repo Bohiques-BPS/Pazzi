@@ -796,6 +796,9 @@ export const DataProvider: React.FC<{children: React.ReactNode}> = ({ children }
                 note: (item as any).note || undefined,
                 discountReason: (item as any).discount?.reason || undefined,
                 discountAuthorizedBy: (item as any).discount?.authorizedBy || undefined,
+                bundleId: (item as any).bundleId || undefined,
+                bundleName: (item as any).bundleName || undefined,
+                bundleKey: (item as any).bundleKey || undefined,
             }));
 
             // Desglose de pagos: si el modal envió varios, se mandan tal cual; si no, se sintetiza

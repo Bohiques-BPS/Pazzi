@@ -289,6 +289,9 @@ export interface Product {
     supplierId?: string;
     hasVariations?: boolean;
     variations?: ProductVariation[];
+    /** Paquete (bundle): al venderlo se agregan sus productos como líneas separadas. */
+    isBundle?: boolean;
+    bundleItems?: BundleItem[] | null;
     barcode2?: string;
     isActive?: boolean;
     barcode13Digits?: string;
@@ -562,6 +565,19 @@ export interface Project {
     paymentDueDate?: string;
 }
 
+/** Producto dentro de un paquete. unitPrice = precio de ese producto dentro del paquete. */
+export interface BundleItem {
+    productId: string;
+    variationId?: string | null;
+    quantity: number;
+    unitPrice: number;
+    name?: string;
+    variationName?: string | null;
+    /** Solo en el editor (no se guarda): precio normal y variaciones disponibles. */
+    regularPrice?: number;
+    variations?: { id: string; name: string; unitPrice: number }[];
+}
+
 export type CartItem = Product & {
     quantity: number;
     discount?: {
@@ -581,6 +597,10 @@ export type CartItem = Product & {
     variationName?: string;
     /** Precio cambiado en la caja con PIN de gerente: precio original y quién lo autorizó. */
     priceOverride?: { originalPrice: number; authorizedBy: string };
+    /** Línea que vino de un paquete: id/nombre del paquete y clave de la unidad del paquete. */
+    bundleId?: string;
+    bundleName?: string;
+    bundleKey?: string;
 };
 
 export interface Sale {

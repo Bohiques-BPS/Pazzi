@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BundleCartHeader, isBundleGroupStart } from '../../components/pos/BundleCartHeader';
 import { useData } from '../../contexts/DataContext';
 import { UserRole, type Product, type CartItem } from '../../types';
 import { DEFAULT_CLIENT_ID } from '../../constants';
@@ -59,6 +60,7 @@ export const ModernCashierPage: React.FC = () => {
         enabledMethods, activeModal, setActiveModal, isShiftActive, shiftTooLong, shiftHoursOpen,
         addProductToCart, searchProductsRemote, setShowGeneralItem, setShowScanCamera,
         updateQuantity, handleRequestItemDelete, setEditingLineId, handleOpenDiscountModal,
+        bundleMissingCount, restoreBundle, requestRemoveBundle,
         handleOpenPaymentModal, clearCart, heldCarts, posError, setPosError,
         subtotal, globalDiscountAmount, generalDiscount, setGeneralDiscount, tax, taxState, taxMunicipal, taxReduced, total,
         isCurrentCajaApplyIVU, currentCajaName, isCurrentCajaExternal, selectableBranches, selectedBranchId, chooseBranch,
@@ -421,10 +423,15 @@ export const ModernCashierPage: React.FC = () => {
                             </div>
                         ) : (
                             <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                                {cart.map(it => {
+                                {cart.map((it, idx) => {
                                     const unit = lineUnit(it);
                                     return (
-                                        <li key={it.id} className="px-4 py-2.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/60">
+                                        <React.Fragment key={it.id}>
+                                        {isBundleGroupStart(cart, idx) && (
+                                            <li><BundleCartHeader compact cart={cart} bundleKey={it.bundleKey!} missing={bundleMissingCount(it.bundleKey!)}
+                                                onRestore={() => restoreBundle(it.bundleKey!)} onRemove={() => requestRemoveBundle(it.bundleKey!)} /></li>
+                                        )}
+                                        <li className={`px-4 py-2.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/60 ${it.bundleKey ? 'border-l-4 border-violet-200 dark:border-violet-800' : ''}`}>
                                             <div className="flex items-start gap-2">
                                                 <button type="button" onClick={() => setEditingLineId(it.id)} className="flex-1 min-w-0 text-left" title="Tocar para cantidad, descuento, nota o eliminar">
                                                     <div className="font-medium leading-tight truncate">{it.name}</div>
@@ -452,6 +459,7 @@ export const ModernCashierPage: React.FC = () => {
                                                 <button type="button" onClick={() => handleRequestItemDelete(it)} className="h-9 w-11 rounded-md flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30" title="Quitar" aria-label={`Quitar ${it.name}`}><XMarkIcon className="w-5 h-5" /></button>
                                             </div>
                                         </li>
+                                        </React.Fragment>
                                     );
                                 })}
                                 <div ref={listEndRef} />
