@@ -183,6 +183,10 @@ export const clientsService = {
       ...(params.docs && params.docs.length ? { docs: params.docs.join(',') } : {}),
     } as any),
 
+  /** Envía el estado de cuenta (PDF generado en el navegador) al correo del cliente u otro. */
+  emailStatement: (id: string, body: { to?: string | null; pdfBase64: string; filename?: string; balance?: number; periodLabel?: string; message?: string | null }) =>
+    api.post<{ ok: boolean; to: string; delivered: boolean }>(`/clients/${id}/statement/email`, body),
+
   /** Histórico de recibos de pago (abonos) del cliente. */
   getPaymentReceipts: (id: string) =>
     api.get<PaymentReceipt[]>(`/clients/${id}/payment-receipts`),

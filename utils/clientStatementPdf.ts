@@ -216,3 +216,10 @@ export async function downloadStatementPdf(st: ClientStatement, biz: InvoicePdfB
     const logo = await loadImageAsDataUrl(biz.logoUrl);
     buildStatementDoc(st, biz, logo).save(fileName(st));
 }
+
+/** PDF en base64 (sin el prefijo data:) para enviarlo por correo desde el servidor. */
+export async function statementPdfBase64(st: ClientStatement, biz: InvoicePdfBusiness): Promise<{ base64: string; filename: string }> {
+    const logo = await loadImageAsDataUrl(biz.logoUrl);
+    const uri = buildStatementDoc(st, biz, logo).output('datauristring') as string;
+    return { base64: uri.slice(uri.indexOf(',') + 1), filename: fileName(st) };
+}

@@ -4,9 +4,10 @@ import { clientsService, type ClientStatement, type StatementDocument } from '..
 import { ApiError } from '../../services/api';
 import { useGlobalSettings } from '../../contexts/GlobalSettingsContext';
 import { invoicePdfBusinessFromSettings } from '../pos/InvoiceModals';
-import { statementPdfBlobUrl, downloadStatementPdf } from '../../utils/clientStatementPdf';
+import { statementPdfBlobUrl, downloadStatementPdf, statementPdfBase64, statementPeriodLabel } from '../../utils/clientStatementPdf';
+import { toast } from '../../hooks/useToast';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSES } from '../../constants';
-import { PrinterIcon } from '../icons';
+import { PrinterIcon, EnvelopeIcon } from '../icons';
 import { formatDate } from '../../utils/dateFormat';
 
 type Mode = 'general' | 'selected';
@@ -125,6 +126,37 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
 
     const due = statement ? (statement.mode === 'selected' ? statement.totals.balance : statement.totals.accountBalance) : 0;
 
+    // ── Enviar por correo ──
+    const [emailOpen, setEmailOpen] = useState(false);
+    const [emailTo, setEmailTo] = useState('');
+    const [emailMsg, setEmailMsg] = useState('');
+    const [sending, setSending] = useState(false);
+    useEffect(() => { if (!isOpen) { setEmailOpen(false); setEmailMsg(''); setEmailTo(''); } }, [isOpen]);
+    const openEmail = () => {
+        if (!emailTo) setEmailTo(statement?.client.email || '');
+        setEmailOpen(o => !o);
+    };
+    const sendEmail = async () => {
+        if (!statement || !clientId) return;
+        const to = emailTo.trim();
+        if (!/.+@.+\..+/.test(to)) { toast.error('Escribe un correo válido.'); return; }
+        setSending(true);
+        try {
+            const { base64, filename } = await statementPdfBase64(statement, biz);
+            const r = await clientsService.emailStatement(clientId, {
+                to, pdfBase64: base64, filename, balance: due,
+                periodLabel: statementPeriodLabel(statement).toLowerCase(), message: emailMsg.trim() || null,
+            });
+            if (r.delivered) toast.success(`Estado de cuenta enviado a ${r.to}`);
+            else toast.warning('El correo no está configurado en este servidor: no se envió de verdad.');
+            setEmailOpen(false);
+        } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : 'No se pudo enviar el estado de cuenta.');
+        } finally {
+            setSending(false);
+        }
+    };
+
     return (
         <Modal isOpen={isOpen} onClose={onClose} title={`Estado de cuenta${clientName ? ` — ${clientName}` : ''}`} size="7xl">
             <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-4 min-h-[70vh]">
@@ -207,14 +239,38 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
                         </div>
                     )}
 
-                    <div className="mt-auto flex gap-2">
-                        <button type="button" disabled={!statement || loading} onClick={() => statement && downloadStatementPdf(statement, biz)} className={`${BUTTON_PRIMARY_SM_CLASSES} flex-1 disabled:opacity-50`}>
+                    <div className="mt-auto grid grid-cols-2 gap-2">
+                        <button type="button" disabled={!statement || loading} onClick={() => statement && downloadStatementPdf(statement, biz)} className={`${BUTTON_PRIMARY_SM_CLASSES} col-span-2 disabled:opacity-50`}>
                             Descargar PDF
                         </button>
-                        <button type="button" disabled={!pdfUrl || loading} onClick={print} className={`${BUTTON_SECONDARY_SM_CLASSES} flex items-center gap-1.5 disabled:opacity-50`}>
+                        <button type="button" disabled={!pdfUrl || loading} onClick={print} className={`${BUTTON_SECONDARY_SM_CLASSES} flex items-center justify-center gap-1.5 disabled:opacity-50`}>
                             <PrinterIcon className="w-4 h-4" /> Imprimir
                         </button>
+                        <button type="button" disabled={!statement || loading} onClick={openEmail} title="Enviar por correo"
+                            className={`${BUTTON_SECONDARY_SM_CLASSES} flex items-center justify-center gap-1.5 disabled:opacity-50 ${emailOpen ? 'ring-1 ring-primary text-primary' : ''}`}>
+                            <EnvelopeIcon className="w-4 h-4" /> Correo
+                        </button>
                     </div>
+                    {emailOpen && statement && (
+                        <div className="rounded-md border border-neutral-200 dark:border-neutral-700 p-3 space-y-2 bg-neutral-50 dark:bg-neutral-900">
+                            <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">Enviar a
+                                <input type="email" value={emailTo} onChange={e => setEmailTo(e.target.value)} placeholder="correo@cliente.com"
+                                    className={`${INPUT_SM_CLASSES} w-full mt-1`} autoFocus />
+                            </label>
+                            <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">Mensaje (opcional)
+                                <textarea value={emailMsg} onChange={e => setEmailMsg(e.target.value)} rows={3} maxLength={2000}
+                                    placeholder="Ej.: Le recordamos que tiene facturas vencidas…"
+                                    className={`${INPUT_SM_CLASSES} !h-auto w-full mt-1 resize-none`} />
+                            </label>
+                            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">Se envía este mismo PDF adjunto. Si el cliente responde, le llega al correo del negocio.</p>
+                            <div className="flex justify-end gap-2">
+                                <button type="button" onClick={() => setEmailOpen(false)} className="text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-200 px-2">Cancelar</button>
+                                <button type="button" disabled={sending} onClick={sendEmail} className={`${BUTTON_PRIMARY_SM_CLASSES} !text-sm disabled:opacity-50`}>
+                                    {sending ? 'Enviando…' : 'Enviar'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Vista previa */}
