@@ -142,6 +142,27 @@ export interface PaymentReceipt {
   allocations: PaymentReceiptAllocation[];
 }
 
+/** Estado de cuenta (GET /clients/:id/statement). */
+export interface StatementPayment { date: string; amount: number; method: string | null; reference: string | null }
+export interface StatementDocument {
+  key: string; type: 'sale' | 'invoice'; id: string; number: number | null; label: string;
+  date: string; dueDate: string | null; description: string;
+  total: number; paid: number; balance: number; daysOverdue: number; payments: StatementPayment[];
+}
+export interface StatementMovement {
+  date: string; kind: 'charge' | 'payment'; doc: string; description: string; amount: number;
+  method?: string | null; reference?: string | null; balance: number;
+}
+export interface ClientStatement {
+  mode: 'general' | 'selected';
+  generatedAt: string; today: string; from: string | null; to: string | null; timezone: string;
+  client: { id: string; name: string; lastName: string; displayName: string | null; companyName: string | null; email: string | null; phone: string | null; address: string | null; creditLimit: number | null };
+  openingBalance: number; closingBalance: number;
+  movements: StatementMovement[]; documents: StatementDocument[];
+  aging: { current: number; d1_30: number; d31_60: number; d61_90: number; d90p: number };
+  totals: { charged: number; paid: number; balance: number; accountBalance: number };
+}
+
 export const clientsService = {
   getAll: (filters?: { search?: string; clientType?: string; isActive?: boolean; withBalance?: boolean; withLayaway?: boolean; includeCredit?: boolean }) =>
     api.get<ClientRecord[]>('/clients', filters as any),
@@ -154,6 +175,13 @@ export const clientsService = {
   /** Asigna el límite de crédito del cliente. Exige PIN de supervisor (gerente). */
   setCreditLimit: (id: string, creditLimit: number, pin: string) =>
     api.put<{ id: string; creditLimit: number }>(`/clients/${id}/credit-limit`, { creditLimit, pin }),
+
+  /** Estado de cuenta: general (con período) o de documentos elegidos (docs = ['i:<id>', 's:<id>']). */
+  getStatement: (id: string, params: { from?: string; to?: string; docs?: string[] } = {}) =>
+    api.get<ClientStatement>(`/clients/${id}/statement`, {
+      ...(params.from ? { from: params.from } : {}), ...(params.to ? { to: params.to } : {}),
+      ...(params.docs && params.docs.length ? { docs: params.docs.join(',') } : {}),
+    } as any),
 
   /** Histórico de recibos de pago (abonos) del cliente. */
   getPaymentReceipts: (id: string) =>

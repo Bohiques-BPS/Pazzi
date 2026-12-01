@@ -5,7 +5,8 @@ import { useData } from '../../contexts/DataContext';
 import { DataTable, TableColumn } from '../../components/DataTable';
 import { ClientFormModal } from './ClientFormModal';
 import { ConfirmationModal } from '../../components/Modal';
-import { PlusIcon, EditIcon, DeleteIcon, EyeIcon, ClipboardDocumentListIcon, BanknotesIcon, DocumentTextIcon } from '../../components/icons';
+import { PlusIcon, EditIcon, DeleteIcon, EyeIcon, ClipboardDocumentListIcon, BanknotesIcon, DocumentTextIcon, DocumentArrowDownIcon } from '../../components/icons';
+import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { ImportModal, type ImportFieldDef } from '../../components/ui/ImportModal';
 import { firstName as wpFirstName, lastName as wpLastName } from '../../utils/wpImport';
@@ -49,6 +50,7 @@ export const ClientsListPage: React.FC = () => {
     const [itemToDeleteId, setItemToDeleteId] = useState<string | null>(null);
 
     const [clientForAccount, setClientForAccount] = useState<Client | null>(null);
+    const [clientForStatement, setClientForStatement] = useState<Client | null>(null);
     const [clientForDetail, setClientForDetail] = useState<Client | null>(null);
     const [clientForPOSReport, setClientForPOSReport] = useState<Client | null>(null);
     const [clientForInvoice, setClientForInvoice] = useState<Client | null>(null);
@@ -225,6 +227,16 @@ export const ClientsListPage: React.FC = () => {
                             </PermissionGate>
                             <PermissionGate require="clients.viewAccount">
                                 <button
+                                    onClick={() => setClientForStatement(client)}
+                                    className="text-rose-600 dark:text-rose-400 p-1 hover:text-rose-800"
+                                    title="Estado de cuenta (PDF)"
+                                    aria-label={`Estado de cuenta en PDF de ${client.name}`}
+                                >
+                                    <DocumentArrowDownIcon className="w-5 h-5" />
+                                </button>
+                            </PermissionGate>
+                            <PermissionGate require="clients.viewAccount">
+                                <button
                                     onClick={() => setClientForPOSReport(client)}
                                     className="text-emerald-600 dark:text-emerald-400 p-1 hover:text-emerald-800"
                                     title={t('pmx.client.pos_report')}
@@ -278,6 +290,12 @@ export const ClientsListPage: React.FC = () => {
                 isOpen={!!clientForAccount}
                 onClose={() => setClientForAccount(null)}
                 client={clientForAccount}
+            />
+            <ClientStatementModal
+                isOpen={!!clientForStatement}
+                onClose={() => setClientForStatement(null)}
+                clientId={clientForStatement?.id || null}
+                clientName={clientForStatement ? clientDocName(clientForStatement) : undefined}
             />
             <ClientDetailViewModal
                 isOpen={!!clientForDetail}

@@ -530,7 +530,7 @@ export const DataTable = <T extends {id: string}>({
                 aria-selected={selectedRowId === item.id}
               >
                 {onSelectionChange && selectedIds && (
-                  <td className="px-4 py-2">
+                  <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       className="form-checkbox h-4 w-4 text-primary rounded border-neutral-300 focus:ring-primary"

@@ -5,7 +5,8 @@ import { ClientNameLink } from '../../components/ui/EntityNameLink';
 import { useData } from '../../contexts/DataContext';
 import { useECommerceSettings } from '../../contexts/ECommerceSettingsContext';
 import { Sale, Client, SalePayment } from '../../types';
-import { PrinterIcon, BanknotesIcon, EditIcon, TrashIconMini, EnvelopeIcon, DocumentArrowUpIcon, PhotoIcon, ChevronDownIcon, ChevronRightIcon, XMarkIcon } from '../../components/icons';
+import { PrinterIcon, BanknotesIcon, EditIcon, TrashIconMini, EnvelopeIcon, DocumentArrowUpIcon, DocumentArrowDownIcon, PhotoIcon, ChevronDownIcon, ChevronRightIcon, XMarkIcon } from '../../components/icons';
+import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
 import { Modal, ConfirmationModal } from '../../components/Modal';
 import { ReceivableEditModal } from './ReceivableEditModal';
 import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSES } from '../../constants';
@@ -306,6 +307,30 @@ export const AccountsReceivablePage: React.FC = () => {
 
     const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
+    // ── Estado de cuenta ──
+    // Documentos marcados: clave 'i:<facturaId>' / 's:<ventaId>' → cliente del documento.
+    const [markedDocs, setMarkedDocs] = useState<Record<string, string>>({});
+    const [statementFor, setStatementFor] = useState<{ clientId: string; docs?: string[] } | null>(null);
+    const docKey = (row: any) => `${row.isInvoice ? 'i' : 's'}:${row.id}`;
+    const toggleMarked = (row: any) => setMarkedDocs(prev => {
+        const k = docKey(row);
+        const next = { ...prev };
+        if (next[k]) delete next[k]; else next[k] = row.clientId;
+        return next;
+    });
+    const markedKeys = Object.keys(markedDocs);
+    const openStatement = () => {
+        if (markedKeys.length) {
+            const ids = [...new Set(Object.values(markedDocs))];
+            if (ids.length > 1) { toast.error('Marca documentos de un solo cliente para su estado de cuenta.'); return; }
+            setStatementFor({ clientId: ids[0], docs: markedKeys });
+            return;
+        }
+        if (clientFilterId) { setStatementFor({ clientId: clientFilterId }); return; }
+        toast.error('Filtra por un cliente o marca sus facturas para sacar el estado de cuenta.');
+    };
+    const statementClient = statementFor ? getClientById(statementFor.clientId) : undefined;
+
     const toggleRowExpansion = (saleId: string) => {
         setExpandedRows(prev => {
             const newSet = new Set(prev);
@@ -593,9 +618,25 @@ export const AccountsReceivablePage: React.FC = () => {
                             <option value="plus30">{t('posx.receivable.due.plus30')}</option>
                         </select>
                         <ColumnChooserButton chooser={colChooser} />
+                        <button type="button" onClick={openStatement}
+                            title={markedKeys.length ? 'Estado de cuenta de los documentos marcados' : 'Estado de cuenta del cliente filtrado'}
+                            className={`${BUTTON_SECONDARY_SM_CLASSES} flex items-center gap-1.5 !text-sm whitespace-nowrap`}>
+                            <DocumentArrowDownIcon className="w-4 h-4" />
+                            Estado de cuenta{markedKeys.length ? ` (${markedKeys.length})` : ''}
+                        </button>
+                        {markedKeys.length > 0 && (
+                            <button type="button" onClick={() => setMarkedDocs({})} className="text-xs text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-200 underline whitespace-nowrap">Desmarcar</button>
+                        )}
                     </div>
                 </div>
             </div>
+            <ClientStatementModal
+                isOpen={!!statementFor}
+                onClose={() => setStatementFor(null)}
+                clientId={statementFor?.clientId || null}
+                clientName={statementClient ? clientDocName(statementClient) : undefined}
+                preselected={statementFor?.docs}
+            />
             <div className="overflow-x-auto bg-white dark:bg-neutral-800 shadow-md rounded-lg">
                 <PaginationFooter
                     position="top"
@@ -606,7 +647,7 @@ export const AccountsReceivablePage: React.FC = () => {
                 <table className="min-w-full divide-y divide-neutral-200 dark:divide-neutral-700">
                     <thead className="bg-neutral-50 dark:bg-neutral-900">
                         <tr>
-                            <th scope="col" className="w-12 px-4 py-2"></th>
+                            <th scope="col" className="w-16 px-4 py-2"></th>
                             {colChooser.visible('id') && <SortableTh label={t('pos.receivable.col.id')} colKey="id" sort={receivableSort} onSort={toggleReceivableSort} />}
                             {colChooser.visible('date') && <SortableTh label={t('pos.receivable.col.date')} colKey="date" sort={receivableSort} onSort={toggleReceivableSort} />}
                             {colChooser.visible('dueDate') && <SortableTh label={t('pos.receivable.col.due_date')} colKey="dueDate" sort={receivableSort} onSort={toggleReceivableSort} />}
@@ -635,11 +676,17 @@ export const AccountsReceivablePage: React.FC = () => {
                                 <React.Fragment key={sale.id}>
                                     <tr className="hover:bg-neutral-50 dark:hover:bg-neutral-700">
                                         <td className="px-4 py-2">
+                                          <div className="flex items-center gap-1">
+                                            {sale.clientId ? (
+                                                <input type="checkbox" checked={!!markedDocs[docKey(sale)]} onChange={() => toggleMarked(sale)}
+                                                    className="h-4 w-4 rounded text-primary" title="Marcar para el estado de cuenta" aria-label="Marcar para el estado de cuenta" />
+                                            ) : <span className="w-4" />}
                                             {paymentsForSale.length > 0 && (
                                                 <button onClick={() => toggleRowExpansion(sale.id)} className="p-1 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-600" aria-expanded={isExpanded}>
                                                     {isExpanded ? <ChevronDownIcon className="w-4 h-4" /> : <ChevronRightIcon className="w-4 h-4" />}
                                                 </button>
                                             )}
+                                          </div>
                                         </td>
                                         {colChooser.visible('id') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">
                                             {(sale as any).isInvoice
@@ -661,6 +708,7 @@ export const AccountsReceivablePage: React.FC = () => {
                                                     <button onClick={() => setReceiptToPrint(saleToReceipt(sale))} className="text-blue-600 p-1" title={t('posx.receivable.reprint_invoice')}><PrinterIcon className="w-4 h-4"/></button>
                                                 </>}
                                                 <button onClick={() => setPaymentModalSale(sale)} className="text-green-600 p-1" title={t('pos.receivable.action.payment')} disabled={sale.balance <= 0}><BanknotesIcon className="w-4 h-4"/></button>
+                                                {sale.clientId && <button onClick={() => setStatementFor({ clientId: sale.clientId! })} className="text-rose-600 p-1" title="Estado de cuenta del cliente"><DocumentArrowDownIcon className="w-4 h-4"/></button>}
                                                 {!(sale as any).isInvoice && <button onClick={() => handleVoidReceivable(sale)} className="text-red-600 p-1" title={t('pos.receivable.action.void')}><TrashIconMini className="w-4 h-4"/></button>}
                                             </div>
                                         </td>

@@ -26,6 +26,7 @@ import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettings
 import { splitTax } from '../../utils/taxBreakdown';
 import { invoicePdfBlobUrl, downloadInvoicePdf, openInvoicePdf, type InvoicePdfBusiness } from '../../utils/invoiceClientPdf';
 import { clientDocName } from '../../utils/clientName';
+import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
 import { computeInvoiceTotals, lineDiscount, type DiscountType } from '../../utils/invoiceTotals';
 
 /** Descuento escrito: % entre 0 y 100; monto entre 0 y `max` (lo que vale la línea o la factura). */
@@ -109,6 +110,9 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
     // Preview del PDF: ahora se genera en el navegador (jsPDF), sin depender del backend
     // (el endpoint del servidor daba 502 por el límite de RAM de Render).
     const [pdfInvoice, setPdfInvoice] = useState<Invoice | null>(null);
+    // Estado de cuenta: facturas marcadas en la tabla, o el del cliente de una fila.
+    const [markedInvoiceIds, setMarkedInvoiceIds] = useState<string[]>([]);
+    const [statementFor, setStatementFor] = useState<{ clientId: string; clientName?: string; docs?: string[] } | null>(null);
     const [pdfUrl, setPdfUrl] = useState<string>('');
     const emailSender = useInvoiceEmailSender();
     const [toDelete, setToDelete] = useState<Invoice | null>(null);
@@ -1115,6 +1119,20 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                             {t('posx.invoices.filter.more')}{hasActiveFilters ? ' •' : ''}
                         </button>
                         {hasActiveFilters && <button type="button" onClick={clearFilters} className="text-sm text-neutral-500 hover:text-red-500 underline">{t('posx.invoices.filter.clear')}</button>}
+                        {markedInvoiceIds.length > 0 && !showDeleted && (
+                            <div className="ml-auto flex items-center gap-2">
+                                <button type="button" onClick={() => {
+                                    const marked = items.filter(i => markedInvoiceIds.includes(i.id));
+                                    const ids = [...new Set(marked.map(i => i.clientId || ''))];
+                                    if (ids.some(x => !x)) { toast.error('Hay facturas marcadas sin cliente; el estado de cuenta es por cliente.'); return; }
+                                    if (ids.length > 1) { toast.error('Marca facturas de un solo cliente para su estado de cuenta.'); return; }
+                                    setStatementFor({ clientId: ids[0], clientName: marked[0]?.clientName || undefined, docs: marked.map(i => `i:${i.id}`) });
+                                }} className={`${BUTTON_SECONDARY_SM_CLASSES} !text-sm whitespace-nowrap`}>
+                                    Estado de cuenta ({markedInvoiceIds.length})
+                                </button>
+                                <button type="button" onClick={() => setMarkedInvoiceIds([])} className="text-xs text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-200 underline">Desmarcar</button>
+                            </div>
+                        )}
                     </div>
                     {showFilters && (
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1 border-t border-neutral-100 dark:border-neutral-700">
@@ -1158,6 +1176,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                     searchable={false}
                     filterable={false}
                     initialPageSize={25}
+                    {...(showDeleted ? {} : { selectedIds: markedInvoiceIds, onSelectionChange: setMarkedInvoiceIds })}
                     actions={(inv) => (
                         showDeleted ? (
                             <button onClick={() => restore(inv)} className="text-xs text-green-600 hover:underline whitespace-nowrap">{t('common.restore')}</button>
@@ -1168,6 +1187,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                                 { label: t('posx.invoices.view_link_qr'), onClick: () => setShare(inv), className: 'text-primary' },
                                 { label: t('posx.invoices.copy_link'), onClick: () => copyLink(inv) },
                                 { label: t('posx.invoices.send_email'), onClick: () => sendByEmail(inv), className: 'text-blue-600 dark:text-blue-400' },
+                                { label: 'Estado de cuenta del cliente', onClick: () => inv.clientId && setStatementFor({ clientId: inv.clientId, clientName: inv.clientName || undefined }), hidden: !inv.clientId },
                                 { label: t('common.edit'), onClick: () => openEdit(inv), className: 'text-amber-600 dark:text-amber-400', hidden: !canEdit(inv) },
                                 { label: t('posx.invoices.register_payment'), onClick: () => markPaid(inv), className: 'text-green-600 dark:text-green-400', hidden: !(inv.status === 'pending' || inv.status === 'partial') },
                                 { label: t('common.delete'), onClick: () => setToDelete(inv), className: 'text-red-600 dark:text-red-400' },
@@ -1178,6 +1198,13 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
             )}
             </>)}
 
+            <ClientStatementModal
+                isOpen={!!statementFor}
+                onClose={() => setStatementFor(null)}
+                clientId={statementFor?.clientId || null}
+                clientName={statementFor?.clientName}
+                preselected={statementFor?.docs}
+            />
             <ShareModal invoice={share} onClose={() => setShare(null)} />
             <PaymentsModal invoice={viewPayments} onClose={() => setViewPayments(null)} onAddPayment={() => { const inv = viewPayments; setViewPayments(null); if (inv) setPayFor(inv); }} />
             <PayModal invoice={payFor} onClose={() => setPayFor(null)} onDone={load} />

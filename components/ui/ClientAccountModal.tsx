@@ -18,6 +18,7 @@ import { leadsService } from '../../services/leads';
 import { useModules } from '../../hooks/useModules';
 import { AppModule, Lead, Pipeline } from '../../types';
 import { clientDocName } from '../../utils/clientName';
+import { ClientStatementModal } from './ClientStatementModal';
 import { deliveriesService, deliveryAddress, type Delivery } from '../../services/deliveries';
 import { DeliveryDetailModal, DeliveryStatusChip, DeliveryBadge, fmtDeliveryDay } from '../pos/DeliveryDetailModal';
 
@@ -227,6 +228,7 @@ export const ClientAccountModal: React.FC<ClientAccountModalProps> = ({ isOpen, 
     const [projectFilter, setProjectFilter] = useState<{ id: string; name: string } | null>(null);
     // Abono (Pagos y Créditos) + recibos.
     const [payOpen, setPayOpen] = useState(false);
+    const [statementOpen, setStatementOpen] = useState(false);
     const [receipts, setReceipts] = useState<PaymentReceipt[]>([]);
     const [reloadKey, setReloadKey] = useState(0);
     // Asignar crédito (requiere PIN de supervisor).
@@ -349,6 +351,9 @@ export const ClientAccountModal: React.FC<ClientAccountModalProps> = ({ isOpen, 
                                 )}
                             </div>
                         </div>
+                        <button type="button" onClick={() => setStatementOpen(true)} className="self-stretch px-4 rounded-md border border-primary text-primary hover:bg-primary/10 text-sm font-semibold">
+                            Estado de cuenta (PDF)
+                        </button>
                         {canRecordPayment && s.accountsReceivableCount > 0 && (
                             <button type="button" onClick={() => setPayOpen(true)} className="self-stretch px-4 rounded-md bg-primary hover:bg-primary/90 text-white text-sm font-semibold flex items-center gap-1">
                                 💵 Registrar abono
@@ -581,6 +586,7 @@ export const ClientAccountModal: React.FC<ClientAccountModalProps> = ({ isOpen, 
             </div>
         </Modal>
 
+        <ClientStatementModal isOpen={statementOpen} onClose={() => setStatementOpen(false)} clientId={client.id} clientName={clientDocName(client)} />
         {/* Registrar abono (Pagos y Créditos) desde el estado de cuenta */}
         <ClientCreditPaymentModal
             isOpen={payOpen}
