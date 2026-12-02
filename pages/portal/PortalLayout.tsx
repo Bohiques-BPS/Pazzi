@@ -31,6 +31,35 @@ export const usePortal = () => {
 
 const STORE_KEY = 'pazzi_portal_store';
 
+/** Cuenta sin correo confirmado: no se muestra ningún dato hasta que abra el enlace. */
+const VerifyEmailCard: React.FC<{ email: string; onRecheck: () => void }> = ({ email, onRecheck }) => {
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const send = async () => {
+    setSending(true); setMsg(null);
+    try {
+      const r = await portalService.sendVerifyEmail();
+      if (r.alreadyVerified) { onRecheck(); return; }
+      setSent(true);
+    } catch (e: any) { setMsg(e?.message || 'No se pudo enviar el enlace'); }
+    finally { setSending(false); }
+  };
+  return (
+    <div className="bg-white dark:bg-neutral-800 rounded-lg shadow p-8 text-center space-y-3 max-w-lg mx-auto">
+      <p className="text-lg font-semibold">Confirma tu correo</p>
+      <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        Para proteger tus datos, confirma que <strong translate="no">{email}</strong> es tuyo. Te enviaremos un enlace; al abrirlo verás tus facturas, cotizaciones y proyectos.
+      </p>
+      {sent
+        ? <p className="text-sm text-green-700 dark:text-green-400">Listo. Revisa tu correo (y la carpeta de spam) y abre el enlace.</p>
+        : <button type="button" onClick={send} disabled={sending} className="px-4 py-2 rounded-md bg-primary text-white font-medium disabled:opacity-50">{sending ? 'Enviando…' : 'Enviarme el enlace'}</button>}
+      {msg && <p className="text-sm text-red-600">{msg}</p>}
+      <p><button type="button" onClick={onRecheck} className="text-sm text-primary underline">Ya lo confirmé</button></p>
+    </div>
+  );
+};
+
 export const PortalLayout: React.FC = () => {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
@@ -151,6 +180,8 @@ export const PortalLayout: React.FC = () => {
               <p className="text-red-600">{error}</p>
               <button type="button" onClick={load} className="text-primary underline">Reintentar</button>
             </div>
+          ) : me?.emailVerified === false ? (
+            <VerifyEmailCard email={me.user?.email || ''} onRecheck={load} />
           ) : businesses.length === 0 ? (
             <div className="bg-white dark:bg-neutral-800 rounded-lg shadow p-8 text-center space-y-2">
               <p className="text-lg font-semibold">Aún no tienes acceso a ningún negocio</p>

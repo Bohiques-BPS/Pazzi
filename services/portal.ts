@@ -12,6 +12,8 @@ export interface PortalBusiness {
 
 export interface PortalMe {
   user: { name: string; lastName: string; email: string } | null;
+  /** false = debe confirmar su correo antes de ver sus datos. */
+  emailVerified?: boolean;
   businesses: PortalBusiness[];
   clients: { id: string; storeOwnerId: string; name: string }[];
 }
@@ -129,6 +131,7 @@ export const portalService = {
   projects: (store?: string | null) => api.get<PortalProjectSummary[]>(`/portal/projects${qs({ store: store || null })}`),
   project: (id: string) => api.get<PortalProjectDetail>(`/portal/projects/${encodeURIComponent(id)}`),
   agenda: (store?: string | null) => api.get<PortalAgendaItem[]>(`/portal/agenda${qs({ store: store || null })}`),
+  sendVerifyEmail: () => api.post<{ ok: boolean; alreadyVerified?: boolean }>('/portal/verify-email', {}),
   estimates: (store?: string | null) => api.get<PortalEstimateSummary[]>(`/portal/estimates${qs({ store: store || null })}`),
   estimate: (id: string) => api.get<PortalEstimateDetail>(`/portal/estimates/${encodeURIComponent(id)}`),
   decideEstimate: (id: string, decision: 'accept' | 'reject', note?: string) =>

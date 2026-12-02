@@ -62,6 +62,7 @@ import { RegisterPage } from './pages/auth/RegisterPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ActivateAccountPage } from './pages/auth/ActivateAccountPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { LegalPage } from './pages/legal/LegalPage';
 const ProfilePage = lazyNamed(() => import('./pages/ProfilePage'), 'ProfilePage');
 
@@ -471,6 +472,7 @@ const AppContent: React.FC = () => {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/activate" element={<ActivateAccountPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/verificar-correo" element={<VerifyEmailPage />} />
         <Route path="/store/:storeOwnerId" element={<EcommerceStorePage />} />
         <Route path="/store" element={<EcommerceStorePage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
