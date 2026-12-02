@@ -1,0 +1,1 @@
+import{a8 as i}from"./index-CVRWdGIJ.js";const n={listPaged:(a=1,t=20)=>i.get("/notifications",{page:a,pageSize:t}),markRead:a=>i.put(`/notifications/${a}/read`,{}),markAllRead:()=>i.put("/notifications/read-all",{})};export{n};

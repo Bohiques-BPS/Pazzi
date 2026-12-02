@@ -36,6 +36,8 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { deleteWithUndo } from '../../utils/deleteWithUndo';
 import { PermissionGate } from '../../components/PermissionGate';
+import { RowActionsMenu } from '../../components/ui/RowActionsMenu';
+import { usePermissions } from '../../hooks/usePermissions';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { clientDocName } from '../../utils/clientName';
@@ -51,6 +53,7 @@ const PORTAL_LABEL: Record<string, { label: string; cls: string }> = {
 
 export const ClientsListPage: React.FC = () => {
     const { t } = useTranslation();
+    const { can } = usePermissions();
     const { clients, setClients } = useData();
     const [showFormModal, setShowFormModal] = useState(false);
     const [showImportModal, setShowImportModal] = useState(false);
@@ -262,115 +265,45 @@ export const ClientsListPage: React.FC = () => {
                 <DataTable<Client> onRowClick={openModalForEdit}
                     data={clients}
                     columns={columns}
-                    actions={(client) => (
-                        <div className="flex items-center gap-0.5">
+                    actions={(client) => {
+                        const hasPortal = portalStatus[client.id] === 'active' || portalStatus[client.id] === 'invited';
+                        const fullName = `${client.name} ${client.lastName || ''}`.trim();
+                        return (
+                        <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                             <PermissionGate require="clients.view">
-                                <button
-                                    onClick={() => setClientForDetail(client)}
-                                    className="text-teal-600 dark:text-teal-400 p-1 hover:text-teal-800"
-                                    title={t('pmx.client.view_details')}
-                                    aria-label={t('pmx.client.details_of', { name: client.name })}
-                                >
-                                    <EyeIcon className="w-5 h-5" />
-                                </button>
-                            </PermissionGate>
-                            <PermissionGate require="clients.viewAccount">
-                                <button
-                                    onClick={() => setClientForAccount(client)}
-                                    className="text-purple-600 dark:text-purple-400 p-1 hover:text-purple-800"
-                                    title={t('pmx.client.account_360')}
-                                    aria-label={t('pmx.client.account_of', { name: client.name })}
-                                >
-                                    <BanknotesIcon className="w-5 h-5" />
-                                </button>
-                            </PermissionGate>
-                            <PermissionGate require="clients.viewAccount">
-                                <button
-                                    onClick={() => setClientForStatement(client)}
-                                    className="text-rose-600 dark:text-rose-400 p-1 hover:text-rose-800"
-                                    title="Estado de cuenta (PDF)"
-                                    aria-label={`Estado de cuenta en PDF de ${client.name}`}
-                                >
-                                    <DocumentArrowDownIcon className="w-5 h-5" />
-                                </button>
-                            </PermissionGate>
-                            <PermissionGate require="clients.viewAccount">
-                                <button
-                                    onClick={() => setClientForPOSReport(client)}
-                                    className="text-emerald-600 dark:text-emerald-400 p-1 hover:text-emerald-800"
-                                    title={t('pmx.client.pos_report')}
-                                    aria-label={t('pmx.client.pos_report_of', { name: client.name })}
-                                >
-                                    <ClipboardDocumentListIcon className="w-5 h-5" />
-                                </button>
-                            </PermissionGate>
-                            <PermissionGate require="clients.viewAccount">
-                                <button
-                                    onClick={() => setClientForInvoice(client)}
-                                    className="text-indigo-600 dark:text-indigo-400 p-1 hover:text-indigo-800"
-                                    title={t('pmx.client.generate_invoice')}
-                                    aria-label={t('pmx.client.generate_invoice_to', { name: client.name })}
-                                >
-                                    <DocumentTextIcon className="w-5 h-5" />
+                                <button type="button" onClick={(e) => { e.stopPropagation(); setClientForDetail(client); }}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-sm text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-900/30"
+                                    aria-label={t('pmx.client.details_of', { name: client.name })}>
+                                    <EyeIcon className="w-4 h-4" /> Ver
                                 </button>
                             </PermissionGate>
                             <PermissionGate require="clients.edit">
-                                <button
-                                    onClick={() => {
+                                <button type="button" onClick={(e) => { e.stopPropagation(); openModalForEdit(client); }}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-sm text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30"
+                                    aria-label={t('pmx.client.edit_name', { name: fullName })}>
+                                    <EditIcon className="w-4 h-4" /> {t('common.edit')}
+                                </button>
+                            </PermissionGate>
+                            <RowActionsMenu label="Más" width={232} items={[
+                                { label: 'Cuenta 360º', icon: <BanknotesIcon />, onClick: () => setClientForAccount(client), hidden: !can('clients.viewAccount') },
+                                { label: 'Estado de cuenta (PDF)', icon: <DocumentArrowDownIcon />, onClick: () => setClientForStatement(client), hidden: !can('clients.viewAccount') },
+                                { label: 'Compras en la caja', icon: <ClipboardDocumentListIcon />, onClick: () => setClientForPOSReport(client), hidden: !can('clients.viewAccount') },
+                                { label: 'Crear factura', icon: <DocumentTextIcon />, onClick: () => setClientForInvoice(client), hidden: !can('clients.viewAccount') },
+                                {
+                                    label: hasPortal ? 'Reenviar invitación al portal' : 'Invitar al portal', icon: <PaperAirplaneIcon />, dividerBefore: true,
+                                    onClick: () => {
                                         if (!client.email) { toast.error('El cliente no tiene correo. Agrégalo en su ficha para invitarlo al portal.'); return; }
                                         setClientToInvite(client);
-                                    }}
-                                    className="text-sky-600 dark:text-sky-400 p-1 hover:text-sky-800"
-                                    title="Invitar / reenviar acceso al portal de clientes"
-                                    aria-label={`Invitar al portal a ${client.name}`}
-                                >
-                                    <PaperAirplaneIcon className="w-5 h-5" />
-                                </button>
-                            </PermissionGate>
-                            {(portalStatus[client.id] === 'active' || portalStatus[client.id] === 'invited') && (
-                                <button
-                                    onClick={() => openPortalPreview(client.id)}
-                                    className="text-amber-600 dark:text-amber-400 p-1 hover:text-amber-800"
-                                    title="Ver el portal como este cliente (solo lectura)"
-                                    aria-label={`Ver el portal como ${client.name}`}
-                                >
-                                    <UserCircleIcon className="w-5 h-5" />
-                                </button>
-                            )}
-                            {(portalStatus[client.id] === 'active' || portalStatus[client.id] === 'invited') && (
-                            <PermissionGate require="clients.edit">
-                                <button
-                                    onClick={() => setClientToRevoke(client)}
-                                    className="text-neutral-500 dark:text-neutral-400 p-1 hover:text-red-600"
-                                    title="Quitar acceso al portal de clientes"
-                                    aria-label={`Quitar acceso al portal a ${client.name}`}
-                                >
-                                    <LockClosedIcon className="w-5 h-5" />
-                                </button>
-                            </PermissionGate>
-                            )}
-                            <PermissionGate require="clients.edit">
-                                <button
-                                    onClick={() => openModalForEdit(client)}
-                                    className="text-blue-600 dark:text-blue-400 p-1 hover:text-blue-800"
-                                    title={t('common.edit')}
-                                    aria-label={t('pmx.client.edit_name', { name: `${client.name} ${client.lastName}` })}
-                                >
-                                    <EditIcon className="w-5 h-5" />
-                                </button>
-                            </PermissionGate>
-                            <PermissionGate require="clients.delete">
-                                <button
-                                    onClick={() => requestDelete(client.id)}
-                                    className="text-red-600 dark:text-red-400 p-1 hover:text-red-800"
-                                    title={t('common.delete')}
-                                    aria-label={t('pmx.client.delete_name', { name: `${client.name} ${client.lastName}` })}
-                                >
-                                    <DeleteIcon className="w-5 h-5" />
-                                </button>
-                            </PermissionGate>
+                                    },
+                                    hidden: !can('clients.edit'),
+                                },
+                                { label: 'Ver portal como el cliente', icon: <UserCircleIcon />, onClick: () => openPortalPreview(client.id), hidden: !hasPortal },
+                                { label: 'Quitar acceso al portal', icon: <LockClosedIcon />, onClick: () => setClientToRevoke(client), hidden: !hasPortal || !can('clients.edit') },
+                                { label: t('common.delete'), icon: <DeleteIcon />, dividerBefore: true, className: 'text-red-600 dark:text-red-400', onClick: () => requestDelete(client.id), hidden: !can('clients.delete') },
+                            ]} />
                         </div>
-                    )}
+                        );
+                    }}
                 />
             )}
 
