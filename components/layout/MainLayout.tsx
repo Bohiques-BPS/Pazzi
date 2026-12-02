@@ -50,7 +50,7 @@ export const MainLayout: React.FC = () => {
     const allowedPrefixes = ['/project-client'];
     const allowed = allowedPrefixes.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
     if (!allowed) {
-      const map: Record<string, string> = { '/profile': '/portal/perfil', '/my-orders': '/portal/pedidos' };
+      const map: Record<string, string> = { '/profile': '/portal/perfil', '/my-orders': '/portal/compras?tab=pedidos' };
       navigate(map[location.pathname] || '/portal', { replace: true });
     }
   }, [location.pathname, currentUser, navigate]);

@@ -5,8 +5,10 @@ import type { PortalDocument } from '../../services/portal';
 import { payUrl } from '../../services/portal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 
-export const money = (n: number) =>
-  `${currencySymbol()}${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const money = (n: number) => {
+  const v = Number(n) || 0;
+  return `${v < 0 ? '−' : ''}${currencySymbol()}${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 
 /** Fecha guardada como día (YYYY-MM-DD o ISO a medianoche UTC): sin corrimiento por zona horaria. */
 export const day = (d: string | null | undefined) => {

@@ -65,6 +65,36 @@ export interface PortalAccount {
   payments: PortalPayment[];
 }
 
+export interface PortalLine { name: string; variationName?: string | null; bundleName?: string | null; quantity: number; unitPrice: number; discount?: number; lineTotal: number }
+export interface PortalPaymentRow { date: string; amount: number; method: string }
+
+export interface PortalPurchase {
+  id: string; label: string; date: string; total: number; isReturn: boolean; paymentStatus: string; paymentMethod: string;
+  credit: boolean; dueDate: string | null; balance: number; itemsCount: number; deliveryStatus: string | null;
+  storeOwnerId: string; businessName: string;
+}
+export interface PortalPurchaseDetail {
+  id: string; label: string; date: string; isReturn: boolean; originalSaleNumber: number | null; branchName: string;
+  paymentStatus: string; paymentMethod: string; credit: boolean; dueDate: string | null;
+  items: PortalLine[]; subtotal: number; discount: number; tax: number; total: number; paid: number; balance: number;
+  payments: PortalPaymentRow[];
+  delivery: { number: number | null; status: string; scheduledDate: string | null; timeWindow: string | null; trackingToken: string } | null;
+  business: InvoicePdfBusiness | null;
+}
+export interface PortalLayaway {
+  id: string; label: string; date: string; status: string; branchName: string; total: number; paid: number; balance: number; pct: number;
+  items: PortalLine[]; payments: PortalPaymentRow[]; storeOwnerId: string; businessName: string;
+}
+export interface PortalDelivery {
+  id: string; label: string; saleId: string | null; saleLabel: string | null; status: string; scheduledDate: string | null; timeWindow: string | null;
+  address: string; deliveredAt: string | null; createdAt: string; trackingToken: string;
+  items: { name: string; quantity: number; delivered: number }[]; storeOwnerId: string; businessName: string;
+}
+export interface PortalOrder {
+  id: string; label: string; date: string; status: string; paymentMethod: string; total: number; address: string;
+  items: PortalLine[]; storeOwnerId: string; businessName: string;
+}
+
 export interface PortalEstimateSummary {
   id: string; label: string; date: string; expiryDate: string | null; status: string; total: number; itemsCount: number;
   canDecide: boolean; decidedAt: string | null; storeOwnerId: string; businessName: string;
@@ -136,6 +166,11 @@ export const portalService = {
   estimate: (id: string) => api.get<PortalEstimateDetail>(`/portal/estimates/${encodeURIComponent(id)}`),
   decideEstimate: (id: string, decision: 'accept' | 'reject', note?: string) =>
     api.post<{ ok: boolean; status: string }>(`/portal/estimates/${encodeURIComponent(id)}/decision`, { decision, note }),
+  purchases: (store?: string | null) => api.get<PortalPurchase[]>(`/portal/purchases${qs({ store: store || null })}`),
+  purchase: (id: string) => api.get<PortalPurchaseDetail>(`/portal/purchases/${encodeURIComponent(id)}`),
+  layaways: (store?: string | null) => api.get<PortalLayaway[]>(`/portal/layaways${qs({ store: store || null })}`),
+  deliveries: (store?: string | null) => api.get<PortalDelivery[]>(`/portal/deliveries${qs({ store: store || null })}`),
+  orders: (store?: string | null) => api.get<PortalOrder[]>(`/portal/orders${qs({ store: store || null })}`),
   documents: (store?: string | null) => api.get<PortalDocument2[]>(`/portal/documents${qs({ store: store || null })}`),
 };
 

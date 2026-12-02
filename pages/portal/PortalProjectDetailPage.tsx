@@ -84,7 +84,7 @@ export const PortalProjectDetailPage: React.FC = () => {
         <ProgressBar {...progress} />
       </section>
 
-      <div className="flex gap-1 overflow-x-auto border-b border-neutral-200 dark:border-neutral-700">
+      <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-neutral-200 dark:border-neutral-700">
         {TABS.map(t => (
           <button key={t.id} type="button" onClick={() => setTab(t.id)}
             className={`px-4 py-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${tab === t.id

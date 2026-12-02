@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserRole } from '../../types';
 import { portalService, type PortalBusiness, type PortalMe } from '../../services/portal';
-import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, ListBulletIcon, XMarkIcon, FolderIcon, ClipboardDocumentListIcon } from '../../components/icons';
+import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, XMarkIcon, FolderIcon, ClipboardDocumentListIcon, ShoppingCartIcon } from '../../components/icons';
 import logo from '../../assets/logo.png';
 import logoWhite from '../../assets/logo_white.png';
 
@@ -98,13 +98,13 @@ export const PortalLayout: React.FC = () => {
     { to: '/portal', label: 'Inicio', icon: HomeIcon, end: true },
     { to: '/portal/facturas', label: 'Facturas y pagos', icon: DocumentTextIcon },
     { to: '/portal/estado-de-cuenta', label: 'Estado de cuenta', icon: DocumentArrowDownIcon },
+    { to: '/portal/compras', label: 'Mis compras', icon: ShoppingCartIcon },
     { to: '/portal/cotizaciones', label: 'Cotizaciones', icon: ClipboardDocumentListIcon },
     { to: '/portal/documentos', label: 'Documentos', icon: FolderIcon },
     ...(showProjects ? [
       { to: '/portal/proyectos', label: 'Proyectos', icon: BriefcaseIcon },
       { to: '/portal/calendario', label: 'Calendario', icon: CalendarDaysIcon },
     ] : []),
-    ...(currentUser?.role === UserRole.CLIENT_ECOMMERCE ? [{ to: '/portal/pedidos', label: 'Mis pedidos', icon: ListBulletIcon }] : []),
     { to: '/portal/perfil', label: 'Mi perfil', icon: UserCircleIcon },
   ];
 
@@ -155,7 +155,7 @@ export const PortalLayout: React.FC = () => {
               <ArrowLeftOnRectangleIcon className="w-5 h-5" />
             </button>
           </div>
-          <nav className="max-w-6xl mx-auto px-4 hidden md:flex gap-1 pb-2 overflow-x-auto">
+          <nav className="max-w-6xl mx-auto px-4 hidden md:flex gap-1 pb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {links.map(l => (
               <NavLink key={l.to} to={l.to} end={(l as any).end} className={navLinkCls}>
                 <l.icon className="w-4 h-4" /> {l.label}
