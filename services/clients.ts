@@ -197,6 +197,12 @@ export const clientsService = {
   /** Quita el acceso al portal SOLO para este negocio (no borra nada; se devuelve volviendo a invitar). */
   revokePortal: (id: string) => api.post<{ ok: boolean }>(`/clients/${id}/portal-revoke`, {}),
 
+  /** Qué secciones ve el cliente en el portal de este negocio. */
+  portalConfig: () => api.get<PortalConfig>('/clients/portal-config'),
+  savePortalConfig: (cfg: PortalConfig) => api.put<PortalConfig>('/clients/portal-config', cfg),
+  /** Clientes con cuenta del portal (estado y último ingreso). */
+  portalAccesses: () => api.get<{ rows: PortalAccessRow[]; clientsWithEmail: number }>('/clients/portal-accesses'),
+
   /** Histórico de recibos de pago (abonos) del cliente. */
   getPaymentReceipts: (id: string) =>
     api.get<PaymentReceipt[]>(`/clients/${id}/payment-receipts`),
@@ -217,3 +223,17 @@ export const clientsService = {
 
   delete: (id: string) => api.delete<{ message: string }>(`/clients/${id}`),
 };
+
+export interface PortalConfig {
+  sections: { projects: boolean; documents: boolean; estimates: boolean; purchases: boolean; account: boolean };
+  estimateApproval: boolean;
+  welcomeMessage: string;
+}
+export interface PortalAccessRow {
+  clientId: string;
+  name: string;
+  email: string;
+  status: 'active' | 'invited' | 'blocked' | 'disabled';
+  lastLoginAt: string | null;
+  since: string;
+}

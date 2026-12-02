@@ -5,6 +5,7 @@ import { UserRole } from '../../types';
 import { portalService, type PortalBusiness, type PortalMe } from '../../services/portal';
 import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, XMarkIcon, FolderIcon, ClipboardDocumentListIcon, ShoppingCartIcon, CreditCardIcon } from '../../components/icons';
 import { PortalNotificationsBell } from './PortalNotificationsBell';
+import { getPortalPreview, endPortalPreview } from '../../utils/portalPreview';
 import logo from '../../assets/logo.png';
 import logoWhite from '../../assets/logo_white.png';
 
@@ -22,6 +23,8 @@ interface PortalCtx {
   setStore: (s: string | null) => void;
   currentBusiness: PortalBusiness | null;
   reload: () => void;
+  /** Vista previa del personal: solo lectura. */
+  preview: boolean;
 }
 const Ctx = createContext<PortalCtx | null>(null);
 export const usePortal = () => {
@@ -88,26 +91,31 @@ export const PortalLayout: React.FC = () => {
     try { if (s) localStorage.setItem(STORE_KEY, s); else localStorage.removeItem(STORE_KEY); } catch { /* noop */ }
   };
   const currentBusiness = businesses.find(b => b.storeOwnerId === effectiveStore) || null;
-  const showProjects = currentUser?.role === UserRole.CLIENT_PROJECT && (currentBusiness ? currentBusiness.projectsEnabled : businesses.some(b => b.projectsEnabled));
+  const preview = !!getPortalPreview();
+  const showProjects = (preview || currentUser?.role === UserRole.CLIENT_PROJECT) && (currentBusiness ? currentBusiness.projectsEnabled : businesses.some(b => b.projectsEnabled));
+  // Secciones que el negocio deja ver (todas, si el negocio no dijo nada).
+  const has = (k: keyof NonNullable<PortalBusiness['sections']>) => currentBusiness ? currentBusiness.sections?.[k] !== false : businesses.some(b => b.sections?.[k] !== false);
 
   const value = useMemo<PortalCtx>(() => ({
-    me, loading, error, businesses, store: effectiveStore, setStore, currentBusiness, reload: load,
+    me, loading, error, businesses, store: effectiveStore, setStore, currentBusiness, reload: load, preview,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [me, loading, error, effectiveStore, load]);
+  }), [me, loading, error, effectiveStore, load, preview]);
+
+  const closePreview = () => { endPortalPreview(); window.close(); window.location.replace('/'); };
 
   const links = [
     { to: '/portal', label: 'Inicio', icon: HomeIcon, end: true },
     { to: '/portal/facturas', label: 'Facturas', icon: DocumentTextIcon },
     { to: '/portal/estado-de-cuenta', label: 'Estado de cuenta', icon: DocumentArrowDownIcon },
-    { to: '/portal/compras', label: 'Mis compras', icon: ShoppingCartIcon },
-    { to: '/portal/cotizaciones', label: 'Cotizaciones', icon: ClipboardDocumentListIcon },
-    { to: '/portal/documentos', label: 'Documentos', icon: FolderIcon },
+    ...(has('purchases') ? [{ to: '/portal/compras', label: 'Mis compras', icon: ShoppingCartIcon }] : []),
+    ...(has('estimates') ? [{ to: '/portal/cotizaciones', label: 'Cotizaciones', icon: ClipboardDocumentListIcon }] : []),
+    ...(has('documents') ? [{ to: '/portal/documentos', label: 'Documentos', icon: FolderIcon }] : []),
     ...(showProjects ? [
       { to: '/portal/proyectos', label: 'Proyectos', icon: BriefcaseIcon },
       { to: '/portal/calendario', label: 'Calendario', icon: CalendarDaysIcon },
     ] : []),
-    { to: '/portal/cuenta', label: 'Mi cuenta', icon: CreditCardIcon },
-    { to: '/portal/perfil', label: 'Mi perfil', icon: UserCircleIcon },
+    ...(has('account') ? [{ to: '/portal/cuenta', label: 'Mi cuenta', icon: CreditCardIcon }] : []),
+    ...(preview ? [] : [{ to: '/portal/perfil', label: 'Mi perfil', icon: UserCircleIcon }]),
   ];
 
   const doLogout = async () => { await logout(); navigate('/login', { replace: true }); };
@@ -121,6 +129,14 @@ export const PortalLayout: React.FC = () => {
   return (
     <Ctx.Provider value={value}>
       <div className="min-h-screen bg-neutral-100 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-100">
+        {preview && (
+          <div className="print:hidden bg-amber-400 text-amber-950 text-sm">
+            <div className="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+              <span><strong>Vista previa:</strong> así ve el portal <span translate="no">{name || 'este cliente'}</span> en tu negocio. Solo lectura.</span>
+              <button type="button" onClick={closePreview} className="px-3 py-1 rounded-md bg-amber-950/10 hover:bg-amber-950/20 font-medium">Cerrar vista previa</button>
+            </div>
+          </div>
+        )}
         <header className="print:hidden sticky top-0 z-30 bg-white dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 shadow-sm">
           <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
             <button type="button" className="md:hidden p-2 -ml-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-700" onClick={() => setMenuOpen(o => !o)} aria-label="Menú">
@@ -152,13 +168,13 @@ export const PortalLayout: React.FC = () => {
                 {businesses.map(b => <option key={b.storeOwnerId} value={b.storeOwnerId}>{b.name}</option>)}
               </select>
             )}
-            <NavLink to="/portal/perfil" title="Mi perfil" className={({ isActive }) => `hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-md text-sm hover:bg-neutral-100 dark:hover:bg-neutral-700 ${isActive ? 'text-primary' : 'text-neutral-600 dark:text-neutral-300'}`}>
+            {preview ? <span className="hidden lg:block text-sm text-neutral-600 dark:text-neutral-300 truncate max-w-[180px]" translate="no">{name}</span> : <NavLink to="/portal/perfil" title="Mi perfil" className={({ isActive }) => `hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-md text-sm hover:bg-neutral-100 dark:hover:bg-neutral-700 ${isActive ? 'text-primary' : 'text-neutral-600 dark:text-neutral-300'}`}>
               <UserCircleIcon className="w-5 h-5 shrink-0" /><span className="hidden lg:block truncate max-w-[180px]" translate="no">{name}</span>
-            </NavLink>
-            <PortalNotificationsBell />
-            <button type="button" onClick={doLogout} className="p-2 rounded-md text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700" title="Cerrar sesión" aria-label="Cerrar sesión">
+            </NavLink>}
+            {!preview && <PortalNotificationsBell />}
+            {!preview && <button type="button" onClick={doLogout} className="p-2 rounded-md text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700" title="Cerrar sesión" aria-label="Cerrar sesión">
               <ArrowLeftOnRectangleIcon className="w-5 h-5" />
-            </button>
+            </button>}
           </div>
           <nav className="max-w-6xl mx-auto px-4 hidden md:flex flex-wrap gap-1 pb-2">
             {links.filter(l => l.to !== '/portal/perfil').map(l => (

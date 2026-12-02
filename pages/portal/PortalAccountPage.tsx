@@ -19,7 +19,7 @@ const CHARGE_STATE: Record<string, [string, string]> = {
 
 /** Saldo a favor, puntos de lealtad y pagos recurrentes del cliente en cada negocio. */
 export const PortalAccountPage: React.FC = () => {
-  const { store, businesses } = usePortal();
+  const { store, businesses, preview } = usePortal();
   const many = businesses.length > 1 && !store;
   const [wallet, setWallet] = useState<PortalWallet[] | null>(null);
   const [plans, setPlans] = useState<PortalRecurringPlan[] | null>(null);
@@ -139,7 +139,7 @@ export const PortalAccountPage: React.FC = () => {
 
                   {p.cancelRequestedAt ? (
                     <p className="text-xs text-amber-600">Pediste cancelar este plan el {when(p.cancelRequestedAt)}. El negocio te confirmará.</p>
-                  ) : p.canRequestCancel && (
+                  ) : p.canRequestCancel && !preview && (
                     <button type="button" onClick={() => setCancelPlan(p)} className="text-xs text-red-600 hover:underline">Pedir cancelación</button>
                   )}
                 </section>

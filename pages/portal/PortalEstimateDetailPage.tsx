@@ -1,3 +1,4 @@
+import { usePortal } from './PortalLayout';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { portalService, type PortalEstimateDetail } from '../../services/portal';
@@ -10,6 +11,7 @@ import { toast } from '../../hooks/useToast';
 
 /** Cotización del negocio: el cliente la revisa y la aprueba o rechaza (sin firma). */
 export const PortalEstimateDetailPage: React.FC = () => {
+  const { preview } = usePortal();
   const { id = '' } = useParams<{ id: string }>();
   const [data, setData] = useState<PortalEstimateDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,10 +60,13 @@ export const PortalEstimateDetailPage: React.FC = () => {
             Revisa la cotización y dinos si la apruebas.{data.expiryDate ? ` Es válida hasta el ${day(data.expiryDate)}.` : ''}
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setDecision('reject')} className={`${BUTTON_SECONDARY_SM_CLASSES} text-red-600 dark:text-red-400`}>Rechazar</button>
-            <button type="button" onClick={() => setDecision('accept')} className={BUTTON_PRIMARY_SM_CLASSES}>Aprobar</button>
+            <button type="button" disabled={preview} title={preview ? 'Vista previa: solo lectura' : undefined} onClick={() => setDecision('reject')} className={`${BUTTON_SECONDARY_SM_CLASSES} text-red-600 dark:text-red-400 disabled:opacity-50`}>Rechazar</button>
+            <button type="button" disabled={preview} title={preview ? 'Vista previa: solo lectura' : undefined} onClick={() => setDecision('accept')} className={`${BUTTON_PRIMARY_SM_CLASSES} disabled:opacity-50`}>Aprobar</button>
           </div>
         </div>
+      )}
+      {!data.canDecide && !data.decidedAt && data.status === 'Enviado' && (
+        <p className="rounded-lg border border-neutral-200 dark:border-neutral-700 p-4 text-sm text-neutral-600 dark:text-neutral-300 print:hidden">Para aprobar o rechazar esta cotización, comunícate con el negocio.</p>
       )}
       {!data.canDecide && data.decidedAt && (
         <div className={`rounded-lg p-4 text-sm print:hidden ${data.status === 'Rechazado' ? 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-200' : 'bg-green-50 text-green-800 dark:bg-green-900/30 dark:text-green-200'}`}>

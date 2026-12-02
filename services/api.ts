@@ -1,3 +1,4 @@
+import { getPortalPreview } from '../utils/portalPreview';
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 /** Alias retro-compatible. Nuevo código debe importar `API_BASE`. */
 export const API_URL = API_BASE;
@@ -84,6 +85,9 @@ async function refreshAuthToken(): Promise<string | null> {
 
 async function request<T>(endpoint: string, options: ApiOptions = {}): Promise<T> {
   const { params, skipAuthRefresh, ...fetchOptions } = options;
+  // Vista previa del portal (solo esta pestaña): /portal/* → /portal-preview/:clientId/*.
+  const preview = endpoint.startsWith('/portal/') ? getPortalPreview() : null;
+  if (preview) endpoint = `/portal-preview/${encodeURIComponent(preview.clientId)}/${endpoint.slice('/portal/'.length)}`;
   const token = localStorage.getItem('pazzi_token');
 
   let url = `${API_BASE}${endpoint}`;

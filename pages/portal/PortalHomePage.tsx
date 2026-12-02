@@ -19,6 +19,7 @@ export const PortalHomePage: React.FC = () => {
   const { data, loading, error, reload } = usePortalAccount(store);
   const many = businesses.length > 1 && !store;
   const first = me?.user?.name || '';
+  const welcome = (currentBusiness ? [currentBusiness] : businesses).filter(b => (b.welcomeMessage || '').trim());
 
   const open = (data?.documents || []).filter(d => d.balance > 0.009)
     .sort((a, b) => (b.daysOverdue - a.daysOverdue) || (+new Date(a.dueDate || a.date) - +new Date(b.dueDate || b.date)));
@@ -28,6 +29,9 @@ export const PortalHomePage: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-neutral-700 dark:text-neutral-200">Hola{first ? `, ${first}` : ''}</h1>
+        {welcome.map(w => (
+          <p key={w.storeOwnerId} className="mt-1 text-sm text-neutral-600 dark:text-neutral-300 whitespace-pre-line">{welcome.length > 1 ? <strong translate="no">{w.name}: </strong> : null}{w.welcomeMessage}</p>
+        ))}
         <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
           {currentBusiness ? `Tu cuenta con ${currentBusiness.name}.` : `Tu cuenta con ${businesses.length} negocios.`}
         </p>

@@ -8,12 +8,17 @@ export interface PortalBusiness {
   name: string;
   logoUrl: string;
   projectsEnabled: boolean;
+  sections?: { projects: boolean; documents: boolean; estimates: boolean; purchases: boolean; account: boolean };
+  estimateApproval?: boolean;
+  welcomeMessage?: string;
 }
 
 export interface PortalMe {
   user: { name: string; lastName: string; email: string; portalEmailNotices?: boolean } | null;
   /** false = debe confirmar su correo antes de ver sus datos. */
   emailVerified?: boolean;
+  /** Vista previa del personal (solo lectura). */
+  preview?: boolean;
   businesses: PortalBusiness[];
   clients: { id: string; storeOwnerId: string; name: string }[];
 }

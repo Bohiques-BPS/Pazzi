@@ -74,6 +74,12 @@ const ConfigurationPage = lazyNamed(() => import('./pages/ConfigurationPage'), '
 const SettingsHubPage = lazyNamed(() => import('./pages/SettingsHubPage'), 'SettingsHubPage'); // Imported
 
 // PM Client Pages
+/** Marca la pestaña en vista previa y recarga en /portal (los roles de la ruta se recalculan). */
+const PortalPreviewEntry: React.FC = () => {
+  const { clientId = '' } = useParams<{ clientId: string }>();
+  useEffect(() => { if (clientId) { startPortalPreview(clientId); window.location.replace('/portal'); } }, [clientId]);
+  return <p className="text-center text-neutral-500 py-16">Abriendo la vista previa…</p>;
+};
 const PortalLayout = lazyNamed(() => import('./pages/portal/PortalLayout'), 'PortalLayout');
 const PortalHomePage = lazyNamed(() => import('./pages/portal/PortalHomePage'), 'PortalHomePage');
 const PortalBillingPage = lazyNamed(() => import('./pages/portal/PortalBillingPage'), 'PortalBillingPage');
@@ -174,6 +180,7 @@ import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES,
 import { Modal } from './components/Modal';
 import { authService } from './services/auth';
 import { PasswordInput } from './components/ui/PasswordInput';
+import { getPortalPreview, startPortalPreview } from './utils/portalPreview';
 
 
 const PortalChatRedirect = () => {
@@ -502,8 +509,13 @@ const AppContent: React.FC = () => {
             </Route>
         </Route>
 
-        {/* Portal del cliente: diseño propio, solo cuentas de cliente */}
-        <Route element={<ProtectedRoute allowedRoles={[UserRole.CLIENT_PROJECT, UserRole.CLIENT_ECOMMERCE]} />}>
+        {/* Vista previa del portal: el personal ve el portal como un cliente (solo esta pestaña, solo lectura). */}
+        <Route element={<ProtectedRoute allowedRoles={[UserRole.MANAGER, UserRole.EMPLOYEE]} />}>
+            <Route path="/vista-cliente/:clientId" element={<PortalPreviewEntry />} />
+        </Route>
+
+        {/* Portal del cliente: diseño propio, solo cuentas de cliente (o el personal en vista previa) */}
+        <Route element={<ProtectedRoute allowedRoles={getPortalPreview() ? [UserRole.MANAGER, UserRole.EMPLOYEE] : [UserRole.CLIENT_PROJECT, UserRole.CLIENT_ECOMMERCE]} />}>
             <Route path="/portal" element={<PortalLayout />}>
                 <Route index element={<PortalHomePage />} />
                 <Route path="facturas" element={<PortalBillingPage />} />

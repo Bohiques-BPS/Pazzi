@@ -5,7 +5,8 @@ import { useData } from '../../contexts/DataContext';
 import { DataTable, TableColumn } from '../../components/DataTable';
 import { ClientFormModal } from './ClientFormModal';
 import { ConfirmationModal } from '../../components/Modal';
-import { PlusIcon, EditIcon, DeleteIcon, EyeIcon, ClipboardDocumentListIcon, BanknotesIcon, DocumentTextIcon, DocumentArrowDownIcon, PaperAirplaneIcon, LockClosedIcon } from '../../components/icons';
+import { PlusIcon, EditIcon, DeleteIcon, EyeIcon, ClipboardDocumentListIcon, BanknotesIcon, DocumentTextIcon, DocumentArrowDownIcon, PaperAirplaneIcon, LockClosedIcon, UserCircleIcon } from '../../components/icons';
+import { openPortalPreview } from '../../utils/portalPreview';
 import { Modal } from '../../components/Modal';
 import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
@@ -326,6 +327,16 @@ export const ClientsListPage: React.FC = () => {
                                     <PaperAirplaneIcon className="w-5 h-5" />
                                 </button>
                             </PermissionGate>
+                            {(portalStatus[client.id] === 'active' || portalStatus[client.id] === 'invited') && (
+                                <button
+                                    onClick={() => openPortalPreview(client.id)}
+                                    className="text-amber-600 dark:text-amber-400 p-1 hover:text-amber-800"
+                                    title="Ver el portal como este cliente (solo lectura)"
+                                    aria-label={`Ver el portal como ${client.name}`}
+                                >
+                                    <UserCircleIcon className="w-5 h-5" />
+                                </button>
+                            )}
                             {(portalStatus[client.id] === 'active' || portalStatus[client.id] === 'invited') && (
                             <PermissionGate require="clients.edit">
                                 <button

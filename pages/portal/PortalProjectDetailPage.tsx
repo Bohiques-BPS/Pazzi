@@ -4,6 +4,7 @@ import { portalService, payUrl, type PortalProjectDetail } from '../../services/
 import { Card, day, money, when } from './portalUi';
 import { ProgressBar, statusCls } from './PortalProjectsPage';
 import { PortalProjectChat } from './PortalProjectChat';
+import { usePortal } from './PortalLayout';
 import { ArrowUturnLeftIcon, PaperClipIcon, VideoCameraIcon } from '../../components/icons';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 
@@ -19,7 +20,9 @@ const isImage = (url: string) => /\.(png|jpe?g|gif|webp|avif|heic)(\?|$)/i.test(
 export const PortalProjectDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.some(t => t.id === params.get('tab')) ? params.get('tab') : 'avance') as Tab;
+  const { preview } = usePortal();
+  const tabs = preview ? TABS.filter(t => t.id !== 'chat') : TABS;
+  const tab = (tabs.some(t => t.id === params.get('tab')) ? params.get('tab') : 'avance') as Tab;
   const setTab = (t: Tab) => setParams(t === 'avance' ? {} : { tab: t }, { replace: true });
   const [data, setData] = useState<PortalProjectDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +88,7 @@ export const PortalProjectDetailPage: React.FC = () => {
       </section>
 
       <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-neutral-200 dark:border-neutral-700">
-        {TABS.map(t => (
+        {tabs.map(t => (
           <button key={t.id} type="button" onClick={() => setTab(t.id)}
             className={`px-4 py-2 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${tab === t.id
               ? 'border-primary text-primary'
