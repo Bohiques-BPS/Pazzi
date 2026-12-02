@@ -249,9 +249,10 @@ export const EstimatesListPage: React.FC = () => {
     // Borrador → Enviado: el cliente la ve en su portal y puede aprobarla o rechazarla.
     const sendToClient = async (estimate: Estimate) => {
         try {
-            await estimatesService.updateStatus(estimate.id, EstimateStatus.ENVIADO as any);
+            const res: any = await estimatesService.updateStatus(estimate.id, EstimateStatus.ENVIADO as any);
             setEstimates(prev => prev.map(e => e.id === estimate.id ? { ...e, status: EstimateStatus.ENVIADO } : e));
-            toast.success('Cotización enviada: el cliente la verá en su portal para aprobarla.');
+            if (res?.portalNotified) toast.success('Cotización enviada: le avisamos al cliente en su portal y por correo.');
+            else toast.info('Cotización marcada como enviada. El cliente no tiene portal activo: invítalo desde Clientes para que la vea y la apruebe.');
         } catch (err) {
             toast.error(err instanceof ApiError ? err.message : 'No se pudo enviar la cotización.');
         }

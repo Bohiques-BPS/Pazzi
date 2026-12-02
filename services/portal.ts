@@ -11,7 +11,7 @@ export interface PortalBusiness {
 }
 
 export interface PortalMe {
-  user: { name: string; lastName: string; email: string } | null;
+  user: { name: string; lastName: string; email: string; portalEmailNotices?: boolean } | null;
   /** false = debe confirmar su correo antes de ver sus datos. */
   emailVerified?: boolean;
   businesses: PortalBusiness[];
@@ -186,7 +186,7 @@ export const portalService = {
   wallet: (store?: string | null) => api.get<PortalWallet[]>(`/portal/wallet${qs({ store: store || null })}`),
   recurring: (store?: string | null) => api.get<PortalRecurringPlan[]>(`/portal/recurring${qs({ store: store || null })}`),
   requestRecurringCancel: (id: string, reason?: string) => api.post<{ ok: boolean }>(`/portal/recurring/${encodeURIComponent(id)}/cancel-request`, { reason }),
-  updateProfile: (data: { name: string; lastName: string }) => api.put<{ name: string; lastName: string; email: string }>('/portal/profile', data),
+  updateProfile: (data: { name?: string; lastName?: string; portalEmailNotices?: boolean }) => api.put<{ name: string; lastName: string; email: string; portalEmailNotices: boolean }>('/portal/profile', data),
   documents: (store?: string | null) => api.get<PortalDocument2[]>(`/portal/documents${qs({ store: store || null })}`),
 };
 

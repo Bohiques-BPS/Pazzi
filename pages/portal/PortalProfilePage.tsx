@@ -23,8 +23,10 @@ export const PortalProfilePage: React.FC = () => {
   const [confirm, setConfirm] = useState('');
   const [pwError, setPwError] = useState<string | null>(null);
   const [savingPw, setSavingPw] = useState(false);
+  const [notices, setNotices] = useState(true);
+  const [savingNotices, setSavingNotices] = useState(false);
 
-  useEffect(() => { setName(me?.user?.name || ''); setLastName(me?.user?.lastName || ''); }, [me]);
+  useEffect(() => { setName(me?.user?.name || ''); setLastName(me?.user?.lastName || ''); setNotices(me?.user?.portalEmailNotices !== false); }, [me]);
   const dirty = name.trim() !== (me?.user?.name || '') || lastName.trim() !== (me?.user?.lastName || '');
 
   const saveData = async (e: React.FormEvent) => {
@@ -37,6 +39,19 @@ export const PortalProfilePage: React.FC = () => {
       reload();
     } catch (err) { toast.error(err instanceof ApiError ? err.message : 'No se pudieron guardar tus datos'); }
     finally { setSavingData(false); }
+  };
+
+  const toggleNotices = async (value: boolean) => {
+    setNotices(value);
+    setSavingNotices(true);
+    try {
+      await portalService.updateProfile({ portalEmailNotices: value });
+      toast.success(value ? 'Te avisaremos también por correo.' : 'Ya no te enviaremos avisos por correo.');
+      reload();
+    } catch (err) {
+      setNotices(!value);
+      toast.error(err instanceof ApiError ? err.message : 'No se pudo guardar');
+    } finally { setSavingNotices(false); }
   };
 
   const savePassword = async (e: React.FormEvent) => {
@@ -77,6 +92,16 @@ export const PortalProfilePage: React.FC = () => {
           </p>
           <button type="submit" disabled={!dirty || savingData} className={`${BUTTON_PRIMARY_SM_CLASSES} disabled:opacity-50`}>{savingData ? 'Guardando…' : 'Guardar'}</button>
         </form>
+      </Card>
+
+      <Card title="Avisos">
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" checked={notices} disabled={savingNotices} onChange={e => toggleNotices(e.target.checked)} className="mt-1 h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary" />
+          <span>
+            <span className="block text-sm font-medium">Recibir avisos por correo</span>
+            <span className="block text-xs text-neutral-500 dark:text-neutral-400">Cotizaciones nuevas, documentos, reuniones y mensajes. Siempre los verás en la campanita del portal. Las facturas te llegan aparte.</span>
+          </span>
+        </label>
       </Card>
 
       <Card title="Contraseña">

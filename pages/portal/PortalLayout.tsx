@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { UserRole } from '../../types';
 import { portalService, type PortalBusiness, type PortalMe } from '../../services/portal';
 import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, XMarkIcon, FolderIcon, ClipboardDocumentListIcon, ShoppingCartIcon, CreditCardIcon } from '../../components/icons';
+import { PortalNotificationsBell } from './PortalNotificationsBell';
 import logo from '../../assets/logo.png';
 import logoWhite from '../../assets/logo_white.png';
 
@@ -154,6 +155,7 @@ export const PortalLayout: React.FC = () => {
             <NavLink to="/portal/perfil" title="Mi perfil" className={({ isActive }) => `hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-md text-sm hover:bg-neutral-100 dark:hover:bg-neutral-700 ${isActive ? 'text-primary' : 'text-neutral-600 dark:text-neutral-300'}`}>
               <UserCircleIcon className="w-5 h-5 shrink-0" /><span className="hidden lg:block truncate max-w-[180px]" translate="no">{name}</span>
             </NavLink>
+            <PortalNotificationsBell />
             <button type="button" onClick={doLogout} className="p-2 rounded-md text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700" title="Cerrar sesión" aria-label="Cerrar sesión">
               <ArrowLeftOnRectangleIcon className="w-5 h-5" />
             </button>
