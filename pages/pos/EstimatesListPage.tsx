@@ -9,7 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { DataTable, TableColumn } from '../../components/DataTable';
 import { EstimateFormModal } from './EstimateFormModal';
 import { ConfirmationModal } from '../../components/Modal';
-import { PlusIcon, EditIcon, DeleteIcon, PrinterIcon, ShoppingCartIcon } from '../../components/icons';
+import { PlusIcon, EditIcon, DeleteIcon, PrinterIcon, ShoppingCartIcon, PaperAirplaneIcon } from '../../components/icons';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { ClientNameLink } from '../../components/ui/EntityNameLink';
 import { jsPDF } from 'jspdf';
@@ -245,6 +245,17 @@ export const EstimatesListPage: React.FC = () => {
             })
             .catch(() => clearParam());
     }, [estSearchParams, estimates]); // eslint-disable-line
+
+    // Borrador → Enviado: el cliente la ve en su portal y puede aprobarla o rechazarla.
+    const sendToClient = async (estimate: Estimate) => {
+        try {
+            await estimatesService.updateStatus(estimate.id, EstimateStatus.ENVIADO as any);
+            setEstimates(prev => prev.map(e => e.id === estimate.id ? { ...e, status: EstimateStatus.ENVIADO } : e));
+            toast.success('Cotización enviada: el cliente la verá en su portal para aprobarla.');
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'No se pudo enviar la cotización.');
+        }
+    };
 
     const requestDelete = (estimateId: string) => {
         setItemToDeleteId(estimateId);
@@ -569,7 +580,9 @@ export const EstimatesListPage: React.FC = () => {
                     e.status === EstimateStatus.COMBINADO ? 'bg-purple-100 text-purple-700 dark:bg-purple-700 dark:text-purple-200' :
                     e.status === EstimateStatus.CONVERTIDO ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-800 dark:text-emerald-200' :
                     'bg-gray-100 text-gray-700 dark:bg-gray-600 dark:text-gray-200' // Borrador
-                }`}>{e.status}</span>
+                }`} title={e.clientDecisionAt ? `Respondida por el cliente desde su portal${e.clientDecisionNote ? `: ${e.clientDecisionNote}` : ''}` : undefined}>
+                    {e.status}{e.clientDecisionAt ? ' · cliente' : ''}
+                </span>
             )
         },
         {
@@ -624,6 +637,13 @@ export const EstimatesListPage: React.FC = () => {
                                     <ShoppingCartIcon className="w-5 h-5" />
                                 </button>
                             </PermissionGate>
+                            {estimate.status === EstimateStatus.BORRADOR && (
+                                <PermissionGate require="estimates.manage">
+                                    <button onClick={() => sendToClient(estimate)} className="text-sky-600 dark:text-sky-400 p-1" title="Enviar al cliente (la verá en su portal para aprobarla)">
+                                        <PaperAirplaneIcon className="w-5 h-5" />
+                                    </button>
+                                </PermissionGate>
+                            )}
                             <button onClick={() => handlePrint(estimate)} className="text-primary hover:text-secondary p-1" title={t('pos.estimates.print_pdf')}><PrinterIcon className="w-5 h-5" /></button>
                             <PermissionGate require="estimates.manage">
                                 <button

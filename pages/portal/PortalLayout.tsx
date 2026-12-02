@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserRole } from '../../types';
 import { portalService, type PortalBusiness, type PortalMe } from '../../services/portal';
-import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, ListBulletIcon, XMarkIcon, FolderIcon } from '../../components/icons';
+import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, ListBulletIcon, XMarkIcon, FolderIcon, ClipboardDocumentListIcon } from '../../components/icons';
 import logo from '../../assets/logo.png';
 import logoWhite from '../../assets/logo_white.png';
 
@@ -69,6 +69,7 @@ export const PortalLayout: React.FC = () => {
     { to: '/portal', label: 'Inicio', icon: HomeIcon, end: true },
     { to: '/portal/facturas', label: 'Facturas y pagos', icon: DocumentTextIcon },
     { to: '/portal/estado-de-cuenta', label: 'Estado de cuenta', icon: DocumentArrowDownIcon },
+    { to: '/portal/cotizaciones', label: 'Cotizaciones', icon: ClipboardDocumentListIcon },
     { to: '/portal/documentos', label: 'Documentos', icon: FolderIcon },
     ...(showProjects ? [
       { to: '/portal/proyectos', label: 'Proyectos', icon: BriefcaseIcon },
@@ -89,7 +90,7 @@ export const PortalLayout: React.FC = () => {
   return (
     <Ctx.Provider value={value}>
       <div className="min-h-screen bg-neutral-100 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-100">
-        <header className="sticky top-0 z-30 bg-white dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 shadow-sm">
+        <header className="print:hidden sticky top-0 z-30 bg-white dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 shadow-sm">
           <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
             <button type="button" className="md:hidden p-2 -ml-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-700" onClick={() => setMenuOpen(o => !o)} aria-label="Menú">
               {menuOpen ? <XMarkIcon className="w-6 h-6" /> : (

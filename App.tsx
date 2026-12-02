@@ -80,6 +80,8 @@ const PortalStatementPage = lazyNamed(() => import('./pages/portal/PortalStateme
 const PortalProjectsPage = lazyNamed(() => import('./pages/portal/PortalProjectsPage'), 'PortalProjectsPage');
 const PortalProjectDetailPage = lazyNamed(() => import('./pages/portal/PortalProjectDetailPage'), 'PortalProjectDetailPage');
 const PortalCalendarPage = lazyNamed(() => import('./pages/portal/PortalCalendarPage'), 'PortalCalendarPage');
+const PortalEstimatesPage = lazyNamed(() => import('./pages/portal/PortalEstimatesPage'), 'PortalEstimatesPage');
+const PortalEstimateDetailPage = lazyNamed(() => import('./pages/portal/PortalEstimateDetailPage'), 'PortalEstimateDetailPage');
 const PortalDocumentsPage = lazyNamed(() => import('./pages/portal/PortalDocumentsPage'), 'PortalDocumentsPage');
 
 // E-commerce Client (Shopper) specific view for their orders
@@ -505,6 +507,8 @@ const AppContent: React.FC = () => {
                 <Route path="proyectos/:id" element={<PortalProjectDetailPage />} />
                 <Route path="calendario" element={<PortalCalendarPage />} />
                 <Route path="documentos" element={<PortalDocumentsPage />} />
+                <Route path="cotizaciones" element={<PortalEstimatesPage />} />
+                <Route path="cotizaciones/:id" element={<PortalEstimateDetailPage />} />
                 <Route path="chat/:projectId" element={<PortalChatRedirect />} />
                 <Route path="pedidos" element={<MyOrdersPage />} />
                 <Route path="perfil" element={<ProfilePage />} />

@@ -53,6 +53,13 @@ export const PortalHomePage: React.FC = () => {
             <Stat label="Proyectos activos" value={s.activeProjects} />
           </div>
 
+          {!!s.pendingEstimates && (
+            <Link to="/portal/cotizaciones" className="flex items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-900/30 px-4 py-3 text-sm text-sky-800 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/50">
+              <span>Tienes {s.pendingEstimates} cotización{s.pendingEstimates === 1 ? '' : 'es'} esperando tu aprobación.</span>
+              <span className="font-medium whitespace-nowrap">Revisar</span>
+            </Link>
+          )}
+
           {s.nextDue?.payToken && (
             <div className="flex justify-end">
               <a href={payUrl(s.nextDue.payToken)} target="_blank" rel="noopener noreferrer" className={BUTTON_PRIMARY_SM_CLASSES}>Pagar {s.nextDue.label}</a>

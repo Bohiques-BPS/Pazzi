@@ -56,9 +56,25 @@ export interface PortalAccount {
     overdueAmount: number;
     nextDue: { label: string; dueDate: string; balance: number; businessName: string; payToken: string | null } | null;
     activeProjects: number;
+    /** Cotizaciones enviadas esperando su respuesta. */
+    pendingEstimates?: number;
   };
   documents: PortalDocument[];
   payments: PortalPayment[];
+}
+
+export interface PortalEstimateSummary {
+  id: string; label: string; date: string; expiryDate: string | null; status: string; total: number; itemsCount: number;
+  canDecide: boolean; decidedAt: string | null; storeOwnerId: string; businessName: string;
+}
+
+export interface PortalEstimateDetail {
+  id: string; label: string; date: string; expiryDate: string | null; status: string;
+  canDecide: boolean; decidedAt: string | null; decisionNote: string | null; notes: string | null;
+  items: { name: string; variationName: string | null; note: string | null; bundleName: string | null; quantity: number; unitPrice: number; discount: number; lineTotal: number }[];
+  subtotal: number; tax: number; total: number;
+  client: { name: string; email: string };
+  business: (InvoicePdfBusiness & { termsMode?: string; termsUrl?: string | null; termsText?: string | null }) | null;
 }
 
 export interface PortalProgress { done: number; total: number; pct: number | null }
@@ -113,6 +129,10 @@ export const portalService = {
   projects: (store?: string | null) => api.get<PortalProjectSummary[]>(`/portal/projects${qs({ store: store || null })}`),
   project: (id: string) => api.get<PortalProjectDetail>(`/portal/projects/${encodeURIComponent(id)}`),
   agenda: (store?: string | null) => api.get<PortalAgendaItem[]>(`/portal/agenda${qs({ store: store || null })}`),
+  estimates: (store?: string | null) => api.get<PortalEstimateSummary[]>(`/portal/estimates${qs({ store: store || null })}`),
+  estimate: (id: string) => api.get<PortalEstimateDetail>(`/portal/estimates/${encodeURIComponent(id)}`),
+  decideEstimate: (id: string, decision: 'accept' | 'reject', note?: string) =>
+    api.post<{ ok: boolean; status: string }>(`/portal/estimates/${encodeURIComponent(id)}/decision`, { decision, note }),
   documents: (store?: string | null) => api.get<PortalDocument2[]>(`/portal/documents${qs({ store: store || null })}`),
 };
 

@@ -647,6 +647,9 @@ export interface Estimate {
     employeeId: string;
     branchId: string;
     expiryDate?: string;
+    /** Respuesta del cliente desde su portal. */
+    clientDecisionAt?: string | null;
+    clientDecisionNote?: string | null;
 }
 
 export enum InventoryLogType {
