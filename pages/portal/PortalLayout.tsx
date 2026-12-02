@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserRole } from '../../types';
 import { portalService, type PortalBusiness, type PortalMe } from '../../services/portal';
-import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, XMarkIcon, FolderIcon, ClipboardDocumentListIcon, ShoppingCartIcon } from '../../components/icons';
+import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, XMarkIcon, FolderIcon, ClipboardDocumentListIcon, ShoppingCartIcon, CreditCardIcon } from '../../components/icons';
 import logo from '../../assets/logo.png';
 import logoWhite from '../../assets/logo_white.png';
 
@@ -96,7 +96,7 @@ export const PortalLayout: React.FC = () => {
 
   const links = [
     { to: '/portal', label: 'Inicio', icon: HomeIcon, end: true },
-    { to: '/portal/facturas', label: 'Facturas y pagos', icon: DocumentTextIcon },
+    { to: '/portal/facturas', label: 'Facturas', icon: DocumentTextIcon },
     { to: '/portal/estado-de-cuenta', label: 'Estado de cuenta', icon: DocumentArrowDownIcon },
     { to: '/portal/compras', label: 'Mis compras', icon: ShoppingCartIcon },
     { to: '/portal/cotizaciones', label: 'Cotizaciones', icon: ClipboardDocumentListIcon },
@@ -105,6 +105,7 @@ export const PortalLayout: React.FC = () => {
       { to: '/portal/proyectos', label: 'Proyectos', icon: BriefcaseIcon },
       { to: '/portal/calendario', label: 'Calendario', icon: CalendarDaysIcon },
     ] : []),
+    { to: '/portal/cuenta', label: 'Mi cuenta', icon: CreditCardIcon },
     { to: '/portal/perfil', label: 'Mi perfil', icon: UserCircleIcon },
   ];
 
@@ -150,13 +151,15 @@ export const PortalLayout: React.FC = () => {
                 {businesses.map(b => <option key={b.storeOwnerId} value={b.storeOwnerId}>{b.name}</option>)}
               </select>
             )}
-            <span className="hidden lg:block text-sm text-neutral-600 dark:text-neutral-300 truncate max-w-[180px]" translate="no">{name}</span>
+            <NavLink to="/portal/perfil" title="Mi perfil" className={({ isActive }) => `hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-md text-sm hover:bg-neutral-100 dark:hover:bg-neutral-700 ${isActive ? 'text-primary' : 'text-neutral-600 dark:text-neutral-300'}`}>
+              <UserCircleIcon className="w-5 h-5 shrink-0" /><span className="hidden lg:block truncate max-w-[180px]" translate="no">{name}</span>
+            </NavLink>
             <button type="button" onClick={doLogout} className="p-2 rounded-md text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700" title="Cerrar sesión" aria-label="Cerrar sesión">
               <ArrowLeftOnRectangleIcon className="w-5 h-5" />
             </button>
           </div>
-          <nav className="max-w-6xl mx-auto px-4 hidden md:flex gap-1 pb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {links.map(l => (
+          <nav className="max-w-6xl mx-auto px-4 hidden md:flex flex-wrap gap-1 pb-2">
+            {links.filter(l => l.to !== '/portal/perfil').map(l => (
               <NavLink key={l.to} to={l.to} end={(l as any).end} className={navLinkCls}>
                 <l.icon className="w-4 h-4" /> {l.label}
               </NavLink>

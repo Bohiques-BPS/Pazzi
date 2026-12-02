@@ -84,6 +84,8 @@ const PortalCalendarPage = lazyNamed(() => import('./pages/portal/PortalCalendar
 const PortalEstimatesPage = lazyNamed(() => import('./pages/portal/PortalEstimatesPage'), 'PortalEstimatesPage');
 const PortalEstimateDetailPage = lazyNamed(() => import('./pages/portal/PortalEstimateDetailPage'), 'PortalEstimateDetailPage');
 const PortalPurchasesPage = lazyNamed(() => import('./pages/portal/PortalPurchasesPage'), 'PortalPurchasesPage');
+const PortalAccountPage = lazyNamed(() => import('./pages/portal/PortalAccountPage'), 'PortalAccountPage');
+const PortalProfilePage = lazyNamed(() => import('./pages/portal/PortalProfilePage'), 'PortalProfilePage');
 const PortalDocumentsPage = lazyNamed(() => import('./pages/portal/PortalDocumentsPage'), 'PortalDocumentsPage');
 
 // E-commerce Client (Shopper) specific view for their orders
@@ -515,7 +517,8 @@ const AppContent: React.FC = () => {
                 <Route path="chat/:projectId" element={<PortalChatRedirect />} />
                 <Route path="compras" element={<PortalPurchasesPage />} />
                 <Route path="pedidos" element={<Navigate to="/portal/compras?tab=pedidos" replace />} />
-                <Route path="perfil" element={<ProfilePage />} />
+                <Route path="cuenta" element={<PortalAccountPage />} />
+                <Route path="perfil" element={<PortalProfilePage />} />
                 <Route path="*" element={<Navigate to="/portal" replace />} />
             </Route>
         </Route>

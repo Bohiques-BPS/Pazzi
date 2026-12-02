@@ -95,6 +95,18 @@ export interface PortalOrder {
   items: PortalLine[]; storeOwnerId: string; businessName: string;
 }
 
+export interface PortalWallet {
+  storeOwnerId: string; businessName: string; storeCredit: number;
+  loyalty: { enabled: boolean; points: number; level: string | null; pointsPerDollar: number };
+}
+export interface PortalRecurringPlan {
+  id: string; description: string; amount: number; every: string; mode: 'auto_charge' | 'invoice_link' | string; status: string;
+  nextChargeDate: string | null; endDate: string | null; occurrences: { done: number; max: number } | null;
+  cardLast4: string | null; enrollToken: string | null; canRequestCancel: boolean; cancelRequestedAt: string | null;
+  charges: { date: string; amount: number; status: string; payToken: string | null; balance: number | null }[];
+  storeOwnerId: string; businessName: string;
+}
+
 export interface PortalEstimateSummary {
   id: string; label: string; date: string; expiryDate: string | null; status: string; total: number; itemsCount: number;
   canDecide: boolean; decidedAt: string | null; storeOwnerId: string; businessName: string;
@@ -171,6 +183,10 @@ export const portalService = {
   layaways: (store?: string | null) => api.get<PortalLayaway[]>(`/portal/layaways${qs({ store: store || null })}`),
   deliveries: (store?: string | null) => api.get<PortalDelivery[]>(`/portal/deliveries${qs({ store: store || null })}`),
   orders: (store?: string | null) => api.get<PortalOrder[]>(`/portal/orders${qs({ store: store || null })}`),
+  wallet: (store?: string | null) => api.get<PortalWallet[]>(`/portal/wallet${qs({ store: store || null })}`),
+  recurring: (store?: string | null) => api.get<PortalRecurringPlan[]>(`/portal/recurring${qs({ store: store || null })}`),
+  requestRecurringCancel: (id: string, reason?: string) => api.post<{ ok: boolean }>(`/portal/recurring/${encodeURIComponent(id)}/cancel-request`, { reason }),
+  updateProfile: (data: { name: string; lastName: string }) => api.put<{ name: string; lastName: string; email: string }>('/portal/profile', data),
   documents: (store?: string | null) => api.get<PortalDocument2[]>(`/portal/documents${qs({ store: store || null })}`),
 };
 
