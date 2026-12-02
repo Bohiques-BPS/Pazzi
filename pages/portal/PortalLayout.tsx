@@ -1,0 +1,164 @@
+import React, { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { UserRole } from '../../types';
+import { portalService, type PortalBusiness, type PortalMe } from '../../services/portal';
+import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, ListBulletIcon, XMarkIcon } from '../../components/icons';
+import logo from '../../assets/logo.png';
+import logoWhite from '../../assets/logo_white.png';
+
+/**
+ * Portal del cliente: diseño propio (sin el menú del personal). Una persona puede ser cliente de
+ * varios negocios: el selector de arriba filtra todo el portal ("Todos" o uno).
+ */
+interface PortalCtx {
+  me: PortalMe | null;
+  loading: boolean;
+  error: string | null;
+  businesses: PortalBusiness[];
+  /** storeOwnerId elegido, o null = todos. */
+  store: string | null;
+  setStore: (s: string | null) => void;
+  currentBusiness: PortalBusiness | null;
+  reload: () => void;
+}
+const Ctx = createContext<PortalCtx | null>(null);
+export const usePortal = () => {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('usePortal fuera del portal');
+  return c;
+};
+
+const STORE_KEY = 'pazzi_portal_store';
+
+export const PortalLayout: React.FC = () => {
+  const { currentUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const [me, setMe] = useState<PortalMe | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [store, setStoreState] = useState<string | null>(() => { try { return localStorage.getItem(STORE_KEY) || null; } catch { return null; } });
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    portalService.me()
+      .then(setMe)
+      .catch((e: any) => setError(e?.message || 'No se pudo cargar tu portal'))
+      .finally(() => setLoading(false));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const businesses = me?.businesses || [];
+  // Si el negocio guardado ya no está (le quitaron el acceso), volver a "Todos".
+  const effectiveStore = store && businesses.some(b => b.storeOwnerId === store) ? store : (businesses.length === 1 ? businesses[0].storeOwnerId : null);
+  const setStore = (s: string | null) => {
+    setStoreState(s);
+    try { if (s) localStorage.setItem(STORE_KEY, s); else localStorage.removeItem(STORE_KEY); } catch { /* noop */ }
+  };
+  const currentBusiness = businesses.find(b => b.storeOwnerId === effectiveStore) || null;
+  const showProjects = currentUser?.role === UserRole.CLIENT_PROJECT && (currentBusiness ? currentBusiness.projectsEnabled : businesses.some(b => b.projectsEnabled));
+
+  const value = useMemo<PortalCtx>(() => ({
+    me, loading, error, businesses, store: effectiveStore, setStore, currentBusiness, reload: load,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [me, loading, error, effectiveStore, load]);
+
+  const links = [
+    { to: '/portal', label: 'Inicio', icon: HomeIcon, end: true },
+    { to: '/portal/facturas', label: 'Facturas y pagos', icon: DocumentTextIcon },
+    { to: '/portal/estado-de-cuenta', label: 'Estado de cuenta', icon: DocumentArrowDownIcon },
+    ...(showProjects ? [
+      { to: '/portal/proyectos', label: 'Proyectos', icon: BriefcaseIcon },
+      { to: '/portal/calendario', label: 'Calendario', icon: CalendarDaysIcon },
+    ] : []),
+    ...(currentUser?.role === UserRole.CLIENT_ECOMMERCE ? [{ to: '/portal/pedidos', label: 'Mis pedidos', icon: ListBulletIcon }] : []),
+    { to: '/portal/perfil', label: 'Mi perfil', icon: UserCircleIcon },
+  ];
+
+  const doLogout = async () => { await logout(); navigate('/login', { replace: true }); };
+  const name = me?.user ? `${me.user.name || ''} ${me.user.lastName || ''}`.trim() : (currentUser?.name || '');
+
+  const navLinkCls = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${isActive
+      ? 'bg-primary/10 text-primary dark:bg-primary/20'
+      : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700'}`;
+
+  return (
+    <Ctx.Provider value={value}>
+      <div className="min-h-screen bg-neutral-100 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-100">
+        <header className="sticky top-0 z-30 bg-white dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 shadow-sm">
+          <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
+            <button type="button" className="md:hidden p-2 -ml-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-700" onClick={() => setMenuOpen(o => !o)} aria-label="Menú">
+              {menuOpen ? <XMarkIcon className="w-6 h-6" /> : (
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+              )}
+            </button>
+            {currentBusiness?.logoUrl ? (
+              <img src={currentBusiness.logoUrl} alt={currentBusiness.name} className="h-9 max-w-[140px] object-contain" />
+            ) : (
+              <>
+                <img src={logo} alt="ppazi" className="h-7 dark:hidden" />
+                <img src={logoWhite} alt="ppazi" className="h-7 hidden dark:block" />
+              </>
+            )}
+            <div className="min-w-0 hidden sm:block">
+              <p className="text-sm font-semibold truncate">{currentBusiness ? currentBusiness.name : 'Portal de clientes'}</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">Portal de clientes</p>
+            </div>
+            <div className="flex-1 min-w-0" />
+            {businesses.length > 1 && (
+              <select
+                value={effectiveStore || 'all'}
+                onChange={e => setStore(e.target.value === 'all' ? null : e.target.value)}
+                className="h-9 w-32 min-w-0 sm:w-auto sm:max-w-[240px] px-2 text-sm rounded-md border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"
+                aria-label="Negocio"
+              >
+                <option value="all">Todos los negocios</option>
+                {businesses.map(b => <option key={b.storeOwnerId} value={b.storeOwnerId}>{b.name}</option>)}
+              </select>
+            )}
+            <span className="hidden lg:block text-sm text-neutral-600 dark:text-neutral-300 truncate max-w-[180px]" translate="no">{name}</span>
+            <button type="button" onClick={doLogout} className="p-2 rounded-md text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700" title="Cerrar sesión" aria-label="Cerrar sesión">
+              <ArrowLeftOnRectangleIcon className="w-5 h-5" />
+            </button>
+          </div>
+          <nav className="max-w-6xl mx-auto px-4 hidden md:flex gap-1 pb-2 overflow-x-auto">
+            {links.map(l => (
+              <NavLink key={l.to} to={l.to} end={(l as any).end} className={navLinkCls}>
+                <l.icon className="w-4 h-4" /> {l.label}
+              </NavLink>
+            ))}
+          </nav>
+          {menuOpen && (
+            <nav className="md:hidden border-t border-neutral-200 dark:border-neutral-700 px-4 py-2 space-y-1">
+              {links.map(l => (
+                <NavLink key={l.to} to={l.to} end={(l as any).end} className={navLinkCls} onClick={() => setMenuOpen(false)}>
+                  <l.icon className="w-5 h-5" /> {l.label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
+        </header>
+        <main className="max-w-6xl mx-auto px-4 py-6">
+          {loading && !me ? (
+            <p className="text-center text-neutral-500 py-16">Cargando…</p>
+          ) : error ? (
+            <div className="text-center py-16 space-y-3">
+              <p className="text-red-600">{error}</p>
+              <button type="button" onClick={load} className="text-primary underline">Reintentar</button>
+            </div>
+          ) : businesses.length === 0 ? (
+            <div className="bg-white dark:bg-neutral-800 rounded-lg shadow p-8 text-center space-y-2">
+              <p className="text-lg font-semibold">Aún no tienes acceso a ningún negocio</p>
+              <p className="text-sm text-neutral-500 dark:text-neutral-400">Si crees que es un error, comunícate con el negocio que te invitó.</p>
+            </div>
+          ) : (
+            <Suspense fallback={<p className="text-center text-neutral-500 py-16">Cargando…</p>}><Outlet /></Suspense>
+          )}
+        </main>
+      </div>
+    </Ctx.Provider>
+  );
+};

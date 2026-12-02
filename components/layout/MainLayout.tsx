@@ -46,10 +46,12 @@ export const MainLayout: React.FC = () => {
     if (!currentUser) return;
     const isPortalClient = currentUser.role === 'CLIENT_PROJECT' || currentUser.role === 'CLIENT_ECOMMERCE';
     if (!isPortalClient) return;
-    const allowedPrefixes = ['/project-client', '/my-orders', '/profile'];
+    // El portal tiene su propio diseño (/portal/*): cualquier pantalla del personal lo manda allí.
+    const allowedPrefixes = ['/project-client'];
     const allowed = allowedPrefixes.some(p => location.pathname === p || location.pathname.startsWith(p + '/'));
     if (!allowed) {
-      navigate(currentUser.role === 'CLIENT_PROJECT' ? '/project-client/dashboard' : '/my-orders', { replace: true });
+      const map: Record<string, string> = { '/profile': '/portal/perfil', '/my-orders': '/portal/pedidos' };
+      navigate(map[location.pathname] || '/portal', { replace: true });
     }
   }, [location.pathname, currentUser, navigate]);
 

@@ -76,6 +76,10 @@ const SettingsHubPage = lazyNamed(() => import('./pages/SettingsHubPage'), 'Sett
 const ProjectClientDashboardPage = lazyNamed(() => import('./pages/project_client/ProjectClientDashboardPage'), 'ProjectClientDashboardPage');
 const ProjectClientCalendarPage = lazyNamed(() => import('./pages/project_client/ProjectClientCalendarPage'), 'ProjectClientCalendarPage');
 const ProjectClientChatPage = lazyNamed(() => import('./pages/project_client/ProjectClientChatPage'), 'ProjectClientChatPage');
+const PortalLayout = lazyNamed(() => import('./pages/portal/PortalLayout'), 'PortalLayout');
+const PortalHomePage = lazyNamed(() => import('./pages/portal/PortalHomePage'), 'PortalHomePage');
+const PortalBillingPage = lazyNamed(() => import('./pages/portal/PortalBillingPage'), 'PortalBillingPage');
+const PortalStatementPage = lazyNamed(() => import('./pages/portal/PortalStatementPage'), 'PortalStatementPage');
 
 // E-commerce Client (Shopper) specific view for their orders
 const MyOrdersPage = lazyNamed(() => import('./pages/ecommerce/MyOrdersPage'), 'MyOrdersPage'); 
@@ -165,6 +169,11 @@ import { authService } from './services/auth';
 import { PasswordInput } from './components/ui/PasswordInput';
 
 
+const LegacyClientChatRedirect = () => {
+  const { projectId } = useParams();
+  return <Navigate to={`/portal/chat/${projectId || ''}`} replace />;
+};
+
 // --- PROTECTED ROUTE COMPONENT ---
 const ProtectedRoute = ({ allowedRoles }: { allowedRoles: UserRole[] }) => {
   const { currentUser, loading } = useAuth();
@@ -253,10 +262,9 @@ const AppContent: React.FC = () => {
                     targetPath = '/admin/platform';
                     break;
                 case UserRole.CLIENT_ECOMMERCE:
-                    targetPath = '/store';
-                    break;
                 case UserRole.CLIENT_PROJECT:
-                    targetPath = '/project-client/dashboard';
+                    // Portal del cliente (facturas, pagos, estado de cuenta, proyectos…).
+                    targetPath = '/portal';
                     break;
                 case UserRole.EMPLOYEE: {
                     // Cajero (acceso a caja y sin Proyectos/Tareas/Visitas/Leads): directo a la caja,
@@ -481,6 +489,21 @@ const AppContent: React.FC = () => {
             </Route>
         </Route>
 
+        {/* Portal del cliente: diseño propio, solo cuentas de cliente */}
+        <Route element={<ProtectedRoute allowedRoles={[UserRole.CLIENT_PROJECT, UserRole.CLIENT_ECOMMERCE]} />}>
+            <Route path="/portal" element={<PortalLayout />}>
+                <Route index element={<PortalHomePage />} />
+                <Route path="facturas" element={<PortalBillingPage />} />
+                <Route path="estado-de-cuenta" element={<PortalStatementPage />} />
+                <Route path="proyectos" element={<ProjectClientDashboardPage />} />
+                <Route path="calendario" element={<ProjectClientCalendarPage />} />
+                <Route path="chat/:projectId" element={<ProjectClientChatPage />} />
+                <Route path="pedidos" element={<MyOrdersPage />} />
+                <Route path="perfil" element={<ProfilePage />} />
+                <Route path="*" element={<Navigate to="/portal" replace />} />
+            </Route>
+        </Route>
+
         {/* Authenticated Routes */}
         <Route element={<ProtectedRoute allowedRoles={[UserRole.MANAGER, UserRole.EMPLOYEE, UserRole.CLIENT_ECOMMERCE, UserRole.CLIENT_PROJECT]} />}>
             <Route element={<MainLayout />}>
@@ -500,10 +523,10 @@ const AppContent: React.FC = () => {
                 {/* E-commerce Client Routes */}
                 <Route path="/my-orders" element={<MyOrdersPage />} />
 
-                {/* Project Client Routes */}
-                <Route path="/project-client/dashboard" element={<ProjectClientDashboardPage />} />
-                <Route path="/project-client/calendar" element={<ProjectClientCalendarPage />} />
-                <Route path="/project-client/chat/:projectId" element={<ProjectClientChatPage />} />
+                {/* Rutas viejas del portal de proyectos → portal del cliente */}
+                <Route path="/project-client/dashboard" element={<Navigate to="/portal/proyectos" replace />} />
+                <Route path="/project-client/calendar" element={<Navigate to="/portal/calendario" replace />} />
+                <Route path="/project-client/chat/:projectId" element={<LegacyClientChatRedirect />} />
 
                 {/* Shared Manager & Employee Routes */}
                 <Route path="/inicio/:slug" element={<ModuleHubPage />} />

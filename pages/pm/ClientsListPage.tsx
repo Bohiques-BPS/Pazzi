@@ -5,7 +5,7 @@ import { useData } from '../../contexts/DataContext';
 import { DataTable, TableColumn } from '../../components/DataTable';
 import { ClientFormModal } from './ClientFormModal';
 import { ConfirmationModal } from '../../components/Modal';
-import { PlusIcon, EditIcon, DeleteIcon, EyeIcon, ClipboardDocumentListIcon, BanknotesIcon, DocumentTextIcon, DocumentArrowDownIcon, PaperAirplaneIcon } from '../../components/icons';
+import { PlusIcon, EditIcon, DeleteIcon, EyeIcon, ClipboardDocumentListIcon, BanknotesIcon, DocumentTextIcon, DocumentArrowDownIcon, PaperAirplaneIcon, LockClosedIcon } from '../../components/icons';
 import { Modal } from '../../components/Modal';
 import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
@@ -39,6 +39,15 @@ import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { clientDocName } from '../../utils/clientName';
 
+// Estado del acceso al portal de clientes (columna "Portal").
+const PORTAL_LABEL: Record<string, { label: string; cls: string }> = {
+    none: { label: 'Sin acceso', cls: 'bg-neutral-100 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-300' },
+    invited: { label: 'Invitado', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' },
+    active: { label: 'Activo', cls: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
+    blocked: { label: 'Acceso quitado', cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
+    disabled: { label: 'Cuenta desactivada', cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
+};
+
 export const ClientsListPage: React.FC = () => {
     const { t } = useTranslation();
     const { clients, setClients } = useData();
@@ -69,6 +78,26 @@ export const ClientsListPage: React.FC = () => {
             else if (r.activationLink) setInviteLink({ name: clientDocName(c), to: r.to, link: r.activationLink, reason: r.emailError });
         } catch (e) {
             toast.error(e instanceof ApiError ? e.message : 'No se pudo enviar la invitación.');
+        }
+        loadPortalStatus();
+    };
+    // Acceso al portal por cliente (para la columna y el botón de quitar acceso).
+    const [portalStatus, setPortalStatus] = useState<Record<string, string>>({});
+    const loadPortalStatus = useCallback(() => {
+        clientsService.portalAccess().then(setPortalStatus).catch(() => { /* la lista funciona sin esto */ });
+    }, []);
+    useEffect(() => { loadPortalStatus(); }, [loadPortalStatus]);
+    const [clientToRevoke, setClientToRevoke] = useState<Client | null>(null);
+    const confirmRevoke = async () => {
+        const c = clientToRevoke;
+        setClientToRevoke(null);
+        if (!c) return;
+        try {
+            await clientsService.revokePortal(c.id);
+            toast.success(`Se le quitó el acceso al portal a ${clientDocName(c)}.`);
+            loadPortalStatus();
+        } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : 'No se pudo quitar el acceso.');
         }
     };
     const [clientForDetail, setClientForDetail] = useState<Client | null>(null);
@@ -176,6 +205,15 @@ export const ClientsListPage: React.FC = () => {
         { header: t('common.phone'), accessor: 'phone' },
         { header: t('client.field.type'), filterValue: (client) => client.clientType || '', sortValue: (client) => client.clientType || '', accessor: (client) => client.clientType || 'N/A' },
         { header: t('client.field.company'), filterValue: (client) => client.companyName || '', sortValue: (client) => client.companyName || '', accessor: (client) => client.companyName || 'N/A', noWrap: false },
+        {
+            header: 'Portal',
+            filterValue: (client) => PORTAL_LABEL[portalStatus[client.id] || 'none'].label,
+            sortValue: (client) => PORTAL_LABEL[portalStatus[client.id] || 'none'].label,
+            accessor: (client) => {
+                const st = PORTAL_LABEL[portalStatus[client.id] || 'none'];
+                return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${st.cls}`}>{st.label}</span>;
+            },
+        },
     ];
 
     return (
@@ -288,6 +326,18 @@ export const ClientsListPage: React.FC = () => {
                                     <PaperAirplaneIcon className="w-5 h-5" />
                                 </button>
                             </PermissionGate>
+                            {(portalStatus[client.id] === 'active' || portalStatus[client.id] === 'invited') && (
+                            <PermissionGate require="clients.edit">
+                                <button
+                                    onClick={() => setClientToRevoke(client)}
+                                    className="text-neutral-500 dark:text-neutral-400 p-1 hover:text-red-600"
+                                    title="Quitar acceso al portal de clientes"
+                                    aria-label={`Quitar acceso al portal a ${client.name}`}
+                                >
+                                    <LockClosedIcon className="w-5 h-5" />
+                                </button>
+                            </PermissionGate>
+                            )}
                             <PermissionGate require="clients.edit">
                                 <button
                                     onClick={() => openModalForEdit(client)}
@@ -354,6 +404,15 @@ export const ClientsListPage: React.FC = () => {
                 title="Invitar al portal de clientes"
                 message={clientToInvite ? <>Se enviará a <strong>{clientToInvite.email}</strong> un enlace para crear su contraseña y entrar al portal, donde verá sus proyectos, facturas y pagos. Si ya se le había invitado, se le envía un enlace nuevo (los anteriores siguen sirviendo).</> : ''}
                 confirmButtonText="Enviar invitación"
+                cancelButtonText={t('common.cancel')}
+            />
+            <ConfirmationModal
+                isOpen={!!clientToRevoke}
+                onClose={() => setClientToRevoke(null)}
+                onConfirm={confirmRevoke}
+                title="Quitar acceso al portal"
+                message={clientToRevoke ? <>{clientDocName(clientToRevoke)} ya no verá en su portal nada de este negocio. No se borra nada, y si es cliente de otros negocios seguirá viendo lo de ellos. Para devolverle el acceso, vuelve a invitarlo con el avión de papel.</> : ''}
+                confirmButtonText="Quitar acceso"
                 cancelButtonText={t('common.cancel')}
             />
             <Modal isOpen={!!inviteLink} onClose={() => setInviteLink(null)} title="Enlace de acceso al portal" size="lg">

@@ -191,6 +191,12 @@ export const clientsService = {
   invitePortal: (id: string) =>
     api.post<{ ok: boolean; created: boolean; alreadyActive?: boolean; to: string; emailSent: boolean; emailError?: string | null; activationLink: string | null }>(`/clients/${id}/portal-invite`, {}),
 
+  /** Estado del acceso al portal por cliente: none (sin entrada) | invited | active | blocked | disabled. */
+  portalAccess: () => api.get<Record<string, 'invited' | 'active' | 'blocked' | 'disabled'>>('/clients/portal-access'),
+
+  /** Quita el acceso al portal SOLO para este negocio (no borra nada; se devuelve volviendo a invitar). */
+  revokePortal: (id: string) => api.post<{ ok: boolean }>(`/clients/${id}/portal-revoke`, {}),
+
   /** Histórico de recibos de pago (abonos) del cliente. */
   getPaymentReceipts: (id: string) =>
     api.get<PaymentReceipt[]>(`/clients/${id}/payment-receipts`),

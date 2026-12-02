@@ -44,11 +44,9 @@ export const LoginPage: React.FC = () => {
       if (currentUser.role === UserRole.SUPER_ADMIN) {
         setCurrentModule(AppModule.PLATAFORMA);
         navigate('/admin/platform', { replace: true });
-      } else if (currentUser.role === UserRole.CLIENT_ECOMMERCE) {
-        navigate('/store', { replace: true });
-      } else if (currentUser.role === UserRole.CLIENT_PROJECT) {
-        setCurrentModule(AppModule.PROJECT_CLIENT_DASHBOARD);
-        navigate('/project-client/dashboard', { replace: true });
+      } else if (currentUser.role === UserRole.CLIENT_ECOMMERCE || currentUser.role === UserRole.CLIENT_PROJECT) {
+        // Portal del cliente (mismo para clientes de proyectos y de la tienda en línea).
+        navigate('/portal', { replace: true });
       }
        else if (currentUser.role === UserRole.EMPLOYEE) {
         const employeeValidModules = [AppModule.POS, AppModule.PROJECT_MANAGEMENT];

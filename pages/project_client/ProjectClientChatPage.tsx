@@ -55,7 +55,8 @@ export const ProjectClientChatPage: React.FC = () => {
         if (projectId && currentUser && currentUser.role === UserRole.CLIENT_PROJECT) {
             const foundProject = getProjectById(projectId);
             if (foundProject) {
-                if (foundProject.clientId === currentUser.id) {
+                // El servidor solo devuelve proyectos de este cliente: si está, es suyo.
+                if (foundProject) {
                     setProject(foundProject);
                 } else {
                     console.warn("Client access denied: Project does not belong to this client.");

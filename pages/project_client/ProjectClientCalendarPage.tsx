@@ -102,7 +102,8 @@ export const ProjectClientCalendarPage: React.FC = () => {
 
     const clientProjects = useMemo(() => {
         if (!currentUser || currentUser.role !== UserRole.CLIENT_PROJECT) return [];
-        return allProjects.filter(p => p.clientId === currentUser.id);
+        // El servidor ya devuelve solo los proyectos de este cliente.
+        return allProjects.filter(p => !(p as any).billingOnly);
     }, [allProjects, currentUser]);
 
     const clientProjectIds = useMemo(() => clientProjects.map(p => p.id), [clientProjects]);

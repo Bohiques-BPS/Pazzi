@@ -9,33 +9,30 @@ import { ChatBubbleLeftRightIcon, CalendarDaysIcon, BriefcaseIcon } from '../../
 
 export const ProjectClientDashboardPage: React.FC = () => {
   const { currentUser } = useAuth();
-  const { projects: allProjects, getClientById, visits } = useData();
+  const { projects: allProjects, visits } = useData();
 
   const clientProjects = useMemo(() => {
     if (!currentUser || currentUser.role !== UserRole.CLIENT_PROJECT) return [];
-    return allProjects.filter(p => p.clientId === currentUser.id);
+    // El servidor ya devuelve solo los proyectos de este cliente.
+    return allProjects.filter(p => !(p as any).billingOnly);
   }, [allProjects, currentUser]);
-
-  const clientInfo = currentUser ? getClientById(currentUser.id) : null;
 
   if (!currentUser || currentUser.role !== UserRole.CLIENT_PROJECT) {
     return <p className="p-6 text-center text-neutral-500 dark:text-neutral-400">Acceso denegado.</p>;
   }
 
   return (
-    <div className="p-6 space-y-8">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-semibold text-neutral-800 dark:text-neutral-100">
-          Bienvenido a tu Portal de Proyecto, {clientInfo?.name || currentUser.email}!
-        </h1>
-        <p className="mt-2 text-neutral-600 dark:text-neutral-300">
-          Aquí puedes ver el estado de tus proyectos, acceder a los chats y revisar tu calendario de visitas.
+        <h1 className="text-2xl font-semibold text-neutral-700 dark:text-neutral-200">Mis proyectos</h1>
+        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          El estado de tus proyectos, sus visitas y el chat con el equipo.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Link 
-          to="/project-client/calendar" 
+          to="/portal/calendario" 
           className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-lg hover:shadow-primary/20 transition-shadow flex items-center space-x-4"
         >
           <CalendarDaysIcon className="w-10 h-10 text-primary" />
@@ -92,7 +89,7 @@ export const ProjectClientDashboardPage: React.FC = () => {
                     </div>
                     <div className="mt-3 sm:mt-0 sm:ml-4 flex-shrink-0">
                       <Link 
-                        to={`/project-client/chat/${project.id}`}
+                        to={`/portal/chat/${project.id}`}
                         className={`${BUTTON_SECONDARY_SM_CLASSES} flex items-center w-full sm:w-auto justify-center`}
                       >
                         <ChatBubbleLeftRightIcon className="w-4 h-4 mr-1.5" />
@@ -107,7 +104,7 @@ export const ProjectClientDashboardPage: React.FC = () => {
         ) : (
           <div className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow text-center">
             <p className="text-neutral-500 dark:text-neutral-400">No tienes proyectos asignados actualmente.</p>
-            <p className="text-sm mt-2 text-neutral-500 dark:text-neutral-400">Si crees que esto es un error, por favor contacta a ppazi.</p>
+            <p className="text-sm mt-2 text-neutral-500 dark:text-neutral-400">Si crees que es un error, comunícate con el negocio.</p>
           </div>
         )}
       </div>
