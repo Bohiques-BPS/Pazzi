@@ -7,7 +7,7 @@ import { inputFormStyle, BUTTON_SECONDARY_SM_CLASSES, BUTTON_PRIMARY_SM_CLASSES 
 import { TrashIconMini, ExclamationTriangleIcon } from '../../components/icons';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from '../../hooks/useToast';
-import { productsService } from '../../services/products';
+import { SupplierProductPicker as ProductPicker, type PickedProduct } from '../../components/forms/SupplierProductPicker';
 import {
     supplierOrdersService,
     SUPPLIER_ORDER_MANUAL_STATUSES,
@@ -28,124 +28,6 @@ interface SupplierOrderFormModalProps {
     /** Solo lectura. Si se omite: lectura cuando el usuario no tiene `supplierOrders.manage`. */
     readOnly?: boolean;
 }
-
-// ── Autocomplete de producto (búsqueda en el servidor) ────────────────────────
-/** Producto mínimo que necesita el formulario (viene del endpoint slim de /products). */
-interface PickedProduct {
-    id: string;
-    name: string;
-    stock: number;
-    cost: number;
-}
-
-const toPicked = (p: any): PickedProduct => ({
-    id: p.id,
-    name: p.name,
-    stock: Array.isArray(p.stockByBranch) ? p.stockByBranch.reduce((s: number, sb: any) => s + (Number(sb?.quantity) || 0), 0) : 0,
-    cost: Number(p.lastCost ?? p.costPrice ?? 0) || 0,
-});
-
-interface ProductPickerProps {
-    value: string;              // productId seleccionado
-    selectedName: string;       // nombre del seleccionado (para mostrarlo en el input)
-    onSelect: (product: PickedProduct | null) => void;
-    className?: string;
-}
-
-/**
- * Busca en el servidor (nombre, códigos, SKU…) en lugar de filtrar la lista global de productos,
- * que solo trae una página: así se puede pedir CUALQUIER producto del catálogo.
- */
-const ProductPicker: React.FC<ProductPickerProps> = ({ value, selectedName, onSelect, className }) => {
-    const { t } = useTranslation();
-    const [query, setQuery] = useState(selectedName);
-    const [open, setOpen] = useState(false);
-    const [results, setResults] = useState<PickedProduct[]>([]);
-    const [loading, setLoading] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
-    const requestIdRef = useRef(0);
-
-    // Sincronizar cuando cambia la selección externa (p. ej. al agregar el artículo se limpia).
-    // Si la limpió el propio input al teclear (dropdown abierto), no borrar lo que se escribe.
-    useEffect(() => {
-        if (value) setQuery(selectedName);
-        else if (!open) setQuery('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [value, selectedName]);
-
-    // Cerrar al hacer clic fuera.
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                setOpen(false);
-                setQuery(value ? selectedName : '');
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [value, selectedName]);
-
-    // Búsqueda remota con debounce (descarta respuestas viejas).
-    useEffect(() => {
-        if (!open) return;
-        const term = query.trim();
-        const requestId = ++requestIdRef.current;
-        setLoading(true);
-        const timer = setTimeout(async () => {
-            try {
-                const data = await productsService.getAll({ search: term || undefined, limit: 20, slim: true });
-                if (requestId !== requestIdRef.current) return;
-                setResults((Array.isArray(data) ? data : []).map(toPicked));
-            } catch {
-                if (requestId === requestIdRef.current) setResults([]);
-            } finally {
-                if (requestId === requestIdRef.current) setLoading(false);
-            }
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [query, open]);
-
-    const handleSelect = (p: PickedProduct) => {
-        onSelect(p);
-        setQuery(p.name);
-        setOpen(false);
-    };
-
-    return (
-        <div ref={containerRef} className="relative">
-            <input
-                type="text"
-                value={query}
-                onChange={e => { setQuery(e.target.value); setOpen(true); if (value) onSelect(null); }}
-                onFocus={() => setOpen(true)}
-                placeholder={t('ecomx.supplier_orders.product_search_ph')}
-                className={className}
-                autoComplete="off"
-            />
-            {open && (
-                <ul className="absolute z-50 left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-600 rounded-md shadow-lg text-sm">
-                    {loading ? (
-                        <li className="px-3 py-2 text-neutral-500 dark:text-neutral-400">{t('cmpx.common.searching')}</li>
-                    ) : results.length === 0 ? (
-                        <li className="px-3 py-2 text-neutral-500 dark:text-neutral-400">{t('ecomx.common.no_results')}</li>
-                    ) : results.map(p => (
-                        <li
-                            key={p.id}
-                            onMouseDown={() => handleSelect(p)}
-                            className="px-3 py-2 cursor-pointer hover:bg-primary/10 dark:hover:bg-primary/20 flex justify-between items-center gap-2"
-                        >
-                            <span className="truncate">{p.name}</span>
-                            <span className="text-xs text-neutral-400 dark:text-neutral-500 whitespace-nowrap shrink-0">
-                                {t('ecomx.common.stock', { n: p.stock })}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </div>
-    );
-};
-// ─────────────────────────────────────────────────────────────────────────────
 
 const EMPTY_ITEM = { productId: '', quantityOrdered: 1, unitCost: 0 };
 

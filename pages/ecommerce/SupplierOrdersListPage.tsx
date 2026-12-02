@@ -11,6 +11,7 @@ import { BUTTON_PRIMARY_SM_CLASSES, INPUT_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSE
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from '../../hooks/useToast';
 import { ReceiveSupplierOrderModal } from '../../components/forms/ReceiveSupplierOrderModal';
+import { DirectReceptionModal } from '../../components/forms/DirectReceptionModal';
 import { SupplierPaymentModal } from '../../components/forms/SupplierPaymentModal';
 import { PermissionGate } from '../../components/PermissionGate';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -211,6 +212,7 @@ export const SupplierOrdersListPage: React.FC = () => {
         setShowFormModal(true);
     };
 
+    const [showDirectReception, setShowDirectReception] = useState(false);
     const openStatusUpdateModal = (order: SupplierOrder) => {
         setOrderForStatusUpdate(order);
         setShowStatusModal(true);
@@ -252,7 +254,19 @@ export const SupplierOrdersListPage: React.FC = () => {
 
     const columns: TableColumn<SupplierOrder>[] = [
         { header: t('ecommerce.supplier_orders.col.id'), accessor: (order) => order.id.substring(0, 8).toUpperCase() },
-        { header: t('ecommerce.supplier_orders.col.supplier'), accessor: (order) => order.supplier?.name || 'N/A' },
+        { header: t('ecommerce.supplier_orders.col.supplier'), accessor: (order) => {
+            const o = order as any;
+            return (
+                <div>
+                    <span>{order.supplier?.name || 'N/A'}</span>
+                    {(o.directReception || o.supplierInvoiceNumber) && (
+                        <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                            {o.directReception ? 'Recepción directa' : ''}{o.directReception && o.supplierInvoiceNumber ? ' · ' : ''}{o.supplierInvoiceNumber ? `Factura ${o.supplierInvoiceNumber}` : ''}
+                        </span>
+                    )}
+                </div>
+            );
+        } },
         { header: t('ecommerce.supplier_orders.col.date'), accessor: (order) => fmtDay(order.orderDate) },
         { header: t('ecommerce.supplier_orders.col.delivery_date'), accessor: (order) => order.expectedDeliveryDate ? fmtDay(order.expectedDeliveryDate) : 'N/A' },
         { header: t('ecommerce.supplier_orders.col.cost'), accessor: (order) => `$${order.totalCost.toFixed(2)}` },
@@ -301,6 +315,11 @@ export const SupplierOrdersListPage: React.FC = () => {
                             <option key={status} value={status}>{status}</option>
                         ))}
                     </select>
+                    <PermissionGate require={['supplierOrders.receive', 'supplierOrders.manage']}>
+                        <button onClick={() => setShowDirectReception(true)} className={`${BUTTON_SECONDARY_SM_CLASSES} flex items-center flex-shrink-0`}>
+                            <ArchiveBoxIcon className="w-4 h-4 mr-1" /> Recibir mercancía
+                        </button>
+                    </PermissionGate>
                     {canManage && (
                         <button onClick={openModalForCreate} className={`${BUTTON_PRIMARY_SM_CLASSES} flex items-center flex-shrink-0`}>
                             <PlusIcon /> {t('ecommerce.supplier_orders.create')}
@@ -398,6 +417,10 @@ export const SupplierOrdersListPage: React.FC = () => {
                     setSupplierOrders(prev => prev.map(o => o.id === updated.id ? (updated as unknown as SupplierOrder) : o));
                     setOrderForReceive(null);
                 }}
+            />
+            <DirectReceptionModal
+                isOpen={showDirectReception}
+                onClose={() => setShowDirectReception(false)}
             />
             <SupplierPaymentModal
                 isOpen={!!orderForPayment}

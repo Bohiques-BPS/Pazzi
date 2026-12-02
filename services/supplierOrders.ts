@@ -101,6 +101,11 @@ export interface SupplierOrderRecord {
   storeOwnerId: string;
   createdAt: string;
   updatedAt: string;
+  /** Recepción directa (sin orden previa) y datos de la factura del suplidor. */
+  directReception?: boolean;
+  supplierInvoiceNumber?: string | null;
+  supplierInvoiceDate?: string | null;
+  notes?: string | null;
   supplier?: { id: string; name: string; email: string };
   items: Array<{
     id: string;
@@ -140,6 +145,34 @@ export interface SupplierOrderScanResult {
   warnings: string[];
 }
 
+/** Factura del suplidor leída y buscada en el catálogo (recepción directa). No mueve inventario. */
+export interface DirectReceptionScanResult {
+  document: { number: string | null; date: string | null; supplierName: string | null; total: number | null };
+  /** Suplidor del negocio que coincide con el de la factura (si hay uno solo). */
+  supplierMatch: { id: string; name: string } | null;
+  lines: Array<{
+    code: string | null;
+    description: string | null;
+    quantity: number;
+    suggestedQuantity: number;
+    unitCost: number | null;
+    /** 'code' = código exacto; 'name' = nombre exacto (verificar); null = no está en el catálogo. */
+    matchedBy: 'code' | 'name' | null;
+    product: { id: string; name: string; isService: boolean; lastCost: number | null } | null;
+  }>;
+  warnings: string[];
+}
+
+export interface DirectReceptionPayload {
+  supplierId: string;
+  branchId: string;
+  invoiceNumber?: string;
+  invoiceDate?: string;
+  notes?: string;
+  allowDuplicateInvoice?: boolean;
+  items: Array<{ productId: string; quantity: number; unitCost: number; supplierCode?: string }>;
+}
+
 export const supplierOrdersService = {
   getAll: (filters?: { supplierId?: string; limit?: number }) =>
     api.get<SupplierOrderRecord[]>('/supplier-orders', { limit: 300, ...(filters || {}) } as any),
@@ -175,6 +208,21 @@ export const supplierOrdersService = {
     const fd = new FormData();
     fd.append('file', file);
     return api.upload<SupplierOrderScanResult>(`/supplier-orders/${id}/receive/scan`, fd);
+  },
+
+  /**
+   * Recepción directa sin orden previa: crea la orden ya recibida y sube el inventario.
+   * 409 DUPLICATE_INVOICE si esa factura del suplidor ya se recibió (reenviar con allowDuplicateInvoice).
+   */
+  directReceive: (data: DirectReceptionPayload) =>
+    api.post<{ order: SupplierOrderRecord; message: string }>('/supplier-orders/direct-receive', data),
+
+  /** Lee la factura del suplidor y busca sus renglones en el catálogo (solo sugiere). */
+  scanDirectReception: (file: File, supplierId?: string) => {
+    const fd = new FormData();
+    if (supplierId) fd.append('supplierId', supplierId);
+    fd.append('file', file);
+    return api.upload<DirectReceptionScanResult>('/supplier-orders/direct-receive/scan', fd);
   },
 
   /** Registra un pago al proveedor (atómico). 400 PAYMENT_OVERFLOW si excede el saldo. */
