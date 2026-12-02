@@ -59,11 +59,14 @@ export const ActivateAccountPage: React.FC = () => {
     };
   }, [token, getInvitation]);
 
+  const isClientAccount = state.kind === 'ready' && /^CLIENT_/.test((state.info as any).role || '');
+
   const validatePassword = (): string | null => {
     if (password.length < 8) return t('auth.err.pw_min');
     if (!/[A-Za-z]/.test(password)) return t('auth.err.pw_letter');
     if (!/[0-9]/.test(password)) return t('auth.err.pw_number');
     if (password !== confirmPassword) return t('auth.err.pw_match');
+    if (isClientAccount) return null; // las cuentas de cliente (portal) no usan PIN de caja
     if (!/^\d{4}$/.test(pin)) return t('auth.err.pin4');
     if (pin !== confirmPin) return t('auth.err.pin_match');
     return null;
@@ -78,7 +81,7 @@ export const ActivateAccountPage: React.FC = () => {
       return;
     }
     setSubmitting(true);
-    const result = await activate(token, password, pin);
+    const result = await activate(token, password, isClientAccount ? undefined : pin);
     setSubmitting(false);
     if ('error' in result) {
       setError(result.error);
@@ -95,7 +98,7 @@ export const ActivateAccountPage: React.FC = () => {
         </div>
         <h1 className="text-2xl font-semibold text-center mb-2">{t('auth.activate.title')}</h1>
         <p className="text-sm text-center text-neutral-500 dark:text-neutral-400 mb-6">
-          {t('auth.activate.subtitle')}
+          {isClientAccount ? 'Crea tu contraseña para entrar al portal de clientes.' : t('auth.activate.subtitle')}
         </p>
 
         {state.kind === 'loading' && (
@@ -159,6 +162,7 @@ export const ActivateAccountPage: React.FC = () => {
               </div>
             </div>
 
+            {!isClientAccount && (
             <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4">
               <label className="block text-sm font-medium mb-1">{t('auth.pin_label')}</label>
               <div className="grid grid-cols-2 gap-2">
@@ -185,6 +189,7 @@ export const ActivateAccountPage: React.FC = () => {
               </div>
               <p className="text-xs text-neutral-500 mt-1">{t('auth.pin_hint')}</p>
             </div>
+            )}
 
             {error && (
               <div className="p-2 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm">

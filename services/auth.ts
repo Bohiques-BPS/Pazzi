@@ -18,6 +18,8 @@ export interface InvitationInfo {
   name: string;
   lastName: string;
   expiresAt: string;
+  /** Rol de la cuenta invitada: las de cliente (portal) no piden PIN de caja. */
+  role?: string;
 }
 
 export const authService = {

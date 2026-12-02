@@ -187,6 +187,10 @@ export const clientsService = {
   emailStatement: (id: string, body: { to?: string | null; pdfBase64: string; filename?: string; balance?: number; periodLabel?: string; message?: string | null }) =>
     api.post<{ ok: boolean; to: string; delivered: boolean }>(`/clients/${id}/statement/email`, body),
 
+  /** Invita (o vuelve a invitar) al cliente a su portal: crea su acceso y le envía el enlace para crear la contraseña. */
+  invitePortal: (id: string) =>
+    api.post<{ ok: boolean; created: boolean; to: string; emailSent: boolean; emailError?: string | null; activationLink: string }>(`/clients/${id}/portal-invite`, {}),
+
   /** Histórico de recibos de pago (abonos) del cliente. */
   getPaymentReceipts: (id: string) =>
     api.get<PaymentReceipt[]>(`/clients/${id}/payment-receipts`),

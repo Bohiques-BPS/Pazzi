@@ -5,7 +5,8 @@ import { useData } from '../../contexts/DataContext';
 import { DataTable, TableColumn } from '../../components/DataTable';
 import { ClientFormModal } from './ClientFormModal';
 import { ConfirmationModal } from '../../components/Modal';
-import { PlusIcon, EditIcon, DeleteIcon, EyeIcon, ClipboardDocumentListIcon, BanknotesIcon, DocumentTextIcon, DocumentArrowDownIcon } from '../../components/icons';
+import { PlusIcon, EditIcon, DeleteIcon, EyeIcon, ClipboardDocumentListIcon, BanknotesIcon, DocumentTextIcon, DocumentArrowDownIcon, PaperAirplaneIcon } from '../../components/icons';
+import { Modal } from '../../components/Modal';
 import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { ImportModal, type ImportFieldDef } from '../../components/ui/ImportModal';
@@ -51,6 +52,21 @@ export const ClientsListPage: React.FC = () => {
 
     const [clientForAccount, setClientForAccount] = useState<Client | null>(null);
     const [clientForStatement, setClientForStatement] = useState<Client | null>(null);
+    // Invitación al portal de clientes (crear acceso / reenviar).
+    const [clientToInvite, setClientToInvite] = useState<Client | null>(null);
+    const [inviteLink, setInviteLink] = useState<{ name: string; to: string; link: string; reason?: string | null } | null>(null);
+    const confirmInvite = async () => {
+        const c = clientToInvite;
+        setClientToInvite(null);
+        if (!c) return;
+        try {
+            const r = await clientsService.invitePortal(c.id);
+            if (r.emailSent) toast.success(`Invitación al portal enviada a ${r.to}`);
+            else setInviteLink({ name: clientDocName(c), to: r.to, link: r.activationLink, reason: r.emailError });
+        } catch (e) {
+            toast.error(e instanceof ApiError ? e.message : 'No se pudo enviar la invitación.');
+        }
+    };
     const [clientForDetail, setClientForDetail] = useState<Client | null>(null);
     const [clientForPOSReport, setClientForPOSReport] = useState<Client | null>(null);
     const [clientForInvoice, setClientForInvoice] = useState<Client | null>(null);
@@ -257,6 +273,19 @@ export const ClientsListPage: React.FC = () => {
                             </PermissionGate>
                             <PermissionGate require="clients.edit">
                                 <button
+                                    onClick={() => {
+                                        if (!client.email) { toast.error('El cliente no tiene correo. Agrégalo en su ficha para invitarlo al portal.'); return; }
+                                        setClientToInvite(client);
+                                    }}
+                                    className="text-sky-600 dark:text-sky-400 p-1 hover:text-sky-800"
+                                    title="Invitar / reenviar acceso al portal de clientes"
+                                    aria-label={`Invitar al portal a ${client.name}`}
+                                >
+                                    <PaperAirplaneIcon className="w-5 h-5" />
+                                </button>
+                            </PermissionGate>
+                            <PermissionGate require="clients.edit">
+                                <button
                                     onClick={() => openModalForEdit(client)}
                                     className="text-blue-600 dark:text-blue-400 p-1 hover:text-blue-800"
                                     title={t('common.edit')}
@@ -314,6 +343,26 @@ export const ClientsListPage: React.FC = () => {
                 client={clientForInvoice}
             />
 
+            <ConfirmationModal
+                isOpen={!!clientToInvite}
+                onClose={() => setClientToInvite(null)}
+                onConfirm={confirmInvite}
+                title="Invitar al portal de clientes"
+                message={clientToInvite ? <>Se enviará a <strong>{clientToInvite.email}</strong> un enlace para crear su contraseña y entrar al portal, donde verá sus proyectos, facturas y pagos. Si ya se le había invitado, se le envía un enlace nuevo (los anteriores siguen sirviendo).</> : ''}
+                confirmButtonText="Enviar invitación"
+                cancelButtonText={t('common.cancel')}
+            />
+            <Modal isOpen={!!inviteLink} onClose={() => setInviteLink(null)} title="Enlace de acceso al portal" size="lg">
+                {inviteLink && (
+                    <div className="space-y-3 text-sm">
+                        <p>No se pudo enviar el correo a <strong>{inviteLink.to}</strong>{inviteLink.reason ? ` (${inviteLink.reason})` : ''}. Puedes compartirle este enlace a {inviteLink.name} por otro medio:</p>
+                        <div className="flex gap-2">
+                            <input readOnly value={inviteLink.link} onFocus={e => e.currentTarget.select()} className="flex-1 h-9 px-2.5 text-sm rounded-md border border-neutral-300 dark:border-neutral-600 bg-neutral-50 dark:bg-neutral-900" />
+                            <button type="button" onClick={() => { navigator.clipboard?.writeText(inviteLink.link).then(() => toast.success('Enlace copiado')); }} className={BUTTON_PRIMARY_SM_CLASSES}>Copiar</button>
+                        </div>
+                    </div>
+                )}
+            </Modal>
             <ConfirmationModal
                 isOpen={showDeleteConfirmModal}
                 onClose={() => { setShowDeleteConfirmModal(false); setItemToDeleteId(null); }}
