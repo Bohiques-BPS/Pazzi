@@ -63,6 +63,8 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ActivateAccountPage } from './pages/auth/ActivateAccountPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
+import { takeAfterLogin } from './utils/afterLogin';
+const ConnectAIPage = lazyNamed(() => import('./pages/ConnectAIPage'), 'ConnectAIPage');
 import { LegalPage } from './pages/legal/LegalPage';
 const ProfilePage = lazyNamed(() => import('./pages/ProfilePage'), 'ProfilePage');
 
@@ -303,6 +305,11 @@ const AppContent: React.FC = () => {
                     targetPath = '/'; // Go to dashboard first
                     break;
              }
+             // Volver a la aprobación del conector de Claude si se vino de ahí (solo personal).
+             if (currentUser.role === UserRole.MANAGER || currentUser.role === UserRole.EMPLOYEE) {
+                 const back = takeAfterLogin();
+                 if (back) targetPath = back;
+             }
              navigate(targetPath, { replace: true });
         }
     }
@@ -483,6 +490,8 @@ const AppContent: React.FC = () => {
         <Route path="/activate" element={<ActivateAccountPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verificar-correo" element={<VerifyEmailPage />} />
+        {/* Aprobación del conector de Claude (OAuth). Si no hay sesión, la propia página manda al login. */}
+        <Route path="/conectar-ia" element={<ConnectAIPage />} />
         <Route path="/store/:storeOwnerId" element={<EcommerceStorePage />} />
         <Route path="/store" element={<EcommerceStorePage />} />
         <Route path="/checkout" element={<CheckoutPage />} />

@@ -8,6 +8,7 @@ import { LockClosedIcon, UserIcon as UserKeyIcon, ExclamationTriangleIcon } from
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { useTranslation } from '../contexts/GlobalSettingsContext';
 import { TwoFactorSettings } from '../components/auth/TwoFactorSettings';
+import { AIConnectionsSettings } from '../components/auth/AIConnectionsSettings';
 import { UserRole } from '../types';
 
 export const ProfilePage: React.FC = () => {
@@ -164,6 +165,8 @@ export const ProfilePage: React.FC = () => {
             </section>
 
             <TwoFactorSettings />
+
+            {(currentUser.role === UserRole.MANAGER || currentUser.role === UserRole.EMPLOYEE) && <AIConnectionsSettings />}
 
             {currentUser.role !== UserRole.SUPER_ADMIN && (
             <section id="seguridad" className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg p-6 scroll-mt-20">

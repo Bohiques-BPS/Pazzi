@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { peekAfterLogin } from '../../utils/afterLogin';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { AppContext, useAppContext } from '../../contexts/AppContext';
@@ -40,6 +41,8 @@ export const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (currentUser && appContextValue) {
+      // Viene de la aprobación del conector de Claude: App.tsx lo devuelve allá.
+      if ((currentUser.role === UserRole.MANAGER || currentUser.role === UserRole.EMPLOYEE) && peekAfterLogin()) return;
       const { setCurrentModule, currentModule: contextCurrentModule } = appContextValue;
       if (currentUser.role === UserRole.SUPER_ADMIN) {
         setCurrentModule(AppModule.PLATAFORMA);
