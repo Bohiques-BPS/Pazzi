@@ -556,7 +556,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({isOpen, onClose
     return (
         <>
             <Modal isOpen={isOpen} onClose={() => onClose()} title={client ? t('client.form.edit') : t('client.form.create')} size="7xl">
-                <form onSubmit={handleSubmit} className="flex flex-col h-[85vh]">
+                <form onSubmit={handleSubmit} className="flex flex-col h-[calc(90vh-8.5rem)] min-h-[320px]">
                     <div className="flex border-b border-neutral-200 dark:border-neutral-700 mb-4 -mx-4 px-4 overflow-x-auto flex-shrink-0">
                         {tabs.map(tab => (
                             <button type="button" key={tab.id} onClick={() => setActiveTab(tab.id)} className={`px-3 py-2 text-sm font-medium whitespace-nowrap ${activeTab === tab.id ? 'border-b-2 border-primary text-primary' : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200'}`}>
@@ -565,7 +565,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({isOpen, onClose
                         ))}
                     </div>
                     
-                    <div className="flex-grow overflow-y-auto pr-2">
+                    <div className="flex-grow min-h-0 overflow-y-auto pr-2 pb-4">
                        <div className={activeTab === 'General' ? '' : 'hidden'}>{renderGeneralTab()}</div>
                        <div className={activeTab === 'Impuestos' ? '' : 'hidden'}>{renderImpuestosTab()}</div>
                        <div className={activeTab === 'Facturación' ? '' : 'hidden'}>{renderFacturacionTab()}</div>
