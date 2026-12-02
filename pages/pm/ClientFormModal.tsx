@@ -237,7 +237,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({isOpen, onClose
                 clientsService.invitePortal(saved.id).then(r => {
                     if (r.alreadyActive) toast.success(r.emailSent ? `Ya tenía cuenta del portal: se le avisó a ${r.to}.` : 'Ya tiene cuenta del portal (no se pudo enviar el aviso).');
                     else if (r.emailSent) toast.success(`Invitación al portal enviada a ${r.to}`);
-                    else toast.error('No se pudo enviar la invitación por correo. Puedes reenviarla desde la lista de clientes.');
+                    else toast.error('Se creó su acceso al portal, pero no se pudo enviar el correo. Puedes reenviarlo con el botón del avión de papel en la lista de clientes.');
                 }).catch((e: any) => toast.error(e?.message || 'No se pudo enviar la invitación al portal.'));
             }
             if (closeAfter) onClose(saved);
@@ -382,8 +382,8 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({isOpen, onClose
                 {!effectiveClient && (
                     <label className={`flex items-start gap-2 mt-1.5 text-sm ${formData.email ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}>
                         <input type="checkbox" checked={sendPortalInvite && !!formData.email} disabled={!formData.email} onChange={e => setSendPortalInvite(e.target.checked)} className="h-4 w-4 mt-0.5 rounded" />
-                        <span>Enviar correo de invitación al portal de clientes
-                            <span className="block text-xs text-neutral-500 dark:text-neutral-400">{formData.email ? 'Recibirá un enlace para crear su contraseña y ver sus proyectos, facturas y pagos. Si ya tiene cuenta (cliente de otro negocio), solo se le avisa.' : 'Escribe un correo para poder invitarlo.'}</span>
+                        <span className="font-medium">Crear su cuenta del portal de clientes (enviar invitación por correo)
+                            <span className="block text-xs text-neutral-500 dark:text-neutral-400">{formData.email ? 'Se le crea su acceso como cliente y recibirá un enlace para poner su contraseña y ver sus proyectos, facturas y pagos. Si ya tiene cuenta (cliente de otro negocio), solo se le avisa.' : 'Escribe un correo para poder invitarlo.'}</span>
                         </span>
                     </label>
                 )}
