@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserRole } from '../../types';
 import { portalService, type PortalBusiness, type PortalMe } from '../../services/portal';
-import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, ListBulletIcon, XMarkIcon } from '../../components/icons';
+import { HomeIcon, DocumentTextIcon, DocumentArrowDownIcon, BriefcaseIcon, CalendarDaysIcon, UserCircleIcon, ArrowLeftOnRectangleIcon, ListBulletIcon, XMarkIcon, FolderIcon } from '../../components/icons';
 import logo from '../../assets/logo.png';
 import logoWhite from '../../assets/logo_white.png';
 
@@ -69,6 +69,7 @@ export const PortalLayout: React.FC = () => {
     { to: '/portal', label: 'Inicio', icon: HomeIcon, end: true },
     { to: '/portal/facturas', label: 'Facturas y pagos', icon: DocumentTextIcon },
     { to: '/portal/estado-de-cuenta', label: 'Estado de cuenta', icon: DocumentArrowDownIcon },
+    { to: '/portal/documentos', label: 'Documentos', icon: FolderIcon },
     ...(showProjects ? [
       { to: '/portal/proyectos', label: 'Proyectos', icon: BriefcaseIcon },
       { to: '/portal/calendario', label: 'Calendario', icon: CalendarDaysIcon },

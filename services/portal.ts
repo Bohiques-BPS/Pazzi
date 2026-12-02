@@ -61,6 +61,43 @@ export interface PortalAccount {
   payments: PortalPayment[];
 }
 
+export interface PortalProgress { done: number; total: number; pct: number | null }
+
+export interface PortalProjectSummary {
+  id: string; name: string; status: string; description: string; imageUrl: string | null;
+  workStartDate: string | null; workEndDate: string | null;
+  storeOwnerId: string; businessName: string;
+  progress: PortalProgress;
+  nextVisit: { date: string; startTime: string; title: string } | null;
+}
+
+export interface PortalTask {
+  id: string; title: string; description: string; status: string; done: boolean;
+  dueDate: string | null; section: string | null; updatedAt: string;
+  attachments: { url: string; name: string }[];
+}
+
+export interface PortalProjectDetail {
+  project: Omit<PortalProjectSummary, 'progress' | 'nextVisit'>;
+  columns: string[];
+  doneColumn: string;
+  progress: PortalProgress;
+  tasks: PortalTask[];
+  visits: { id: string; title: string; date: string; startTime: string; endTime: string; status: string }[];
+  meetings: { id: string; title: string; date: string; startTime: string; durationHours: number; meetLink: string | null; notes: string | null }[];
+  invoices: { id: string; label: string; description: string | null; date: string; dueDate: string | null; total: number; paid: number; balance: number; payToken: string }[];
+}
+
+export interface PortalAgendaItem {
+  kind: 'visit' | 'meeting'; id: string; title: string; date: string; startTime: string; endTime: string | null;
+  status: string | null; meetLink: string | null; projectId: string | null; projectName: string; businessName: string;
+}
+
+export interface PortalDocument2 {
+  id: string; kind: 'file' | 'link'; name: string; url: string; mimeType: string | null; size: number | null;
+  createdAt: string; storeOwnerId: string; businessName: string;
+}
+
 const qs = (o: Record<string, string | null | undefined>) => {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(o)) if (v) p.set(k, v);
@@ -73,6 +110,10 @@ export const portalService = {
   account: (store?: string | null) => api.get<PortalAccount>(`/portal/account${qs({ store: store || null })}`),
   statement: (store: string, from?: string | null, to?: string | null) =>
     api.get<ClientStatement & { business: InvoicePdfBusiness }>(`/portal/statement${qs({ store, from, to })}`),
+  projects: (store?: string | null) => api.get<PortalProjectSummary[]>(`/portal/projects${qs({ store: store || null })}`),
+  project: (id: string) => api.get<PortalProjectDetail>(`/portal/projects/${encodeURIComponent(id)}`),
+  agenda: (store?: string | null) => api.get<PortalAgendaItem[]>(`/portal/agenda${qs({ store: store || null })}`),
+  documents: (store?: string | null) => api.get<PortalDocument2[]>(`/portal/documents${qs({ store: store || null })}`),
 };
 
 /** Enlace de la página de pago / detalle de una factura. */

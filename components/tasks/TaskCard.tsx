@@ -1,7 +1,7 @@
 import React from 'react';
 import { htmlToPlainText } from '../../utils/htmlText';
 import { Task, Employee } from '../../types';
-import { ChatBubbleLeftRightIcon, CalendarDaysIcon, ExclamationTriangleIcon, ArrowPathIcon } from '../icons';
+import { ChatBubbleLeftRightIcon, CalendarDaysIcon, ExclamationTriangleIcon, ArrowPathIcon, EyeIcon } from '../icons';
 import { describeRecurrence } from '../../utils/taskRecurrence';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { taskScheduleLabel } from './TaskSchedule';
@@ -66,6 +66,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, commentCount, assigned
             )}
 
             <p className="text-sm font-medium text-neutral-800 dark:text-neutral-100 leading-snug">
+                {task.visibleToClient && (
+                    <span title="Visible para el cliente en su portal" className="inline-flex align-[-2px] mr-1 text-green-600 dark:text-green-400">
+                        <EyeIcon className="w-3.5 h-3.5" />
+                    </span>
+                )}
                 {task.recurrence && (
                     <span title={`Se repite: ${describeRecurrence(task.recurrence)}`} className="inline-flex align-[-2px] mr-1 text-primary">
                         <ArrowPathIcon className="w-3.5 h-3.5" />

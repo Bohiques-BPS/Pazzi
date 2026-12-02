@@ -66,6 +66,7 @@ export const ProjectMeetingsTab: React.FC<Props> = ({ projectId }) => {
     const [endTime, setEndTime] = useState('10:00');
     const [employeeIds, setEmployeeIds] = useState<string[]>([]);
     const [inviteClient, setInviteClient] = useState(false);
+    const [sharedWithClient, setSharedWithClient] = useState(false);
     const [meetLink, setMeetLink] = useState('');
     const [notes, setNotes] = useState('');
 
@@ -175,7 +176,7 @@ export const ProjectMeetingsTab: React.FC<Props> = ({ projectId }) => {
 
     const resetForm = () => {
         setTitle(''); setDate(todayISO()); setStartTime('09:00'); setEndTime('10:00');
-        setEmployeeIds([]); setInviteClient(false); setMeetLink(''); setNotes(''); setEditingId(null);
+        setEmployeeIds([]); setInviteClient(false); setSharedWithClient(false); setMeetLink(''); setNotes(''); setEditingId(null);
     };
 
     const startEdit = (m: ProjectMeeting) => {
@@ -186,6 +187,7 @@ export const ProjectMeetingsTab: React.FC<Props> = ({ projectId }) => {
         setEndTime(endFromDuration(m.startTime || '09:00', m.durationHours ?? 1));
         setEmployeeIds(m.employeeIds || []);
         setInviteClient(!!m.inviteClient);
+        setSharedWithClient(!!m.sharedWithClient);
         setMeetLink(m.meetLink || '');
         setNotes(m.notes || '');
         setShowForm(true);
@@ -211,7 +213,7 @@ export const ProjectMeetingsTab: React.FC<Props> = ({ projectId }) => {
         try {
             const payload = {
                 projectId, title: title.trim(), date, startTime,
-                durationHours: dur, employeeIds, inviteClient,
+                durationHours: dur, employeeIds, inviteClient, sharedWithClient,
                 meetLink: meetLink.trim() || null, notes: notes.trim() || null,
             };
             if (editingId) {
@@ -291,6 +293,10 @@ export const ProjectMeetingsTab: React.FC<Props> = ({ projectId }) => {
                         <input type="checkbox" checked={inviteClient} onChange={e => setInviteClient(e.target.checked)} className="h-4 w-4" />
                         Invitar al cliente {client?.email ? `(${client.email})` : '(sin correo en su ficha)'}
                     </label>
+                    <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200">
+                        <input type="checkbox" checked={sharedWithClient} onChange={e => setSharedWithClient(e.target.checked)} className="h-4 w-4" />
+                        Mostrar la reunión y sus notas al cliente en su portal
+                    </label>
                     <div>
                         <label className="block text-xs text-neutral-500 mb-1">Link de Google Meet (opcional)</label>
                         <input type="text" value={meetLink} onChange={e => setMeetLink(e.target.value)} placeholder="https://meet.google.com/xxx-xxxx-xxx" className={`${INPUT_SM_CLASSES} w-full`} />
@@ -317,6 +323,7 @@ export const ProjectMeetingsTab: React.FC<Props> = ({ projectId }) => {
                                 <span className="font-semibold text-neutral-800 dark:text-neutral-100">{m.title}</span>
                                 <span className="text-sm text-neutral-500">· {fmtDate(m.date)} {m.startTime}–{endFromDuration(m.startTime, m.durationHours)}</span>
                                 {m.inviteClient && <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">Cliente invitado</span>}
+                                {m.sharedWithClient && <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">Notas en el portal</span>}
                                 <div className="ml-auto flex items-center gap-3">
                                     <button onClick={() => startEdit(m)} className="text-xs text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1"><EditIcon className="w-4 h-4" /> Editar</button>
                                     <a href={gcalFor(m)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline inline-flex items-center gap-1"><CalendarDaysIcon className="w-4 h-4" /> Google Calendar</a>

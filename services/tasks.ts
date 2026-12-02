@@ -30,6 +30,8 @@ export interface TaskPayload {
   endAt?: string | null;
   /** Al guardar, correr en cadena las tareas siguientes que chocan (el usuario lo aceptó). */
   shiftConflicts?: boolean;
+  /** Visible en el portal del cliente. */
+  visibleToClient?: boolean;
   /** Repetición; null la quita. */
   recurrence?: import('../utils/taskRecurrence').TaskRecurrence | null;
 }

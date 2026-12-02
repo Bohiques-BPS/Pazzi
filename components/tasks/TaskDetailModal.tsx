@@ -119,6 +119,23 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
     const [zoomImage, setZoomImage] = useState<string | null>(null);
     const [approvalStatus, setApprovalStatus] = useState<'pending' | 'approved' | 'rejected' | null>((task as any).approvalStatus ?? null);
     const [respondingApproval, setRespondingApproval] = useState(false);
+    const [visibleToClient, setVisibleToClient] = useState<boolean>(!!(task as any).visibleToClient);
+    const [savingVisible, setSavingVisible] = useState(false);
+    // Se guarda al instante (no depende de "Guardar cambios").
+    const toggleVisibleToClient = async (next: boolean) => {
+        setSavingVisible(true);
+        setVisibleToClient(next);
+        try {
+            await tasksService.update(task.id, { visibleToClient: next });
+            setTasks(prev => prev.map(tk => tk.id === task.id ? ({ ...tk, visibleToClient: next } as any) : tk));
+            toast.success(next ? 'El cliente verá esta tarea en su portal.' : 'La tarea ya no se muestra en el portal del cliente.');
+        } catch (err) {
+            setVisibleToClient(!next);
+            toast.error(err instanceof ApiError ? err.message : 'No se pudo actualizar la visibilidad.');
+        } finally {
+            setSavingVisible(false);
+        }
+    };
     // Quién puede aprobar/rechazar: gerentes o quien gestione tareas/edite proyectos.
     const canApprove = can('tasks.manage') || can('projects.edit');
     const projectColumns: string[] = useMemo(() => {
@@ -728,6 +745,17 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                         createLabel={t('cmpx.task.section_create') || 'Crear «{q}»'}
                     />
                 </div>
+
+                {/* Portal del cliente: solo tareas principales de un proyecto. */}
+                {(task as any).projectId && !(task as any).parentTaskId && (
+                    <label className="flex items-start gap-2 rounded-md border border-neutral-200 dark:border-neutral-700 p-3 text-sm cursor-pointer">
+                        <input type="checkbox" className="mt-0.5" checked={visibleToClient} disabled={savingVisible} onChange={e => toggleVisibleToClient(e.target.checked)} />
+                        <span>
+                            <span className="font-medium text-neutral-700 dark:text-neutral-200">Visible para el cliente en su portal</span>
+                            <span className="block text-xs text-neutral-500 dark:text-neutral-400">Verá el título, la descripción, las fotos y el avance. Nunca los comentarios internos.</span>
+                        </span>
+                    </label>
+                )}
 
                 <TaskRecurrenceFields value={recurrence} onChange={setRecurrence} dueDate={dueDate} onNeedDate={setDueDate} />
 

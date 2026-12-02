@@ -397,7 +397,9 @@ export const DataProvider: React.FC<{children: React.ReactNode}> = ({ children }
                 setProjectsLoading(false);
             }
         };
-        if (currentUser && !inPos && pmLoadedForRef.current.projects !== currentUser.id) {
+        // Las cuentas de cliente usan /api/portal/* (la API del personal les responde 403).
+        const isClientRole = currentUser?.role === UserRole.CLIENT_PROJECT || currentUser?.role === UserRole.CLIENT_ECOMMERCE;
+        if (currentUser && !inPos && !isClientRole && pmLoadedForRef.current.projects !== currentUser.id) {
             pmLoadedForRef.current.projects = currentUser.id;
             setProjectsLoading(true);
             fetchProjects();
@@ -427,7 +429,8 @@ export const DataProvider: React.FC<{children: React.ReactNode}> = ({ children }
                 console.error("Error al cargar visitas del servidor:", e);
             }
         };
-        if (currentUser && !inPos && pmLoadedForRef.current.visits !== currentUser.id) {
+        const isClientRole = currentUser?.role === UserRole.CLIENT_PROJECT || currentUser?.role === UserRole.CLIENT_ECOMMERCE;
+        if (currentUser && !inPos && !isClientRole && pmLoadedForRef.current.visits !== currentUser.id) {
             pmLoadedForRef.current.visits = currentUser.id;
             fetchVisits();
         }
@@ -447,12 +450,11 @@ export const DataProvider: React.FC<{children: React.ReactNode}> = ({ children }
             }
         };
         // Solo pedir tareas si el usuario tiene acceso (evita 403 ruidosos para empleados
-        // sin permiso). Refleja el criterio del backend: MANAGER, CLIENT_PROJECT, o
+        // sin permiso). Refleja el criterio del backend: MANAGER o
         // EMPLOYEE con tasks.manage / projects.view.
         const perms = (currentUser as any)?.permissions || {};
         const canAccessTasks = !!currentUser && (
             currentUser.role === UserRole.MANAGER ||
-            currentUser.role === UserRole.CLIENT_PROJECT ||
             (currentUser.role === UserRole.EMPLOYEE && (perms['tasks.manage'] === true || perms['projects.view'] === true))
         );
         if (canAccessTasks && !inPos && pmLoadedForRef.current.tasks !== currentUser!.id) {

@@ -73,13 +73,14 @@ const ConfigurationPage = lazyNamed(() => import('./pages/ConfigurationPage'), '
 const SettingsHubPage = lazyNamed(() => import('./pages/SettingsHubPage'), 'SettingsHubPage'); // Imported
 
 // PM Client Pages
-const ProjectClientDashboardPage = lazyNamed(() => import('./pages/project_client/ProjectClientDashboardPage'), 'ProjectClientDashboardPage');
-const ProjectClientCalendarPage = lazyNamed(() => import('./pages/project_client/ProjectClientCalendarPage'), 'ProjectClientCalendarPage');
-const ProjectClientChatPage = lazyNamed(() => import('./pages/project_client/ProjectClientChatPage'), 'ProjectClientChatPage');
 const PortalLayout = lazyNamed(() => import('./pages/portal/PortalLayout'), 'PortalLayout');
 const PortalHomePage = lazyNamed(() => import('./pages/portal/PortalHomePage'), 'PortalHomePage');
 const PortalBillingPage = lazyNamed(() => import('./pages/portal/PortalBillingPage'), 'PortalBillingPage');
 const PortalStatementPage = lazyNamed(() => import('./pages/portal/PortalStatementPage'), 'PortalStatementPage');
+const PortalProjectsPage = lazyNamed(() => import('./pages/portal/PortalProjectsPage'), 'PortalProjectsPage');
+const PortalProjectDetailPage = lazyNamed(() => import('./pages/portal/PortalProjectDetailPage'), 'PortalProjectDetailPage');
+const PortalCalendarPage = lazyNamed(() => import('./pages/portal/PortalCalendarPage'), 'PortalCalendarPage');
+const PortalDocumentsPage = lazyNamed(() => import('./pages/portal/PortalDocumentsPage'), 'PortalDocumentsPage');
 
 // E-commerce Client (Shopper) specific view for their orders
 const MyOrdersPage = lazyNamed(() => import('./pages/ecommerce/MyOrdersPage'), 'MyOrdersPage'); 
@@ -168,6 +169,11 @@ import { Modal } from './components/Modal';
 import { authService } from './services/auth';
 import { PasswordInput } from './components/ui/PasswordInput';
 
+
+const PortalChatRedirect = () => {
+  const { projectId } = useParams();
+  return <Navigate to={projectId ? `/portal/proyectos/${projectId}?tab=chat` : '/portal/proyectos'} replace />;
+};
 
 const LegacyClientChatRedirect = () => {
   const { projectId } = useParams();
@@ -495,9 +501,11 @@ const AppContent: React.FC = () => {
                 <Route index element={<PortalHomePage />} />
                 <Route path="facturas" element={<PortalBillingPage />} />
                 <Route path="estado-de-cuenta" element={<PortalStatementPage />} />
-                <Route path="proyectos" element={<ProjectClientDashboardPage />} />
-                <Route path="calendario" element={<ProjectClientCalendarPage />} />
-                <Route path="chat/:projectId" element={<ProjectClientChatPage />} />
+                <Route path="proyectos" element={<PortalProjectsPage />} />
+                <Route path="proyectos/:id" element={<PortalProjectDetailPage />} />
+                <Route path="calendario" element={<PortalCalendarPage />} />
+                <Route path="documentos" element={<PortalDocumentsPage />} />
+                <Route path="chat/:projectId" element={<PortalChatRedirect />} />
                 <Route path="pedidos" element={<MyOrdersPage />} />
                 <Route path="perfil" element={<ProfilePage />} />
                 <Route path="*" element={<Navigate to="/portal" replace />} />

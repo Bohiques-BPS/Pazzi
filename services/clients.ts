@@ -209,6 +209,7 @@ export const clientsService = {
   // Archivos y enlaces (propuestas, contratos, PDF, Drive…)
   listFiles: (id: string) => api.get<CrmFile[]>(`/clients/${id}/files`),
   addFile: (id: string, data: CrmFileInput) => api.post<CrmFile>(`/clients/${id}/files`, data),
+  shareFile: (id: string, fileId: string, shared: boolean) => api.put<CrmFile>(`/clients/${id}/files/${fileId}/share`, { shared }),
   deleteFile: (id: string, fileId: string) => api.delete<{ ok: boolean }>(`/clients/${id}/files/${fileId}`),
 
   update: (id: string, data: Partial<ClientRecord>) =>

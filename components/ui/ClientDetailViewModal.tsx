@@ -98,6 +98,7 @@ export const ClientDetailViewModal: React.FC<ClientDetailViewModalProps> = ({ is
                         load={() => clientsService.listFiles(client.id)}
                         add={(d) => clientsService.addFile(client.id, d)}
                         remove={(fid) => clientsService.deleteFile(client.id, fid)}
+                        share={(fid, shared) => clientsService.shareFile(client.id, fid, shared)}
                         canEdit={can('clients.edit')}
                     />
                 </section>

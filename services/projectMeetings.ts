@@ -9,6 +9,8 @@ export interface ProjectMeeting {
     durationHours: number;
     employeeIds: string[];
     inviteClient: boolean;
+    /** El cliente ve las notas en su portal. */
+    sharedWithClient?: boolean;
     meetLink?: string | null;
     notes?: string | null;
     transcript?: string | null;
@@ -23,6 +25,8 @@ export interface ProjectMeetingInput {
     durationHours: number;
     employeeIds: string[];
     inviteClient: boolean;
+    /** El cliente ve las notas en su portal. */
+    sharedWithClient?: boolean;
     meetLink?: string | null;
     notes?: string | null;
     transcript?: string | null;

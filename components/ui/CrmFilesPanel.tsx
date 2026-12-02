@@ -15,6 +15,8 @@ export interface CrmFile {
     size?: number | null;
     createdByName?: string | null;
     createdAt: string;
+    /** Visible en el portal del cliente (solo archivos de clientes). */
+    sharedWithClient?: boolean;
 }
 
 export type CrmFileInput = Pick<CrmFile, 'kind' | 'name' | 'url'> & { mimeType?: string | null; size?: number | null };
@@ -23,6 +25,8 @@ interface Props {
     load: () => Promise<CrmFile[]>;
     add: (data: CrmFileInput) => Promise<CrmFile>;
     remove: (fileId: string) => Promise<unknown>;
+    /** Si se pasa, cada archivo tiene la casilla "Visible en el portal". */
+    share?: (fileId: string, shared: boolean) => Promise<CrmFile>;
     canEdit: boolean;
     /** Avisa al padre cuántos hay (para el contador de la pestaña). */
     onCountChange?: (n: number) => void;
@@ -57,7 +61,7 @@ const typeBadge = (f: CrmFile): { label: string; cls: string } => {
  * Panel "Archivos" de un lead o cliente: subir documentos (PDF, Word, Excel…), agregar enlaces
  * (p. ej. la carpeta de Drive de propuestas) y abrirlos o quitarlos.
  */
-export const CrmFilesPanel: React.FC<Props> = ({ load, add, remove, canEdit, onCountChange }) => {
+export const CrmFilesPanel: React.FC<Props> = ({ load, add, remove, share, canEdit, onCountChange }) => {
     const [files, setFiles] = useState<CrmFile[]>([]);
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
@@ -117,6 +121,18 @@ export const CrmFilesPanel: React.FC<Props> = ({ load, add, remove, canEdit, onC
         }
     };
 
+    const toggleShare = async (f: CrmFile, shared: boolean) => {
+        if (!share) return;
+        setFiles(prev => prev.map(x => x.id === f.id ? { ...x, sharedWithClient: shared } : x));
+        try {
+            await share(f.id, shared);
+            toast.success(shared ? 'El cliente verá este archivo en su portal.' : 'El archivo ya no se muestra en el portal.');
+        } catch (e) {
+            setFiles(prev => prev.map(x => x.id === f.id ? { ...x, sharedWithClient: !shared } : x));
+            toast.error(errMsg(e, 'No se pudo actualizar el archivo.'));
+        }
+    };
+
     const confirmDelete = async () => {
         const f = toDelete;
         setToDelete(null);
@@ -170,6 +186,12 @@ export const CrmFilesPanel: React.FC<Props> = ({ load, add, remove, canEdit, onC
                                         {[fmtSize(f.size), f.createdByName, new Date(f.createdAt).toLocaleDateString()].filter(Boolean).join(' · ')}
                                     </span>
                                 </span>
+                                {share && canEdit && (
+                                    <label className="flex-shrink-0 flex items-center gap-1 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer" title="El cliente lo verá en la sección Documentos de su portal">
+                                        <input type="checkbox" checked={!!f.sharedWithClient} onChange={e => toggleShare(f, e.target.checked)} className="h-3.5 w-3.5" />
+                                        <span className="hidden sm:inline">En el portal</span>
+                                    </label>
+                                )}
                                 <a href={f.url} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 text-xs font-medium text-primary hover:underline">Abrir</a>
                                 {canEdit && (
                                     <button type="button" onClick={() => setToDelete(f)} className="flex-shrink-0 text-xs font-medium text-red-600 hover:underline">Quitar</button>
