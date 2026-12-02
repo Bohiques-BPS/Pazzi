@@ -189,7 +189,7 @@ export const clientsService = {
 
   /** Invita (o vuelve a invitar) al cliente a su portal: crea su acceso y le envía el enlace para crear la contraseña. */
   invitePortal: (id: string) =>
-    api.post<{ ok: boolean; created: boolean; to: string; emailSent: boolean; emailError?: string | null; activationLink: string }>(`/clients/${id}/portal-invite`, {}),
+    api.post<{ ok: boolean; created: boolean; alreadyActive?: boolean; to: string; emailSent: boolean; emailError?: string | null; activationLink: string | null }>(`/clients/${id}/portal-invite`, {}),
 
   /** Histórico de recibos de pago (abonos) del cliente. */
   getPaymentReceipts: (id: string) =>

@@ -61,8 +61,12 @@ export const ClientsListPage: React.FC = () => {
         if (!c) return;
         try {
             const r = await clientsService.invitePortal(c.id);
-            if (r.emailSent) toast.success(`Invitación al portal enviada a ${r.to}`);
-            else setInviteLink({ name: clientDocName(c), to: r.to, link: r.activationLink, reason: r.emailError });
+            if (r.alreadyActive) {
+                // Ya tenía cuenta (p. ej. es cliente de otro negocio): se le avisó que entre con su contraseña.
+                if (r.emailSent) toast.success(`${clientDocName(c)} ya tenía cuenta del portal: se le avisó a ${r.to} que entre con su misma contraseña.`);
+                else toast.error(`${clientDocName(c)} ya tiene cuenta del portal, pero no se pudo enviar el aviso${r.emailError ? ` (${r.emailError})` : ''}.`);
+            } else if (r.emailSent) toast.success(`Invitación al portal enviada a ${r.to}`);
+            else if (r.activationLink) setInviteLink({ name: clientDocName(c), to: r.to, link: r.activationLink, reason: r.emailError });
         } catch (e) {
             toast.error(e instanceof ApiError ? e.message : 'No se pudo enviar la invitación.');
         }

@@ -13,6 +13,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettingsContext';
 import { API_URL } from '../../services/api';
 import { toast } from 'react-hot-toast';
+import { clientsService } from '../../services/clients';
 
 interface ClientFormModalProps {
     isOpen: boolean;
@@ -104,6 +105,9 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({isOpen, onClose
     const [isSubmitting, setIsSubmitting] = useState(false);
     // WhatsApp: por defecto es el Teléfono 1; solo si se marca "usa otro número" se guarda uno aparte.
     const [waOther, setWaOther] = useState(false);
+    // Al CREAR: enviar o no la invitación al portal de clientes (lo decide quien registra).
+    const [sendPortalInvite, setSendPortalInvite] = useState(false);
+    useEffect(() => { if (isOpen) setSendPortalInvite(false); }, [isOpen]);
 
     useEffect(() => {
         if (isOpen) {
@@ -228,6 +232,14 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({isOpen, onClose
             setClients(prev => target ? prev.map(c => c.id === saved.id ? { ...c, ...saved } : c) : [...prev, saved]);
             setSavedClient(saved);
             toast.success(target ? t('pmx.client.updated_ok') : t('pmx.client.created_ok'));
+            // Invitación al portal (solo al crear y si se marcó la casilla). No bloquea el guardado.
+            if (!target && sendPortalInvite && saved?.id && saved?.email) {
+                clientsService.invitePortal(saved.id).then(r => {
+                    if (r.alreadyActive) toast.success(r.emailSent ? `Ya tenía cuenta del portal: se le avisó a ${r.to}.` : 'Ya tiene cuenta del portal (no se pudo enviar el aviso).');
+                    else if (r.emailSent) toast.success(`Invitación al portal enviada a ${r.to}`);
+                    else toast.error('No se pudo enviar la invitación por correo. Puedes reenviarla desde la lista de clientes.');
+                }).catch((e: any) => toast.error(e?.message || 'No se pudo enviar la invitación al portal.'));
+            }
             if (closeAfter) onClose(saved);
             return saved;
         } catch (err: any) {
@@ -366,7 +378,16 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({isOpen, onClose
                 )}
             </div>
             <div><label className="block text-sm font-medium">{t('client.field.fax')}</label><input type="tel" name="fax" value={formData.fax} onChange={handleChange} className={inputFormStyle} /></div>
-            <div><label className="block text-sm font-medium">{t('common.email')}</label><input type="email" name="email" value={formData.email} onChange={handleChange} className={inputFormStyle} /></div>
+            <div><label className="block text-sm font-medium">{t('common.email')}</label><input type="email" name="email" value={formData.email} onChange={handleChange} className={inputFormStyle} />
+                {!effectiveClient && (
+                    <label className={`flex items-start gap-2 mt-1.5 text-sm ${formData.email ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}>
+                        <input type="checkbox" checked={sendPortalInvite && !!formData.email} disabled={!formData.email} onChange={e => setSendPortalInvite(e.target.checked)} className="h-4 w-4 mt-0.5 rounded" />
+                        <span>Enviar correo de invitación al portal de clientes
+                            <span className="block text-xs text-neutral-500 dark:text-neutral-400">{formData.email ? 'Recibirá un enlace para crear su contraseña y ver sus proyectos, facturas y pagos. Si ya tiene cuenta (cliente de otro negocio), solo se le avisa.' : 'Escribe un correo para poder invitarlo.'}</span>
+                        </span>
+                    </label>
+                )}
+            </div>
             <div><label className="block text-sm font-medium">{t('common.email')} 2</label><input type="email" name="email2" value={formData.email2 || ''} onChange={handleChange} className={inputFormStyle} /></div>
             <div><label className="block text-sm font-medium">{t('client.field.contact_person')}</label><input type="text" name="contactPersonName" value={formData.contactPersonName} onChange={handleChange} className={inputFormStyle}/></div>
              <div className="grid grid-cols-2 gap-2">
