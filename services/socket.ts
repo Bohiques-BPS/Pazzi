@@ -1,3 +1,4 @@
+import { isPortalSelf } from '../utils/portalSelf';
 import { io, type Socket } from 'socket.io-client';
 import { API_BASE } from './api';
 
@@ -12,7 +13,7 @@ export function getSocket(): Socket {
         socket = io(SOCKET_URL, {
             // `auth` como función: socket.io la reevalúa en CADA (re)conexión, así el socket
             // siempre usa el token vigente (aunque se haya refrescado desde el último connect).
-            auth: (cb) => cb({ token: localStorage.getItem('pazzi_token') || '' }),
+            auth: (cb) => cb({ token: localStorage.getItem('pazzi_token') || '', portalSelf: isPortalSelf() }),
             transports: ['websocket', 'polling'],
             reconnection: true,
             reconnectionAttempts: Infinity,
