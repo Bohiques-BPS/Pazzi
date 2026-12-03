@@ -10,11 +10,12 @@ import { SidebarItemConfig } from '../../constants';
 import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettingsContext'; // Import hook
 import { AppModule, UserRole, Notification } from '../../types';
 import { APP_MODULES_CONFIG } from '../../constants';
-import { API_URL } from '../../services/api';
+import { API_URL, api } from '../../services/api';
 import { MenuIcon, UserCircleIcon, ChevronDownIcon, ChevronRightIcon, Cog6ToothIcon, ArrowLeftOnRectangleIcon, ListBulletIcon, BuildingStorefrontIcon, CalendarDaysIcon, ChatBubbleLeftRightIcon, Squares2X2Icon, BellIcon, ShoppingCartIcon as OrderIcon, WrenchScrewdriverIcon, ClockIcon, PlusIcon } from '../icons';
 import { AddAccountModal } from '../AddAccountModal';
 import { TimeClockModal } from '../TimeClockModal';
 import { NavCommand } from './NavCommand';
+import { SidebarToggleIcon } from './SidebarToggleIcon';
 import { JoinRequestDecisionModal, parseJoinRequestLink, type JoinRequestTarget } from '../pm/JoinRequestDecisionModal';
 import { hubPath } from '../../utils/moduleNav';
 import logo from '../../assets/logo.png';
@@ -48,20 +49,16 @@ const formatRelativeTime = (isoTimestamp: string) => {
 };
 
 
-/** Ícono del botón que oculta/muestra el sidebar: un panel con chevron que apunta
- *  a la derecha cuando está oculto (mostrar) y a la izquierda cuando está visible (ocultar). */
-const SidebarToggleIcon: React.FC<{ collapsed?: boolean; className?: string }> = ({ collapsed, className }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <line x1="9" y1="4" x2="9" y2="20" />
-    {collapsed
-      ? <polyline points="13,9 16,12 13,15" />
-      : <polyline points="16,9 13,12 16,15" />}
-  </svg>
-);
+export { SidebarToggleIcon };
 
 export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onToggleCollapse, sidebarCollapsed, currentModule, setCurrentModule }) => {
   const { currentUser, logout, accounts, activeAccountId, switchAccount } = useAuth();
+  // Personal que también es cliente de algún negocio (mismo correo): enlace a su portal.
+  const [portalClients, setPortalClients] = useState(0);
+  useEffect(() => {
+    if (currentUser?.role !== UserRole.MANAGER && currentUser?.role !== UserRole.EMPLOYEE) { setPortalClients(0); return; }
+    api.get<{ clients: number }>('/auth/portal-self').then(r => setPortalClients(r.clients || 0)).catch(() => setPortalClients(0));
+  }, [currentUser?.id, currentUser?.role]);
   const { canAny } = usePermissions();
   const { notifications, markNotificationAsRead, getUnreadNotificationsCount, markAllNotificationsAsRead } = useData();
   const { isModuleEnabled } = useModules();
@@ -429,6 +426,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onToggleCollaps
                 >
                     <UserCircleIcon className="w-6 h-6 text-slate-600 dark:text-slate-300 mr-2" /> {t('nav.profile') || 'Mi perfil'}
                 </Link>
+                {portalClients > 0 && (
+                  <a
+                    href="/mi-portal"
+                    target="_blank"
+                    rel="noopener"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="flex items-center w-full text-left px-4 py-2 text-lg text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-600"
+                    role="menuitem"
+                  >
+                    <BuildingStorefrontIcon className="w-6 h-6 text-slate-600 dark:text-slate-300 mr-2" /> Mi portal de cliente
+                  </a>
+                )}
                 {/* Tema e idioma viven en la página /configuration (enlace "Configuración" de arriba). */}
                 <button
                     onClick={() => {handleLogout(); setUserDropdownOpen(false);}}

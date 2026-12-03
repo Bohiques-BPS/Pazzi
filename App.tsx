@@ -82,6 +82,11 @@ const PortalPreviewEntry: React.FC = () => {
   useEffect(() => { if (clientId) { startPortalPreview(clientId); window.location.replace('/portal'); } }, [clientId]);
   return <p className="text-center text-neutral-500 py-16">Abriendo la vista previa…</p>;
 };
+/** "Mi portal de cliente" del personal que también es cliente: marca la pestaña y abre /portal. */
+const PortalSelfEntry: React.FC = () => {
+  useEffect(() => { endPortalPreview(); startPortalSelf(); window.location.replace('/portal'); }, []);
+  return <p className="text-center text-neutral-500 py-16">Abriendo tu portal de cliente…</p>;
+};
 const PortalLayout = lazyNamed(() => import('./pages/portal/PortalLayout'), 'PortalLayout');
 const PortalHomePage = lazyNamed(() => import('./pages/portal/PortalHomePage'), 'PortalHomePage');
 const PortalBillingPage = lazyNamed(() => import('./pages/portal/PortalBillingPage'), 'PortalBillingPage');
@@ -182,7 +187,8 @@ import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES,
 import { Modal } from './components/Modal';
 import { authService } from './services/auth';
 import { PasswordInput } from './components/ui/PasswordInput';
-import { getPortalPreview, startPortalPreview } from './utils/portalPreview';
+import { getPortalPreview, startPortalPreview, endPortalPreview } from './utils/portalPreview';
+import { isPortalSelf, startPortalSelf } from './utils/portalSelf';
 
 
 const PortalChatRedirect = () => {
@@ -521,10 +527,11 @@ const AppContent: React.FC = () => {
         {/* Vista previa del portal: el personal ve el portal como un cliente (solo esta pestaña, solo lectura). */}
         <Route element={<ProtectedRoute allowedRoles={[UserRole.MANAGER, UserRole.EMPLOYEE]} />}>
             <Route path="/vista-cliente/:clientId" element={<PortalPreviewEntry />} />
+            <Route path="/mi-portal" element={<PortalSelfEntry />} />
         </Route>
 
         {/* Portal del cliente: diseño propio, solo cuentas de cliente (o el personal en vista previa) */}
-        <Route element={<ProtectedRoute allowedRoles={getPortalPreview() ? [UserRole.MANAGER, UserRole.EMPLOYEE] : [UserRole.CLIENT_PROJECT, UserRole.CLIENT_ECOMMERCE]} />}>
+        <Route element={<ProtectedRoute allowedRoles={getPortalPreview() || isPortalSelf() ? [UserRole.MANAGER, UserRole.EMPLOYEE] : [UserRole.CLIENT_PROJECT, UserRole.CLIENT_ECOMMERCE]} />}>
             <Route path="/portal" element={<PortalLayout />}>
                 <Route index element={<PortalHomePage />} />
                 <Route path="facturas" element={<PortalBillingPage />} />

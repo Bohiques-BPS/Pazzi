@@ -76,7 +76,8 @@ export const ClientsListPage: React.FC = () => {
             const r = await clientsService.invitePortal(c.id);
             if (r.alreadyActive) {
                 // Ya tenía cuenta (p. ej. es cliente de otro negocio): se le avisó que entre con su contraseña.
-                if (r.emailSent) toast.success(`${clientDocName(c)} ya tenía cuenta del portal: se le avisó a ${r.to} que entre con su misma contraseña.`);
+                if (r.emailSent && r.staff) toast.success(`${clientDocName(c)} también trabaja en ppazi: se le avisó a ${r.to} que entre con su cuenta y abra «Mi portal de cliente» en su menú.`);
+                else if (r.emailSent) toast.success(`${clientDocName(c)} ya tenía cuenta del portal: se le avisó a ${r.to} que entre con su misma contraseña.`);
                 else toast.error(`${clientDocName(c)} ya tiene cuenta del portal, pero no se pudo enviar el aviso${r.emailError ? ` (${r.emailError})` : ''}.`);
             } else if (r.emailSent) toast.success(`Invitación al portal enviada a ${r.to}`);
             else if (r.activationLink) setInviteLink({ name: clientDocName(c), to: r.to, link: r.activationLink, reason: r.emailError });

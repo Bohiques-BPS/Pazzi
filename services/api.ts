@@ -1,4 +1,5 @@
 import { getPortalPreview } from '../utils/portalPreview';
+import { isPortalSelf, PORTAL_SELF_PREFIXES } from '../utils/portalSelf';
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 /** Alias retro-compatible. Nuevo código debe importar `API_BASE`. */
 export const API_URL = API_BASE;
@@ -106,6 +107,8 @@ async function request<T>(endpoint: string, options: ApiOptions = {}): Promise<T
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    // "Mi portal de cliente" del personal: el portal y el chat se piden como cliente.
+    ...(!preview && isPortalSelf() && PORTAL_SELF_PREFIXES.some(p => endpoint.startsWith(p)) ? { 'X-Portal-Self': '1' } : {}),
     ...(fetchOptions.headers as Record<string, string> || {}),
   };
 
