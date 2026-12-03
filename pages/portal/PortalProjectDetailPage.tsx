@@ -1,3 +1,4 @@
+import { linkifyText } from '../../utils/linkify';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { portalService, payUrl, type PortalProjectDetail } from '../../services/portal';
@@ -83,7 +84,7 @@ export const PortalProjectDetailPage: React.FC = () => {
           </div>
           <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${statusCls(project.status)}`}>{project.status}</span>
         </div>
-        {project.description && <p className="text-sm text-neutral-600 dark:text-neutral-300 whitespace-pre-line">{project.description}</p>}
+        {project.description && <p className="text-sm text-neutral-600 dark:text-neutral-300 whitespace-pre-line">{linkifyText(project.description)}</p>}
         <ProgressBar {...progress} />
       </section>
 
@@ -115,7 +116,7 @@ export const PortalProjectDetailPage: React.FC = () => {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className={`font-medium ${t.done ? 'text-neutral-500 dark:text-neutral-400' : ''}`}>{t.title}</p>
-                          {t.description && <p className="text-sm text-neutral-600 dark:text-neutral-300 whitespace-pre-line mt-0.5">{t.description}</p>}
+                          {t.description && <p className="text-sm text-neutral-600 dark:text-neutral-300 whitespace-pre-line mt-0.5">{linkifyText(t.description)}</p>}
                           <p className="text-xs text-neutral-400 mt-1">
                             {t.done ? `Completada · ${when(t.updatedAt)}` : t.dueDate ? `Fecha estimada: ${day(t.dueDate)}` : ''}
                           </p>

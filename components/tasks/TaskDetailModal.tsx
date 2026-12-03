@@ -7,6 +7,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { ArchiveBoxIcon, PaperAirplaneIcon, ExclamationTriangleIcon, DeleteIcon } from '../icons';
 import { RichTextEditor } from '../ui/RichTextEditor';
+import { linkifyText } from '../../utils/linkify';
 import { TextAutocomplete } from '../ui/TextAutocomplete';
 import { MicButton } from '../ui/MicButton';
 import { tasksService, type TaskCommentRecord, type ChecklistItem, type TaskSolution, type TaskAttachment } from '../../services/tasks';
@@ -255,11 +256,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
         return Array.from(names).filter(Boolean).sort((a, b) => b.length - a.length);
     }, [mentionable, currentUser]);
     const renderCommentText = (text: string) => {
-        if (!mentionNames.length) return text;
+        if (!mentionNames.length) return linkifyText(text);
         const re = new RegExp(`(@(?:${mentionNames.map(escapeRegExp).join('|')}))`, 'g');
         return text.split(re).map((part, i) => (part.startsWith('@') && mentionNames.includes(part.slice(1)))
             ? <span key={i} className="font-semibold text-primary bg-primary/10 rounded px-0.5">{part}</span>
-            : <React.Fragment key={i}>{part}</React.Fragment>);
+            : <React.Fragment key={i}>{linkifyText(part)}</React.Fragment>);
     };
 
     // Ir al comentario indicado (desde una notificación) y resaltarlo un momento.

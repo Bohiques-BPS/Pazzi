@@ -1,3 +1,4 @@
+import { linkifyHtml } from '../../utils/linkify';
 import React, { useState } from 'react';
 import { ChatMessage } from '../../types'; // Adjusted path
 
@@ -52,11 +53,13 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, isCur
     const html = React.useMemo(() => {
         const text = message.text || '';
         const names = (mentionNames || []).filter(Boolean);
-        if (!text || !names.length || !text.includes('@')) return text;
+        // Direcciones web → enlaces (en la burbuja propia heredan el color blanco).
+        const linkCls = isCurrentUser ? 'underline break-all' : 'text-primary dark:text-teal-300 underline break-all';
+        if (!text || !names.length || !text.includes('@')) return linkifyHtml(text, linkCls);
         const alts = names.flatMap(n => [n, escapeHtml(n)]).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => b.length - a.length);
         const re = new RegExp(`@(${alts.map(escapeRegExp).join('|')})`, 'g');
         const cls = isCurrentUser ? 'font-semibold underline decoration-white/60' : 'font-semibold text-primary bg-primary/10 rounded px-0.5';
-        return text.replace(re, m => `<span class="${cls}">${m}</span>`);
+        return linkifyHtml(text.replace(re, m => `<span class="${cls}">${m}</span>`), linkCls);
     }, [message.text, mentionNames, isCurrentUser]);
     const bubbleClass = isCurrentUser
         ? 'bg-primary text-white dark:bg-primary'

@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { linkifyElement } from '../../utils/linkify';
 
 interface RichTextEditorProps {
     value: string;
@@ -34,7 +35,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange,
     const [colorOpen, setColorOpen] = useState(false);
 
     useEffect(() => {
-        if (editorRef.current) editorRef.current.innerHTML = normalizeHtml(value);
+        if (editorRef.current) { editorRef.current.innerHTML = normalizeHtml(value); linkifyElement(editorRef.current); }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -42,6 +43,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange,
         const html = normalizeHtml(value);
         if (editorRef.current && !isFocused.current && editorRef.current.innerHTML !== html) {
             editorRef.current.innerHTML = html;
+            linkifyElement(editorRef.current);
         }
     }, [value]);
 
@@ -100,8 +102,19 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange,
                 contentEditable={!disabled}
                 onInput={handleInput}
                 onFocus={() => { isFocused.current = true; }}
-                onBlur={() => { isFocused.current = false; setTimeout(() => { setEmojiOpen(false); setColorOpen(false); }, 150); }}
-                className="w-full px-3 py-2 text-base min-h-[120px] max-h-[70vh] resize-y overflow-auto focus:outline-none leading-relaxed empty:before:content-[attr(data-placeholder)] empty:before:text-neutral-400 empty:before:pointer-events-none [&_h3]:text-lg [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                onBlur={() => {
+                    isFocused.current = false;
+                    // Al salir del campo, las direcciones web escritas o pegadas se vuelven enlaces.
+                    if (editorRef.current && linkifyElement(editorRef.current)) onChange(editorRef.current.innerHTML);
+                    setTimeout(() => { setEmojiOpen(false); setColorOpen(false); }, 150);
+                }}
+                onClick={(e) => {
+                    // Un clic en un enlace lo abre en otra pestaña (dentro del editor no se abriría solo).
+                    const a = (e.target as HTMLElement).closest('a');
+                    const href = a?.getAttribute('href') || '';
+                    if (a && /^https?:\/\//i.test(href)) { e.preventDefault(); window.open(href, '_blank', 'noopener,noreferrer'); }
+                }}
+                className="w-full px-3 py-2 text-base min-h-[120px] max-h-[70vh] resize-y overflow-auto focus:outline-none leading-relaxed empty:before:content-[attr(data-placeholder)] empty:before:text-neutral-400 empty:before:pointer-events-none [&_h3]:text-lg [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:cursor-pointer"
                 data-placeholder={placeholder}
                 suppressContentEditableWarning
             />
