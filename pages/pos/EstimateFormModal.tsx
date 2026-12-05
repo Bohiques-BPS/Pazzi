@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Estimate, EstimateFormData, Client, CartItem, Product, EstimateStatus } from '../../types';
 import { useData } from '../../contexts/DataContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -14,6 +14,7 @@ import { RichTextEditor } from '../../components/ui/RichTextEditor';
 import { PhoneInput } from '../../components/ui/PhoneInput';
 import { clientsService } from '../../services/clients';
 import { estimatesService } from '../../services/estimates';
+import { productsService } from '../../services/products';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 
 interface EstimateFormModalProps {
@@ -52,6 +53,20 @@ export const EstimateFormModal: React.FC<EstimateFormModalProps> = ({ isOpen, on
     const posRelevantProducts = useMemo(() => {
         return products.filter(p => (p as any).isActive !== false);
     }, [products]);
+
+    // Búsqueda en el servidor (como la caja): en memoria solo hay los primeros ~200 productos.
+    const searchProductsRemote = useCallback(async (term: string): Promise<Product[]> => {
+        try {
+            const data = await productsService.getAll({ search: term, limit: 10, slim: true, isActive: true } as any);
+            if (!Array.isArray(data)) return [];
+            return (data as any[]).map(p => ({
+                ...p,
+                unitPrice: Number(p.unitPrice) || 0,
+                category: typeof p.category === 'object' && p.category ? p.category.name : p.category,
+                skus: Array.isArray(p.skus) ? p.skus.map((s: any) => typeof s === 'string' ? s : s?.sku).filter(Boolean) : [],
+            }));
+        } catch { return []; }
+    }, []);
 
     useEffect(() => {
         if (isOpen) {
@@ -125,8 +140,10 @@ export const EstimateFormModal: React.FC<EstimateFormModalProps> = ({ isOpen, on
         formData.items.forEach(item => {
             const itemSubtotal = item.unitPrice * item.quantity;
             subtotal += itemSubtotal;
-            const product = getProductById(item.id);
-            const ivuRate = product?.ivuRate !== undefined ? product.ivuRate : defaultIVURate;
+            // La tasa viaja con la línea (productos de la búsqueda remota no están en memoria).
+            const product = getProductById(item.id) as any;
+            const own = item as any;
+            const ivuRate = own.ivuRate ?? own.ivaRate ?? product?.ivuRate ?? product?.ivaRate ?? defaultIVURate;
             totalIVU += itemSubtotal * ivuRate;
         });
         return { subtotal, totalIVU, grandTotal: subtotal + totalIVU };
@@ -236,7 +253,7 @@ export const EstimateFormModal: React.FC<EstimateFormModalProps> = ({ isOpen, on
 
                         <div>
                             <label className="text-sm font-medium">{t('pos.estimates.form.add_products')}</label>
-                            <ProductAutocomplete products={posRelevantProducts} onProductSelect={handleProductSelect} inputRef={productAutocompleteRef} placeholder={t('pos.search_placeholder')} />
+                            <ProductAutocomplete products={posRelevantProducts} onRemoteSearch={searchProductsRemote} onProductSelect={handleProductSelect} inputRef={productAutocompleteRef} placeholder={t('pos.search_placeholder')} />
                         </div>
 
                         <div className="space-y-2 max-h-48 overflow-y-auto border-t border-b py-2 dark:border-neutral-700">

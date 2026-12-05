@@ -53,7 +53,22 @@ const QZ_HELP =
     '(2) que aceptaste su certificado — abre https://localhost:8181 una vez y elige "Continuar". ' +
     'Descarga QZ Tray: https://qz.io/download/';
 
+// Conexión en curso compartida: en la primera venta la gaveta y el recibo pedían conectar a la vez;
+// el segundo connect() fallaba ("ya hay una conexión en curso") y el recibo no salía.
+let connecting: Promise<any> | null = null;
+
 export async function ensureConnected(): Promise<any> {
+    if (connecting) return connecting;
+    connecting = connectQz().finally(() => { connecting = null; });
+    return connecting;
+}
+
+/** Conecta por adelantado (al abrir la caja) para que la primera venta no espere ni falle. */
+export function preconnectQz(): void {
+    ensureConnected().catch(() => { /* se reintenta al imprimir; ahí se avisa el error */ });
+}
+
+async function connectQz(): Promise<any> {
     let qz: any;
     try {
         qz = await getQz();

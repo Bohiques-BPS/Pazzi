@@ -77,6 +77,8 @@ export function buildCuadreEscPos(d: CuadrePrintData, width = 48): string {
     o += two('  - Payouts', money(d.cash.payouts), w);
     o += two('  - Devoluciones', money(d.cash.cashRefunds), w);
     o += BOLD_ON + two('  = Esperado', money(d.cash.expectedCash), w) + BOLD_OFF;
+    // Lo que se saca de la gaveta (el fondo inicial se queda para el siguiente turno).
+    o += BOLD_ON + two('  A retirar (sin fondo)', money(Math.round((d.cash.expectedCash - d.cash.openingFloat) * 100) / 100), w) + BOLD_OFF;
 
     if (d.denominations && d.denominations.some(x => x.qty > 0)) {
         o += rule(w) + BOLD_ON + leftLine('Conteo por denominacion') + BOLD_OFF;
@@ -130,6 +132,7 @@ export function buildCuadreHtml(d: CuadrePrintData): string {
             ${row('- Payouts', money(d.cash.payouts))}
             ${row('- Devoluciones', money(d.cash.cashRefunds))}
             ${row('= Esperado', money(d.cash.expectedCash), true)}
+            ${row('A retirar (sin fondo)', money(Math.round((d.cash.expectedCash - d.cash.openingFloat) * 100) / 100), true)}
             ${denoms}
             ${hr}
             ${row('Ventas del turno', money(d.totalSales))}

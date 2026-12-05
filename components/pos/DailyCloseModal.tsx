@@ -373,6 +373,7 @@ export const DailyCloseModal: React.FC<DailyCloseModalProps> = ({
                                 <Line label={modern ? '− Desembolsos' : '− Payouts'} value={money(totals.payouts)} />
                                 <Line label="− Devoluciones" value={money(totals.cashRefunds)} />
                                 <Line label="= Efectivo esperado" value={money(totals.expectedCash)} strong />
+                                <Line label="A retirar (sin fondo)" value={money(Math.round((totals.expectedCash - totals.openingFloat) * 100) / 100)} strong />
                             </div>
                         </div>
 

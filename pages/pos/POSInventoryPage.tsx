@@ -54,6 +54,13 @@ export const POSInventoryPage: React.FC = () => {
 
     // Filtros
     const [searchTerm, setSearchTerm] = useState('');
+    // El stock se busca en el servidor (la lista trae a lo sumo 1000 productos): término con pausa.
+    const [stockSearch, setStockSearch] = useState('');
+    useEffect(() => {
+        const h = setTimeout(() => setStockSearch(searchTerm.trim()), 350);
+        return () => clearTimeout(h);
+    }, [searchTerm]);
+    const [stockTruncated, setStockTruncated] = useState(false);
     const [filterBranchId, setFilterBranchId] = useState('');
     const [filterCategoryId, setFilterCategoryId] = useState('');
     const [filterLogType, setFilterLogType] = useState<InventoryLogType | ''>('');
@@ -99,15 +106,18 @@ export const POSInventoryPage: React.FC = () => {
             const res = await inventoryService.getCurrentStock({
                 branchId: filterBranchId || undefined,
                 lowStockThreshold: !isNaN(threshold) ? threshold : undefined,
+                search: stockSearch || undefined,
+                categoryId: filterCategoryId || undefined,
             });
             setStockItems(res.items);
+            setStockTruncated(!!res.truncated);
             setStockSummary(res.summary);
         } catch (err) {
             if (err instanceof ApiError) toast.error(err.message);
         } finally {
             setStockLoading(false);
         }
-    }, [filterBranchId, lowStockThreshold]);
+    }, [filterBranchId, lowStockThreshold, stockSearch, filterCategoryId]);
 
     useEffect(() => {
         if (tab === 'stock') loadStock();
@@ -138,14 +148,10 @@ export const POSInventoryPage: React.FC = () => {
     }, [tab, loadLogs]);
 
     // ─── Búsqueda local ──────────────────────────────────────
+    // La búsqueda y la categoría ya vienen filtradas del servidor (nombre, SKU y códigos).
     const filteredStock = useMemo(() => {
-        const term = searchTerm.toLowerCase().trim();
-        return stockItems.filter(item => {
-            if (filterCategoryId && item.category?.id !== filterCategoryId) return false;
-            if (!term) return true;
-            return item.name.toLowerCase().includes(term);
-        });
-    }, [stockItems, searchTerm, filterCategoryId]);
+        return stockItems.filter(item => !filterCategoryId || item.category?.id === filterCategoryId);
+    }, [stockItems, filterCategoryId]);
 
     const filteredLogs = useMemo(() => {
         const term = searchTerm.toLowerCase().trim();
@@ -370,11 +376,16 @@ export const POSInventoryPage: React.FC = () => {
             {/* Tabla */}
             {tab === 'stock' && (
                 <>
-                    {stockLoading && <LoadingSkeleton variant="table" rows={6} />}
+                    {stockLoading && filteredStock.length === 0 && <LoadingSkeleton variant="table" rows={6} />}
+                    {!stockLoading && stockTruncated && filteredStock.length > 0 && (
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-2">
+                            Se muestran los primeros {filteredStock.length} productos. Usa el buscador (nombre, SKU o código de barras) para encontrar cualquier otro.
+                        </p>
+                    )}
                     {!stockLoading && filteredStock.length === 0 && (
                         <EmptyState title={t('posx.inventory.noProductsTitle')} description={t('posx.inventory.noProductsDesc')} />
                     )}
-                    {!stockLoading && filteredStock.length > 0 && (
+                    {filteredStock.length > 0 && (
                         <DataTable<CurrentStockItem> searchable={false}
                             data={filteredStock}
                             columns={stockColumns}

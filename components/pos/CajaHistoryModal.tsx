@@ -178,6 +178,7 @@ export const CajaHistoryModal: React.FC<CajaHistoryModalProps> = ({ isOpen, onCl
                                         <span className="flex justify-between"><span>− Payouts</span><span>{money(detail.totals.payouts)}</span></span>
                                         <span className="flex justify-between"><span>− Devoluciones</span><span>{money(detail.totals.cashRefunds)}</span></span>
                                         <span className="flex justify-between font-semibold text-neutral-800 dark:text-neutral-100"><span>= Efectivo esperado</span><span>{money(detail.totals.expectedCash)}</span></span>
+                                        <span className="flex justify-between font-semibold text-neutral-800 dark:text-neutral-100"><span>A retirar (sin fondo)</span><span>{money(Math.round((detail.totals.expectedCash - detail.totals.openingFloat) * 100) / 100)}</span></span>
                                     </div>
                                 </div>
 

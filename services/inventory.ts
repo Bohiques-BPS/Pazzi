@@ -98,8 +98,8 @@ export const inventoryService = {
     api.get<{ items: InventoryLog[]; total: number }>('/inventory/logs', filters as any),
 
   /** Snapshot consolidado de stock actual. */
-  getCurrentStock: (params?: { branchId?: string; lowStockThreshold?: number }) =>
-    api.get<{ items: CurrentStockItem[]; summary: CurrentStockSummary }>(
+  getCurrentStock: (params?: { branchId?: string; lowStockThreshold?: number; search?: string; categoryId?: string }) =>
+    api.get<{ items: CurrentStockItem[]; summary: CurrentStockSummary; truncated?: boolean }>(
       '/inventory/stock',
       params as any
     ),

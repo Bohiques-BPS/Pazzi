@@ -88,7 +88,8 @@ import { DrawerOpenModal } from '../../components/pos/DrawerOpenModal';
 import { posService } from '../../services/pos';
 import { salesService } from '../../services/sales';
 import { timeclockService } from '../../services/timeclock';
-import { openCashDrawer, isCashDrawerEnabled } from '../../services/cashDrawer';
+import { openCashDrawer, isCashDrawerEnabled, preconnectQz } from '../../services/cashDrawer';
+import { isReceiptPrinterEnabled } from '../../services/receiptPrinter';
 import { toast } from '../../hooks/useToast';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { QuickSettingsButton } from '../../components/ui/QuickSettingsButton';
@@ -244,6 +245,8 @@ type ReturnItemPayload = CartItem & { customRefundAmount?: number; returnToStock
 export function useCashierController() {
     const navigate = useNavigate();
     const { t } = useTranslation(); // Hook translation
+    // QZ Tray listo desde que se abre la caja (antes conectaba en la 1.ª venta y ese recibo se perdía).
+    useEffect(() => { if (isCashDrawerEnabled() || isReceiptPrinterEnabled()) preconnectQz(); }, []);
     const { settings } = useGlobalSettings();
     const {
         products, getProductsWithStockForBranch, branches, cajas, clients, addSale,

@@ -4,6 +4,7 @@ import { Product } from '../../types';
 import { MagnifyingGlassIcon } from '../icons';
 import logo from '../../assets/logo.png';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { toast } from 'react-hot-toast';
 
 /** Producto cuyo CÓDIGO coincide exacto con lo escaneado/escrito (barras, SKU, proveedor, cadena). */
 const exactCodeMatch = (list: Product[], raw: string): Product | null => {
@@ -95,6 +96,7 @@ export const ProductAutocomplete: React.FC<ProductAutocompleteProps> = ({
                 if (scannedRef.current) {
                     const hit = exactCodeMatch(results, term);
                     if (hit) { handleSelectProductRef.current(hit); return; }
+                    if (results.length === 0) { clearNotFoundRef.current(term); return; }
                 }
                 const MAX = 10;
                 setSuggestions(results.slice(0, MAX));
@@ -188,6 +190,24 @@ export const ProductAutocomplete: React.FC<ProductAutocompleteProps> = ({
     const handleSelectProductRef = useRef(handleSelectProduct);
     handleSelectProductRef.current = handleSelectProduct;
 
+    /** Código que no existe: se avisa y, si vino del lector, se borra del campo. */
+    const clearNotFound = (term: string) => {
+        // Escaneo (lector): se borra para el siguiente. Escrito a mano: se deja para corregirlo.
+        const wasScan = scannedRef.current;
+        searchIdRef.current++;
+        scannedRef.current = false;
+        fastKeysRef.current = 0;
+        lastSearchedRef.current = '';
+        if (wasScan) setSearchTerm('');
+        setSuggestions([]);
+        setIsDropdownOpen(false);
+        setLoading(false);
+        toast.error(t('cmpx.product_ac.not_found', { code: term }), { id: 'product-not-found' });
+        effectiveInputRef.current?.focus();
+    };
+    const clearNotFoundRef = useRef(clearNotFound);
+    clearNotFoundRef.current = clearNotFound;
+
     /**
      * Enter con resultados desactualizados (típico del lector: escribe el código + Enter antes de
      * que termine la búsqueda): busca YA en el servidor y agrega la coincidencia exacta de código,
@@ -205,6 +225,7 @@ export const ProductAutocomplete: React.FC<ProductAutocompleteProps> = ({
             lastSearchedRef.current = term;
             const pick = exactCodeMatch(results, term) || (results.length === 1 ? results[0] : null);
             if (pick) { handleSelectProduct(pick); return; }
+            if (results.length === 0) { clearNotFound(term); return; }
             setSuggestions(results.slice(0, 10));
             setCapped(results.length >= 10);
             setActiveIndex(-1);
@@ -252,12 +273,16 @@ export const ProductAutocomplete: React.FC<ProductAutocompleteProps> = ({
                 } else if (suggestions.length > 0) {
                     // Sin navegar: primero la coincidencia exacta de código; si no, la primera.
                     handleSelectProduct(exactCodeMatch(suggestions, term) || suggestions[0]);
+                } else if (term && !loading) {
+                    clearNotFound(term);
                 }
             } else if (event.key === 'Escape') {
                 setIsDropdownOpen(false);
                 setSearchTerm(''); // Optionally clear search on Esc
             }
         } else if (event.key === 'Enter' && searchTerm.trim() !== '') {
+            // El Enter del buscador nunca debe enviar el formulario que lo contiene (p. ej. el estimado).
+            event.preventDefault();
              // If dropdown is not open but there's text, try to find a direct match (or first partial)
             const directMatch = products.find(p => 
                 p.name.toLowerCase() === searchTerm.toLowerCase() ||
@@ -269,6 +294,8 @@ export const ProductAutocomplete: React.FC<ProductAutocompleteProps> = ({
                 handleSelectProduct(directMatch);
             } else if (suggestions.length > 0) { // Fallback to first suggestion if any was filtered but not shown
                  handleSelectProduct(suggestions[0]);
+            } else {
+                clearNotFound(term);
             }
         }
     };
