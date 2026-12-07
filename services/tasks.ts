@@ -151,8 +151,8 @@ export const tasksService = {
     api.get<{ userId: string; name: string; role: string }[]>(`/tasks/${id}/mentionable`),
 
   /** El autor corrige el texto de su comentario. */
-  updateComment: (id: string, commentId: string, text: string) =>
-    api.put<TaskCommentRecord>(`/tasks/${id}/comments/${commentId}`, { text }),
+  updateComment: (id: string, commentId: string, text: string, mentions?: string[]) =>
+    api.put<TaskCommentRecord & { notified?: number }>(`/tasks/${id}/comments/${commentId}`, { text, ...(mentions && mentions.length ? { mentions } : {}) }),
 
   /** Duplica la tarea (y opcionalmente colaboradores, checklist sin marcar y subtareas). */
   duplicate: (id: string, opts: { title?: string; dueDate?: string | null; status?: string; includeAssignees?: boolean; includeChecklist?: boolean; includeSubtasks?: boolean }) =>

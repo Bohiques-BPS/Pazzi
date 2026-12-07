@@ -87,13 +87,22 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
     const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
     const [editCommentText, setEditCommentText] = useState('');
     const [savingComment, setSavingComment] = useState(false);
+    // Personas etiquetadas mientras se edita un comentario (userId → nombre).
+    const [editPickedMentions, setEditPickedMentions] = useState<Record<string, string>>({});
+    const editCommentRef = useRef<HTMLTextAreaElement>(null);
     const saveCommentEdit = async (commentId: string) => {
         const text = editCommentText.trim();
         setSavingComment(true);
         try {
-            const updated = await tasksService.updateComment(task.id, commentId, text);
+            // Solo las menciones elegidas que siguen escritas en el texto.
+            const mentions = Object.entries(editPickedMentions).filter(([, name]) => text.includes(`@${name}`)).map(([id]) => id);
+            const updated = await tasksService.updateComment(task.id, commentId, text, mentions);
             setComments(prev => prev.map(c => c.id === commentId ? { ...c, text: updated.text, editedAt: updated.editedAt } : c));
             setEditingCommentId(null);
+            setEditPickedMentions({});
+            setMention(null);
+            const n = (updated as any).notified || 0;
+            if (n) toast.success(n === 1 ? 'Se notificó a la persona mencionada.' : `Se notificó a ${n} personas mencionadas.`);
         } catch (err: any) {
             toast.error(err?.message || 'No se pudo editar el comentario.');
         } finally { setSavingComment(false); }
@@ -215,7 +224,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
     }, [task.id]);
     const commentInputRef = useRef<HTMLInputElement>(null);
     // Consulta activa tras "@": posición del @ y texto escrito después (hasta el cursor).
-    const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
+    const [mention, setMention] = useState<{ start: number; query: string; target: 'new' | 'edit' } | null>(null);
     const [mentionIndex, setMentionIndex] = useState(0);
     // Personas elegidas en este comentario (userId → nombre) para enviarlas al servidor.
     const [pickedMentions, setPickedMentions] = useState<Record<string, string>>({});
@@ -225,28 +234,63 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
         return mentionable.filter(p => !q || p.name.toLowerCase().split(/\s+/).some(w => w.startsWith(q)) || p.name.toLowerCase().startsWith(q)).slice(0, 8);
     }, [mention, mentionable]);
 
-    const updateMentionQuery = (value: string, caret: number) => {
+    const updateMentionQuery = (value: string, caret: number, target: 'new' | 'edit' = 'new') => {
         const before = value.slice(0, caret);
         const at = before.lastIndexOf('@');
         if (at < 0 || (at > 0 && !/\s/.test(before[at - 1]))) { setMention(null); return; }
         const query = before.slice(at + 1);
         // Hasta dos palabras (nombre y apellido); sin saltos de línea.
         if (query.length > 40 || /\n/.test(query) || query.split(' ').length > 3) { setMention(null); return; }
-        setMention({ start: at, query });
+        setMention({ start: at, query, target });
         setMentionIndex(0);
     };
 
     const pickMention = (p: MentionPerson) => {
         if (!mention) return;
-        const input = commentInputRef.current;
-        const caret = input?.selectionStart ?? newComment.length;
+        const isEdit = mention.target === 'edit';
+        const input = isEdit ? editCommentRef.current : commentInputRef.current;
+        const current = isEdit ? editCommentText : newComment;
+        const caret = input?.selectionStart ?? current.length;
         const insert = `@${p.name} `;
-        const next = newComment.slice(0, mention.start) + insert + newComment.slice(caret);
-        setNewComment(next);
-        setPickedMentions(prev => ({ ...prev, [p.userId]: p.name }));
+        const next = current.slice(0, mention.start) + insert + current.slice(caret);
+        if (isEdit) {
+            setEditCommentText(next);
+            setEditPickedMentions(prev => ({ ...prev, [p.userId]: p.name }));
+        } else {
+            setNewComment(next);
+            setPickedMentions(prev => ({ ...prev, [p.userId]: p.name }));
+        }
         setMention(null);
         const pos = mention.start + insert.length;
         requestAnimationFrame(() => { input?.focus(); input?.setSelectionRange(pos, pos); });
+    };
+
+    // Lista de personas para etiquetar (se muestra sobre el cuadro donde se escribe el "@").
+    const renderMentionList = (target: 'new' | 'edit') => (mention && mention.target === target && mentionMatches.length > 0) ? (
+        <ul className="absolute bottom-full left-0 mb-1 z-30 w-72 max-h-56 overflow-y-auto rounded-lg border border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 shadow-lg py-1">
+            {mentionMatches.map((p, i) => (
+                <li key={p.userId}>
+                    <button
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); pickMention(p); }}
+                        onMouseEnter={() => setMentionIndex(i)}
+                        className={`w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 text-sm ${i === mentionIndex ? 'bg-primary/10 text-primary' : 'text-neutral-700 dark:text-neutral-200'}`}
+                    >
+                        <span className="truncate">@{p.name}</span>
+                        <span className="flex-shrink-0 text-[11px] text-neutral-400">{p.role}</span>
+                    </button>
+                </li>
+            ))}
+        </ul>
+    ) : null;
+    // Teclas del selector de menciones; devuelve true si la tecla se usó para el selector.
+    const handleMentionKeys = (e: React.KeyboardEvent): boolean => {
+        if (!(mention && mentionMatches.length > 0)) return false;
+        if (e.key === 'ArrowDown') { e.preventDefault(); setMentionIndex(i => (i + 1) % mentionMatches.length); return true; }
+        if (e.key === 'ArrowUp') { e.preventDefault(); setMentionIndex(i => (i - 1 + mentionMatches.length) % mentionMatches.length); return true; }
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickMention(mentionMatches[mentionIndex] || mentionMatches[0]); return true; }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMention(null); return true; }
+        return false;
     };
 
     // Nombres a resaltar en los comentarios (etiquetables + el usuario actual, que también puede ser mencionado).
@@ -1067,16 +1111,22 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                                         {new Date(comment.timestamp).toLocaleString()}
                                         {/* Solo el autor puede corregir su comentario. */}
                                         {currentUser && comment.senderId === currentUser.id && editingCommentId !== comment.id && (
-                                            <button type="button" onClick={() => { setEditingCommentId(comment.id); setEditCommentText(comment.text || ''); }} className="font-medium text-primary hover:underline">Editar</button>
+                                            <button type="button" onClick={() => { setEditingCommentId(comment.id); setEditCommentText(comment.text || ''); setEditPickedMentions({}); setMention(null); }} className="font-medium text-primary hover:underline">Editar</button>
                                         )}
                                     </span>
                                 </div>
                                 {editingCommentId === comment.id ? (
                                     <div className="space-y-1.5">
+                                        <div className="relative">
+                                        {renderMentionList('edit')}
                                         <textarea
+                                            ref={editCommentRef}
                                             value={editCommentText}
-                                            onChange={e => setEditCommentText(e.target.value)}
+                                            onChange={e => { setEditCommentText(e.target.value); updateMentionQuery(e.target.value, e.target.selectionStart ?? e.target.value.length, 'edit'); }}
+                                            onBlur={() => setTimeout(() => setMention(m => (m?.target === 'edit' ? null : m)), 150)}
+                                            placeholder={mentionable.length ? 'Usa @ para etiquetar' : undefined}
                                             onKeyDown={e => {
+                                                if (handleMentionKeys(e)) return;
                                                 if (e.key === 'Escape') { e.preventDefault(); setEditingCommentId(null); }
                                                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveCommentEdit(comment.id); }
                                             }}
@@ -1084,6 +1134,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                                             autoFocus
                                             className="w-full text-sm p-2 rounded border border-primary/50 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100"
                                         />
+                                        </div>
                                         <div className="flex justify-end gap-2">
                                             <button type="button" onClick={() => setEditingCommentId(null)} className={BUTTON_SECONDARY_SM_CLASSES}>{t('common.cancel')}</button>
                                             <button type="button" onClick={() => saveCommentEdit(comment.id)} disabled={savingComment || (!editCommentText.trim() && !comment.imageUrl)} className={`${BUTTON_PRIMARY_SM_CLASSES} disabled:opacity-50`}>{savingComment ? 'Guardando…' : 'Guardar'}</button>
@@ -1113,35 +1164,14 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                     )}
                     <div className="relative flex items-stretch gap-2 mt-3">
                         {/* Lista de personas para etiquetar al escribir "@" */}
-                        {mention && mentionMatches.length > 0 && (
-                            <ul className="absolute bottom-full left-0 mb-1 z-30 w-72 max-h-56 overflow-y-auto rounded-lg border border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 shadow-lg py-1">
-                                {mentionMatches.map((p, i) => (
-                                    <li key={p.userId}>
-                                        <button
-                                            type="button"
-                                            onMouseDown={(e) => { e.preventDefault(); pickMention(p); }}
-                                            onMouseEnter={() => setMentionIndex(i)}
-                                            className={`w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 text-sm ${i === mentionIndex ? 'bg-primary/10 text-primary' : 'text-neutral-700 dark:text-neutral-200'}`}
-                                        >
-                                            <span className="truncate">@{p.name}</span>
-                                            <span className="flex-shrink-0 text-[11px] text-neutral-400">{p.role}</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                        {renderMentionList('new')}
                         <input
                             ref={commentInputRef}
                             type="text"
                             value={newComment}
                             onChange={e => { setNewComment(e.target.value); updateMentionQuery(e.target.value, e.target.selectionStart ?? e.target.value.length); }}
                             onKeyDown={(e) => {
-                                if (mention && mentionMatches.length > 0) {
-                                    if (e.key === 'ArrowDown') { e.preventDefault(); setMentionIndex(i => (i + 1) % mentionMatches.length); return; }
-                                    if (e.key === 'ArrowUp') { e.preventDefault(); setMentionIndex(i => (i - 1 + mentionMatches.length) % mentionMatches.length); return; }
-                                    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickMention(mentionMatches[mentionIndex] || mentionMatches[0]); return; }
-                                    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMention(null); return; }
-                                }
+                                if (handleMentionKeys(e)) return;
                                 if (e.key === 'Enter') { e.preventDefault(); handleAddComment(); }
                             }}
                             onBlur={() => setTimeout(() => setMention(null), 150)}
