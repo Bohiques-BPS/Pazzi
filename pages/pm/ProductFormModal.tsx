@@ -23,6 +23,8 @@ import { ApiError } from '../../services/api';
 import { z } from 'zod';
 import { zodIssuesToFieldErrors } from '../../schemas/common.schema';
 import { BundleItemsEditor } from '../../components/products/BundleItemsEditor';
+import { ProductSuppliersPanel } from '../../components/products/ProductSuppliersPanel';
+import { usePermissions } from '../../hooks/usePermissions';
 import { bundleTotal } from '../../utils/bundles';
 
 // Subset del productSchema centrado en los campos que el form maneja directamente.
@@ -95,6 +97,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
     const { t } = useTranslation();
     const { settings } = useGlobalSettings();
     const { categories, departments, suppliers, setProducts, branches } = useData();
+    const { can } = usePermissions();
     
     const legacyTaxClass = (p: any): string | null => {
         const rate = Number(p?.ivaRate ?? p?.ivuRate);
@@ -1026,6 +1029,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                                     <input type="text" name="physicalLocation" value={formData.physicalLocation} onChange={handleChange} className={inputFormStyle} />
                                 </div>
                             </div>
+                            <ProductSuppliersPanel productId={productToEdit?.id} canEdit={can('products.edit')} />
                             <div>
                                 <label className="block text-sm font-medium">{t('product.field.creation_date')}</label>
                                 <input 
