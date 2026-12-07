@@ -42,6 +42,8 @@ export interface Invoice {
     amountPaid?: number;
     description?: string | null;
     dueDate?: string | null;
+    /** Último recordatorio de factura vencida enviado al cliente. */
+    reminderSentAt?: string | null;
     status: 'pending' | 'partial' | 'paid' | 'cancelled';
     paidMethod?: string | null;
     paidReference?: string | null;
@@ -182,6 +184,9 @@ export const invoicesService = {
         api.delete<Invoice>(`/invoices/${id}/payments/${paymentId}`),
     send: (id: string, email?: string) =>
         api.post<{ sent: boolean; to: string }>(`/invoices/${id}/send`, email ? { email } : {}),
+    /** Recordatorio por correo de facturas vencidas con saldo (todas, o las indicadas). Solo enlace, sin PDF. */
+    remindOverdue: (body: { ids?: string[]; force?: boolean } = {}) =>
+        api.post<{ sent: number; failed: string[]; noEmail: string[]; recent: string[]; failReason?: string }>('/invoices/remind-overdue', body),
 
     // ── Público (sin auth, por publicToken) ──
     getPublic: (token: string) => api.get<PublicInvoice>(`/public/invoices/${token}`),

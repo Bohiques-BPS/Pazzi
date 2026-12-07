@@ -227,6 +227,54 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
         if (!inv) { toast.error('No se encontró la factura.'); navigate('/pos/invoices', { replace: true }); return; }
         loadIntoForm(inv);
     }, [mode, routeInvoiceId, items, loading]); // eslint-disable-line
+    // Duplicar: /pos/invoices/new?duplicate=<id> abre una factura NUEVA con los mismos datos y la fecha de HOY.
+    // El vencimiento conserva el mismo plazo (p. ej. 30 días); sin abonos ni número (se asigna al guardar).
+    const duplicateId = mode === 'new' ? invSearchParams.get('duplicate') : null;
+    const [duplicatedFrom, setDuplicatedFrom] = useState<Invoice | null>(null);
+    useEffect(() => {
+        if (!duplicateId || loading || !items.length || duplicatedFrom?.id === duplicateId) return;
+        const inv = items.find(i => i.id === duplicateId);
+        if (!inv) { toast.error('No se encontró la factura a duplicar.'); return; }
+        loadIntoForm(inv);
+        setEditId(null);
+        const today = hoyISO();
+        setInvDate(today);
+        if (inv.dueDate) {
+            const days = Math.round((new Date(`${isoAFecha(inv.dueDate)}T12:00:00`).getTime() - new Date(`${isoAFecha(inv.createdAt)}T12:00:00`).getTime()) / 86400000);
+            const d = new Date(`${today}T12:00:00`); d.setDate(d.getDate() + Math.max(0, days));
+            setDueDate(isoAFecha(d.toISOString()));
+        } else setDueDate('');
+        setAbonos([]);
+        setSendOnCreate(true);
+        setDuplicatedFrom(inv);
+    }, [duplicateId, items, loading]); // eslint-disable-line
+    const duplicateInvoice = (inv: Invoice) => navigate(`/pos/invoices/new?duplicate=${inv.id}`);
+
+    // ── Recordatorio de facturas vencidas ──
+    const isOverdue = (inv: Invoice) => (inv.status === 'pending' || inv.status === 'partial') && !!inv.dueDate
+        && isoAFecha(inv.dueDate) < hoyISO() && (inv.total - (inv.amountPaid || 0)) > 0.004;
+    const overdueInvoices = useMemo(() => items.filter(i => !i.deletedAt && isOverdue(i)), [items]); // eslint-disable-line
+    const [remindFor, setRemindFor] = useState<Invoice[] | null>(null);
+    const [reminding, setReminding] = useState(false);
+    const confirmRemind = async () => {
+        if (!remindFor || reminding) return;
+        setReminding(true);
+        try {
+            const r = await invoicesService.remindOverdue({ ids: remindFor.map(i => i.id), force: remindFor.length === 1 });
+            const parts: string[] = [];
+            if (r.sent) parts.push(r.sent === 1 ? 'Se envió 1 recordatorio.' : `Se enviaron ${r.sent} recordatorios.`);
+            if (r.noEmail.length) parts.push(`Sin correo del cliente: ${r.noEmail.join(', ')}.`);
+            if (r.recent.length) parts.push(`Ya se recordaron hoy: ${r.recent.join(', ')}.`);
+            if (r.failed.length) parts.push(`No salieron: ${r.failed.join(', ')}${r.failReason ? ` (${r.failReason})` : ''}.`);
+            const msg = parts.join(' ') || 'No había facturas vencidas para recordar.';
+            if (r.sent && !r.failed.length) toast.success(msg); else if (r.sent) toast.warning(msg); else toast.error(msg);
+            setRemindFor(null);
+            load();
+        } catch (err) {
+            toast.error(err instanceof ApiError ? err.message : 'No se pudieron enviar los recordatorios.');
+        } finally { setReminding(false); }
+    };
+
     // Al volver de crear una factura: abrir su link/QR.
     useEffect(() => {
         const st: any = location.state;
@@ -621,12 +669,22 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                         {mode === 'edit' ? t('posx.invoices.edit_invoice') : t('posx.invoices.new_invoice')}
                         {mode === 'edit' && editingInvoice?.number != null && <span> #{editingInvoice.number}</span>}
                     </h1>
+                    {duplicatedFrom && (
+                        <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
+                            Copia de la factura{duplicatedFrom.number != null ? ` #${duplicatedFrom.number}` : ''}{duplicatedFrom.clientName ? ` (${duplicatedFrom.clientName})` : ''}, con fecha de hoy. Revisa los datos antes de crearla.
+                        </p>
+                    )}
                 </div>
             ) : (<>
             <div className="flex justify-between items-center mb-2">
                 <h1 className="text-2xl font-semibold text-neutral-700 dark:text-neutral-200">{t('posx.invoices.title')}</h1>
                 <div className="flex items-center gap-2">
                     {/* Reportes de facturas (facturado, cobrado, por cobrar; por cliente/proyecto/estado…) */}
+                    {!showDeleted && overdueInvoices.length > 0 && (
+                        <button onClick={() => setRemindFor(overdueInvoices)} className={`${BUTTON_SECONDARY_SM_CLASSES} text-red-600 dark:text-red-400`} title="Enviar un correo de recordatorio a los clientes con facturas vencidas">
+                            Recordar vencidas ({overdueInvoices.length})
+                        </button>
+                    )}
                     <button onClick={() => navigate('/pos/reports?section=invoices')} className={BUTTON_SECONDARY_SM_CLASSES}>Reportes</button>
                     <button onClick={() => setShowDeleted(s => !s)} className={`${BUTTON_SECONDARY_SM_CLASSES} ${showDeleted ? 'ring-1 ring-primary text-primary' : ''}`}>{showDeleted ? t('common.show_active') : t('common.show_deleted')}</button>
                     {!showDeleted && <button onClick={() => navigate('/pos/invoices/new')} className={BUTTON_PRIMARY_SM_CLASSES}>{t('posx.invoices.new_invoice_btn')}</button>}
@@ -1189,6 +1247,8 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                                 { label: t('posx.invoices.send_email'), onClick: () => sendByEmail(inv), className: 'text-blue-600 dark:text-blue-400' },
                                 { label: 'Estado de cuenta del cliente', onClick: () => inv.clientId && setStatementFor({ clientId: inv.clientId, clientName: inv.clientName || undefined }), hidden: !inv.clientId },
                                 { label: t('common.edit'), onClick: () => openEdit(inv), className: 'text-amber-600 dark:text-amber-400', hidden: !canEdit(inv) },
+                                { label: 'Duplicar', onClick: () => duplicateInvoice(inv) },
+                                { label: 'Enviar recordatorio', onClick: () => setRemindFor([inv]), className: 'text-red-600 dark:text-red-400', hidden: !isOverdue(inv) },
                                 { label: t('posx.invoices.register_payment'), onClick: () => markPaid(inv), className: 'text-green-600 dark:text-green-400', hidden: !(inv.status === 'pending' || inv.status === 'partial') },
                                 { label: t('common.delete'), onClick: () => setToDelete(inv), className: 'text-red-600 dark:text-red-400' },
                             ]} />
@@ -1279,6 +1339,30 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                 cancelText={t('common.cancel') || 'Cancelar'}
                 onConfirm={saveTemplate}
                 onClose={() => setTplNameOpen(false)}
+            />
+            <ConfirmationModal
+                isOpen={!!remindFor}
+                onClose={() => { if (!reminding) setRemindFor(null); }}
+                onConfirm={confirmRemind}
+                title={remindFor && remindFor.length === 1 ? 'Enviar recordatorio' : 'Recordar facturas vencidas'}
+                confirmButtonText={reminding ? 'Enviando…' : 'Enviar'}
+                message={remindFor ? (
+                    <div className="space-y-2 text-sm">
+                        {remindFor.length === 1 ? (
+                            <p>Se enviará un correo a {remindFor[0].clientName || 'el cliente'}{remindFor[0].clientEmail ? ` (${remindFor[0].clientEmail})` : ''} recordándole que la factura {remindFor[0].number != null ? `#${remindFor[0].number}` : ''} venció, con el saldo de {money(remindFor[0].total - (remindFor[0].amountPaid || 0))} y el enlace para pagarla.</p>
+                        ) : (
+                            <p>Se enviará un correo a cada cliente con su factura vencida, el saldo y el enlace para pagarla: <b>{remindFor.length}</b> factura(s) por {money(remindFor.reduce((s, i) => s + (i.total - (i.amountPaid || 0)), 0))} en total.</p>
+                        )}
+                        {remindFor.some(i => i.reminderSentAt) && (
+                            <p className="text-neutral-500 dark:text-neutral-400">
+                                {remindFor.length === 1
+                                    ? `Último recordatorio: ${new Date(remindFor[0].reminderSentAt as string).toLocaleString()}.`
+                                    : 'Las que ya se recordaron en las últimas 20 horas no se vuelven a enviar.'}
+                            </p>
+                        )}
+                        <p className="text-neutral-500 dark:text-neutral-400">El correo lleva el enlace de pago, sin el PDF adjunto.</p>
+                    </div>
+                ) : ''}
             />
             <ConfirmationModal
                 isOpen={!!toDelete}
