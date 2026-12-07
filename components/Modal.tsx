@@ -19,11 +19,13 @@ export interface ModalProps {
   isDirty?: boolean;
   /** Pie FIJO (botones Guardar/Cancelar): queda siempre visible abajo aunque el contenido haga scroll. */
   footer?: React.ReactNode;
+  /** Línea debajo del título (p. ej. a qué proyecto pertenece una tarea). */
+  subtitle?: React.ReactNode;
 }
 /** Modales abiertos, en orden de apertura (el último es el de arriba). */
 const MODAL_STACK: symbol[] = [];
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 'xl', disableEscClose, isDirty, footer }) => {
+export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, size = 'xl', disableEscClose, isDirty, footer, subtitle }) => {
   const { t } = useTranslation();
   const [confirmLeave, setConfirmLeave] = useState(false);
   useEffect(() => { if (!isOpen) setConfirmLeave(false); }, [isOpen]);
@@ -107,8 +109,11 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
   return createPortal(
     <div onMouseDown={handleBackdrop} className={`fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-75 z-50 flex items-center justify-center ${isScreen ? '' : 'p-4'}`} role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div className={`relative bg-white dark:bg-neutral-800 shadow-xl w-full ${sizeClasses[size]} ${isScreen ? 'max-h-none rounded-none' : 'max-h-[90vh] rounded-lg'} flex flex-col`}>
-        <div className="flex justify-between items-center p-5 border-b border-neutral-200 dark:border-neutral-700">
-          <h3 id="modal-title" className="text-2xl font-semibold text-neutral-800 dark:text-neutral-100">{title}</h3>
+        <div className="flex justify-between items-center gap-3 p-5 border-b border-neutral-200 dark:border-neutral-700">
+          <div className="min-w-0">
+            <h3 id="modal-title" className="text-2xl font-semibold text-neutral-800 dark:text-neutral-100">{title}</h3>
+            {subtitle && <div className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400 truncate">{subtitle}</div>}
+          </div>
           <button onClick={requestClose} className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200" aria-label={t('cmp.modal.close')}>
             <XMarkIcon className="w-7 h-7" />
           </button>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Modal, ConfirmationModal } from '../Modal';
 import { Task } from '../../types';
 import { useData } from '../../contexts/DataContext';
@@ -10,7 +11,8 @@ import { RichTextEditor } from '../ui/RichTextEditor';
 import { linkifyText } from '../../utils/linkify';
 import { TextAutocomplete } from '../ui/TextAutocomplete';
 import { MicButton } from '../ui/MicButton';
-import { tasksService, type TaskCommentRecord, type ChecklistItem, type TaskSolution, type TaskAttachment } from '../../services/tasks';
+import { projectsService } from '../../services/projects';
+import { tasksService, normalizeTaskFromApi, type TaskCommentRecord, type ChecklistItem, type TaskSolution, type TaskAttachment } from '../../services/tasks';
 import { uploadImage } from '../../services/upload';
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
@@ -60,7 +62,38 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
     const { t } = useTranslation();
     const { currentUser } = useAuth();
     const { can } = usePermissions();
-    const { getAllEmployees, projects, tasks: allTasks, setTasks } = useData();
+    const { getAllEmployees, projects, clients, tasks: allTasks, setTasks } = useData();
+
+    // Encabezado: a qué proyecto (y cliente) pertenece la tarea, y de qué tarea es subtarea.
+    // Útil al llegar desde una notificación o desde "Mis tareas", donde no se ve el proyecto.
+    const taskProjectId: string | undefined = (task as any).projectId;
+    const [fetchedProject, setFetchedProject] = useState<{ name: string; clientName?: string } | null>(null);
+    const headerProject = useMemo(() => {
+        const p: any = projects.find(x => x.id === taskProjectId);
+        const fromTask: any = (task as any).project;
+        const name = p?.name || fromTask?.name || fetchedProject?.name || '';
+        const clientName = (p?.clientId && (clients.find(c => c.id === p.clientId) as any)?.name) || fromTask?.client?.name || p?.client?.name || fetchedProject?.clientName || '';
+        return { name, clientName };
+    }, [projects, clients, task, taskProjectId, fetchedProject]);
+    useEffect(() => {
+        if (!taskProjectId || headerProject.name) return;
+        let alive = true;
+        projectsService.getById(taskProjectId)
+            .then((p: any) => { if (alive && p?.name) setFetchedProject({ name: p.name, clientName: p.client?.name }); })
+            .catch(() => { /* sin acceso o sin conexión: el encabezado queda sin proyecto */ });
+        return () => { alive = false; };
+    }, [taskProjectId, headerProject.name]);
+    const parentId: string | undefined = (task as any).parentTaskId || undefined;
+    const [fetchedParent, setFetchedParent] = useState<any>(null);
+    const parentTask: any = parentId ? (allTasks.find(x => x.id === parentId) || (fetchedParent?.id === parentId ? fetchedParent : null)) : null;
+    useEffect(() => {
+        if (!parentId || allTasks.some(x => x.id === parentId)) return;
+        let alive = true;
+        tasksService.getById(parentId)
+            .then(t => { if (alive && t?.id) setFetchedParent(normalizeTaskFromApi(t)); })
+            .catch(() => { /* sin acceso: solo se omite "Subtarea de" */ });
+        return () => { alive = false; };
+    }, [parentId, allTasks]);
     const [title, setTitle] = useState(task.title);
     const [description, setDescription] = useState(task.description || '');
     const [assignedIds, setAssignedIds] = useState<string[]>(task.assignedEmployeeIds || []);
@@ -719,7 +752,28 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
 
     return (
         <>
-        <Modal isOpen={true} onClose={onClose} title={t('cmpx.task.details_title')} size="2xl" isDirty={isDirty && !submitting} footer={detailFooter}>
+        <Modal
+            isOpen={true}
+            onClose={onClose}
+            title={t('cmpx.task.details_title')}
+            size="2xl"
+            isDirty={isDirty && !submitting}
+            footer={detailFooter}
+            subtitle={headerProject.name ? (
+                <span translate="no">
+                    Proyecto:{' '}
+                    <Link to={`/pm/projects/${taskProjectId}?tab=tasks`} className="font-medium text-primary hover:underline" title="Ir al proyecto">{headerProject.name}</Link>
+                    {headerProject.clientName && <span> · {headerProject.clientName}</span>}
+                    {parentTask && (
+                        <span> · Subtarea de{' '}
+                            {onOpenTask
+                                ? <button type="button" onClick={() => onOpenTask(parentTask)} className="font-medium text-primary hover:underline">{parentTask.title}</button>
+                                : <span className="font-medium">{parentTask.title}</span>}
+                        </span>
+                    )}
+                </span>
+            ) : undefined}
+        >
             <div className="space-y-4">
                 {error && (
                     <div className="p-3 rounded-md bg-red-50 border border-red-200 flex items-center text-red-700 text-sm">

@@ -42,6 +42,8 @@ const toTask = (r: any): Task => ({
     dueDate: r.dueDate ? String(r.dueDate).split('T')[0] : null,
     priority: r.priority ?? null,
     remindAt: r.remindAt ?? null,
+    parentTaskId: r.parentTaskId ?? null,
+    ...(r.project ? { project: r.project } : {}),
     ...(r.comments ? { comments: r.comments } : {}),
     ...(r.checklists ? { checklists: r.checklists } : {}),
 } as any);
@@ -409,6 +411,7 @@ export const MyTasksPage: React.FC = () => {
                     onArchive={(taskId) => { updateTask(taskId, { archived: true } as any); setSelected(null); load(); }}
                     onDelete={(taskId) => { setRows(prev => prev.filter(r => r.id !== taskId)); setTasks(prev => prev.filter(t => t.id !== taskId)); setSelected(null); }}
                     onRestore={() => { load(); }}
+                    onOpenTask={(t) => { setSelected(null); openTask({ id: t.id }); }}
                 />
             )}
         </div>
