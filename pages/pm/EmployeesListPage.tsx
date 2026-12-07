@@ -16,6 +16,7 @@ import { toast } from '../../hooks/useToast';
 import { PermissionGate } from '../../components/PermissionGate';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { TransferWorkModal, type TransferPerson } from '../../components/employees/TransferWorkModal';
 
 const UNASSIGNED = '__none__';
 
@@ -31,6 +32,8 @@ export const EmployeesListPage: React.FC = () => {
     const [deptFilter, setDeptFilter] = useState<string>('all');
     const [groupByDept, setGroupByDept] = useState(false);
     const [projectsFor, setProjectsFor] = useState<Employee | null>(null);
+    // Transferir trabajo: null = cerrado; '' = abierto sin origen; userId = origen preseleccionado.
+    const [transferFrom, setTransferFrom] = useState<string | null>(null);
 
     // Proyectos asignados a un empleado. La asignación se guarda por el id del empleado
     // (mismo criterio que la tarjeta de proyecto), así que cruzamos por emp.id.
@@ -38,6 +41,12 @@ export const EmployeesListPage: React.FC = () => {
         const uid = (emp as any).userId;
         return projects.filter(p => { const ids = (p as any).assignedEmployeeIds || []; return ids.includes(emp.id) || (uid && ids.includes(uid)); });
     }, [projects]);
+
+    const userIdOf = (emp: Employee): string => (emp as any).userId || (emp as any).user?.id || '';
+    const transferPeople = useMemo<TransferPerson[]>(() => employees
+        .filter(e => userIdOf(e))
+        .map(e => ({ userId: userIdOf(e), name: `${e.name} ${e.lastName || ''}`.trim(), inactive: String((e as any).user?.status || '') === 'DISABLED' }))
+        .sort((a, b) => a.name.localeCompare(b.name)), [employees]);
 
     const deptOf = (emp: Employee) => ((emp as any).department || '').trim();
 
@@ -259,6 +268,13 @@ export const EmployeesListPage: React.FC = () => {
                         <EditIcon className="w-5 h-5" />
                     </button>
                 </PermissionGate>
+                {userIdOf(emp) && (
+                    <PermissionGate require="employees.manage">
+                        <button onClick={() => setTransferFrom(userIdOf(emp))} className="text-neutral-500 dark:text-neutral-400 p-1 hover:text-neutral-800 dark:hover:text-neutral-200 text-xs whitespace-nowrap" title="Pasar sus leads, tareas y proyectos a otra persona">
+                            Transferir
+                        </button>
+                    </PermissionGate>
+                )}
                 <PermissionGate require="employees.manage">
                     <button onClick={() => requestDelete(emp.id)} className="text-red-600 dark:text-red-400 p-1" aria-label={t('common.delete') || 'Eliminar'}>
                         <DeleteIcon className="w-5 h-5" />
@@ -285,6 +301,9 @@ export const EmployeesListPage: React.FC = () => {
                 <h1 className="text-3xl font-semibold text-neutral-700 dark:text-neutral-200">{t('employee.list.title') || 'Empleados'}</h1>
                 <div className="flex items-center gap-2">
                     <PermissionGate require="employees.manage">
+                        <button onClick={() => setTransferFrom('')} className={BUTTON_SECONDARY_SM_CLASSES} title="Pasar leads, tareas y proyectos de una persona a otra">
+                            Transferir trabajo
+                        </button>
                         <button onClick={handleAssignNumbers} className={BUTTON_SECONDARY_SM_CLASSES} title={t('pm2x.employee.assign_numbers_title')}>
                             {t('pm2x.employee.assign_numbers')}
                         </button>
@@ -381,6 +400,8 @@ export const EmployeesListPage: React.FC = () => {
                 })()}
             </Modal>
 
+            <TransferWorkModal isOpen={transferFrom !== null} onClose={() => setTransferFrom(null)} people={transferPeople} initialFromUserId={transferFrom || null} />
+
             <EmployeeFormModal isOpen={showFormModal} onClose={() => { setShowFormModal(false); loadEmployees(); }} employee={editingEmployee} onActivationLink={setActivationInfo} />
 
             <ConfirmationModal
@@ -391,9 +412,11 @@ export const EmployeesListPage: React.FC = () => {
                 message={(() => {
                     const e = employees.find(x => x.id === itemToDeleteId);
                     const name = e ? `${e.name} ${e.lastName}`.trim() : '';
-                    return name
+                    const base = name
                         ? t('confirm.delete.named_item', { item: t('confirm.delete.def.employee'), name })
                         : t('confirm.delete.employee_msg');
+                    // Si tiene usuario, recordar que su trabajo pendiente se puede pasar a otra persona antes.
+                    return e && userIdOf(e) ? `${base} Si tiene leads, tareas o proyectos pendientes, usa "Transferir" antes de eliminarlo.` : base;
                 })()}
                 confirmButtonText={t('confirm.delete.btn') || 'Sí, eliminar'}
             />

@@ -40,6 +40,9 @@ export interface EmployeeRecord extends EmployeePayload {
   updatedAt: string;
 }
 
+export type TransferScope = 'leads' | 'tasks' | 'projects' | 'managers' | 'visits' | 'salesTeams' | 'deliveries';
+export interface TransferCounts { leads: number; tasks: number; checklists: number; projects: number; managers: number; visits: number; salesTeams: number; deliveries: number }
+
 export const employeesService = {
   getAll: () => api.get<EmployeeRecord[]>('/employees'),
   getById: (id: string) => api.get<EmployeeRecord>(`/employees/${id}`),
@@ -47,4 +50,10 @@ export const employeesService = {
   update: (id: string, data: Partial<EmployeePayload>) => api.put<EmployeeRecord>(`/employees/${id}`, data),
   delete: (id: string) => api.delete<{ message: string }>(`/employees/${id}`),
   assignNumbers: () => api.post<{ assigned: number }>('/employees/assign-numbers'),
+  /** Conteo de lo que se transferiría de un colaborador (solo lo pendiente por defecto). */
+  transferPreview: (fromUserId: string, onlyOpen = true) =>
+    api.get<{ onlyOpen: boolean; counts: TransferCounts }>(`/employees/transfer-work/preview?fromUserId=${encodeURIComponent(fromUserId)}&onlyOpen=${onlyOpen ? 1 : 0}`),
+  /** Pasa leads, tareas, proyectos, visitas… de una persona a otra. */
+  transferWork: (body: { fromUserId: string; toUserId: string; scopes: TransferScope[]; onlyOpen: boolean; removeSource: boolean }) =>
+    api.post<{ ok: boolean; result: Partial<Record<TransferScope | 'checklists', number>> }>('/employees/transfer-work', body),
 };
