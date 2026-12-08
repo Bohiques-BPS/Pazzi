@@ -505,7 +505,7 @@ export function printReceipt(html: string, paperSize: '80mm' | 'letter' = '80mm'
  * por QZ Tray, imprime ahí (silencioso, con corte, sin espacio blanco); si no, o si QZ falla,
  * cae al diálogo del navegador.
  */
-function printReceiptSmart(_html: string, sale: ReceiptSale, cfg: ReceiptConfig, formatOverride?: 'recibo' | 'factura') {
+export function printReceiptSmart(_html: string, sale: ReceiptSale, cfg: ReceiptConfig, formatOverride?: 'recibo' | 'factura') {
     // Formato: el elegido en este momento (override, p. ej. al reimprimir) o el sticky del dispositivo.
     const format = formatOverride || getPrintFormat();
     const paper: '80mm' | 'letter' = format === 'factura' ? 'letter' : '80mm';

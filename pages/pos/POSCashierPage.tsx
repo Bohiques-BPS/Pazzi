@@ -31,7 +31,7 @@ import {
     CameraIcon,
 } from '../../components/icons';
 import { ProductAutocomplete } from '../../components/ui/ProductAutocomplete';
-import { ReceiptModal, buildReceiptHTML, type ReceiptSale } from '../../components/pos/ReceiptModal';
+import { ReceiptModal, buildReceiptHTML, printReceiptSmart, type ReceiptSale } from '../../components/pos/ReceiptModal';
 import { DailyCloseModal } from '../../components/pos/DailyCloseModal';
 import { CajaHistoryModal } from '../../components/pos/CajaHistoryModal';
 import { ReprintModal, toReceiptSale } from '../../components/pos/ReprintModal';
@@ -1603,20 +1603,41 @@ export function useCashierController() {
                 else toast.warning(`AgilPay: ${result.agilpayRefund.message}`);
             }
             setActiveModal(null);
+            // Cómo se devolvió el dinero (uno o varios métodos).
+            const refundList: { method: string; amount: number }[] = (result as any).refunds?.length
+                ? (result as any).refunds
+                : [{ method: refundMethod || 'Efectivo', amount: result.refundAmount }];
+            const isCashRefund = (m: string) => /efectivo|cash/i.test(m || '');
+            // Parte en efectivo → abrir la gaveta para sacar el dinero (igual que al cobrar una venta).
+            if (isCashDrawerEnabled() && refundList.some(r => isCashRefund(r.method) && r.amount > 0)) {
+                openCashDrawer().catch(err => toast.error(t('posx.cashier.drawer_error', { msg: err?.message || t('posx.cashier.drawer_open_failed') })));
+            }
             // Recibo de la devolución (antes no se generaba): misma pantalla de recibo de una venta.
             if (result.sale) {
                 const orig = sales.find(s => s.id === originalSaleId);
                 const rs = toReceiptSale({ ...result.sale, client: orig ? (orig as any).client : undefined });
                 const origNum = (result.sale as any).originalSaleNumber ?? (orig as any)?.saleNumber;
-                setLastReceipt({
+                const returnReceipt: ReceiptSale = {
                     ...rs,
-                    payments: (result as any).refunds?.length ? (result as any).refunds : [{ method: refundMethod || 'Efectivo', amount: result.refundAmount }],
+                    payments: refundList,
                     changeDue: 0,
                     clientName: rs.clientName || (orig ? undefined : (selectedClient ? `${selectedClient.name} ${selectedClient.lastName || ''}`.trim() : undefined)),
                     cashierName: operatorName || rs.cashierName,
                     docLabel: 'DEVOLUCIÓN',
                     returnInfo: { originalNumber: origNum != null ? String(origNum) : undefined, originalDate: (orig as any)?.date, reason },
-                });
+                };
+                setLastReceipt(returnReceipt);
+                // Devolución a tarjeta (u otro método que no es efectivo): se imprime además una copia
+                // marcada para el cuadre, para guardarla junto al comprobante del terminal de tarjetas.
+                // Va después del recibo del cliente para que salgan en ese orden.
+                if (settings.receiptConfig && refundList.some(r => !isCashRefund(r.method) && r.amount > 0)) {
+                    const copy: ReceiptSale = { ...returnReceipt, docLabel: 'DEVOLUCIÓN - COPIA PARA EL CUADRE' };
+                    const cfg = settings.receiptConfig;
+                    window.setTimeout(() => {
+                        try { printReceiptSmart('', copy, cfg); }
+                        catch (e) { console.error('No se pudo imprimir la copia para el cuadre:', e); }
+                    }, 1500);
+                }
             }
             // Refrescar ventas para que el estado/saldo de la venta original y la nota de devolución
             // se reflejen sin recargar la página.
