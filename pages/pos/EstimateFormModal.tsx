@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { exemptAware } from '../../utils/invoiceTax';
 import { Estimate, EstimateFormData, Client, CartItem, Product, EstimateStatus } from '../../types';
 import { useData } from '../../contexts/DataContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -145,7 +146,7 @@ export const EstimateFormModal: React.FC<EstimateFormModalProps> = ({ isOpen, on
             const product = getProductById(item.id) as any;
             const own = item as any;
             const ivuRate = own.ivuRate ?? own.ivaRate ?? product?.ivuRate ?? product?.ivaRate ?? defaultIVURate;
-            totalIVU += itemSubtotal * ivuRate;
+            totalIVU += itemSubtotal * exemptAware(ivuRate);
         });
         return { subtotal, totalIVU, grandTotal: subtotal + totalIVU };
     }, [formData.items, getProductById]);

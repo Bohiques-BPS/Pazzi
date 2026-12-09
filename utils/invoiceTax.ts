@@ -17,6 +17,15 @@ export const productTaxRate = (p: any): number | undefined => (p?.ivaRate != nul
 /** Acepta fracción (0.115) o porcentaje (11.5) y devuelve fracción. undefined → 0. */
 export const normalizeTaxRate = (r?: number | null): number => (r == null ? 0 : (r > 1 ? r / 100 : r));
 
+// ── Negocio EXENTO de impuestos (Administración › Configuración) ──
+// Se fija desde GlobalSettingsProvider (como el formato de números) para que también lo vea
+// código fuera de componentes (PDF de estimados, etc.). Con esto activo, todo IVU es 0.
+let storeExempt = false;
+export function setStoreTaxExempt(v?: boolean | null) { storeExempt = !!v; }
+export const isStoreTaxExempt = (): boolean => storeExempt;
+/** La tasa que corresponde, o 0 si el negocio no cobra impuestos. */
+export const exemptAware = (rate: number | null | undefined): number => (storeExempt ? 0 : Number(rate) || 0);
+
 export interface TaxLine { name: string; taxRate?: number | null }
 
 export function buildInvoiceTaxContext(settings: any, client: any, products: any[] | undefined) {
@@ -35,6 +44,7 @@ export function buildInvoiceTaxContext(settings: any, client: any, products: any
 
     /** Tasa de IVU efectiva de una línea (puede venir en % o fracción; usar normalizeTaxRate). */
     const lineTaxRate = (l: TaxLine): number | undefined => {
+        if (settings?.taxExempt || storeExempt) return 0; // negocio exento de impuestos
         const prod = productByName.get(l.name.trim().toLowerCase());
         const explicit = l.taxRate != null ? l.taxRate : (prod ? productTaxRate(prod) : undefined);
         if (explicit === 0) return 0;

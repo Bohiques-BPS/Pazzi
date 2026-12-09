@@ -1,5 +1,6 @@
 
 import { logoScaleOf } from '../../utils/logoScale';
+import { exemptAware } from '../../utils/invoiceTax';
 import React, { useState, useMemo, useEffect } from 'react';
 import { deleteWithUndo } from '../../utils/deleteWithUndo';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -88,8 +89,8 @@ const generateEstimatePDF = async (estimate: Estimate, client: Client | undefine
     // IVU calculado en vivo por ítem (tasa del producto o 11.5% por defecto) para que salga
     // correcto también en estimados guardados con el total viejo (sin IVU).
     const iva = estimate.items.reduce((sum, item) => {
-        const rate = getProductById((item as any).productId || (item as any).id)?.ivuRate ?? 0.115;
-        return sum + (item.unitPrice * item.quantity) * (rate || 0);
+        const rate = exemptAware(getProductById((item as any).productId || (item as any).id)?.ivuRate ?? 0.115);
+        return sum + (item.unitPrice * item.quantity) * rate;
     }, 0);
 
     autoTable(doc, {
@@ -349,7 +350,7 @@ export const EstimatesListPage: React.FC = () => {
 
         const newTotalAmount = combinedItems.reduce((sum, item) => {
             const product = getProductById(item.id);
-            const ivuRate = product?.ivuRate ?? 0.16;
+            const ivuRate = exemptAware(product?.ivuRate ?? 0.16);
             return sum + (item.unitPrice * item.quantity * (1 + ivuRate));
         }, 0);
         
@@ -416,7 +417,7 @@ export const EstimatesListPage: React.FC = () => {
         const defaultIVURate = 0.16;
         const ivu = combinedItems.reduce((taxSum, item) => {
             const product = getProductById(item.id);
-            const rate = product?.ivuRate ?? defaultIVURate;
+            const rate = exemptAware(product?.ivuRate ?? defaultIVURate);
             return taxSum + (item.unitPrice * item.quantity * rate);
         }, 0);
         const totalAmount = subtotal + ivu;
@@ -559,8 +560,8 @@ export const EstimatesListPage: React.FC = () => {
             if (dt === 'percentage' && dv) line -= line * (dv / 100);
             else if (dt === 'fixed' && dv) line -= dv;
             subtotal += line;
-            const rate = getProductById((it as any).productId || (it as any).id)?.ivuRate ?? 0.115;
-            total += line + line * (rate || 0);
+            const rate = exemptAware(getProductById((it as any).productId || (it as any).id)?.ivuRate ?? 0.115);
+            total += line + line * rate;
         }
         if (subtotal === 0 && e.totalAmount) return { subtotal: e.totalAmount, total: e.totalAmount };
         return { subtotal, total };

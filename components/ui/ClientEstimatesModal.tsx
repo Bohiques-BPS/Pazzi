@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { exemptAware } from '../../utils/invoiceTax';
 import { logoScaleOf } from '../../utils/logoScale';
 import { Client, Estimate, CartItem, EstimateStatus, Product } from '../../types';
 import { useData } from '../../contexts/DataContext';
@@ -126,7 +127,7 @@ export const ClientEstimatesModal: React.FC<ClientEstimatesModalProps> = ({ isOp
         const defaultIVURate = Number(settings.defaultTaxRate) || 0.115;
         const ivu = combinedItems.reduce((taxSum, item) => {
             const product = getProductById(item.id);
-            const rate = product?.ivuRate ?? defaultIVURate;
+            const rate = exemptAware(product?.ivuRate ?? defaultIVURate);
             return taxSum + (item.unitPrice * item.quantity * rate);
         }, 0);
         const totalAmount = subtotal + ivu;

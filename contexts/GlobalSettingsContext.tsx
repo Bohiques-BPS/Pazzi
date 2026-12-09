@@ -5,6 +5,7 @@ import { api } from '../services/api';
 import { setDefaultTaxRates } from '../utils/taxBreakdown';
 import { installDateFormat, setDateFormat } from '../utils/dateFormat';
 import { setNumberFormat } from '../utils/numberFormat';
+import { setStoreTaxExempt } from '../utils/invoiceTax';
 
 // Las fechas sin formato explícito (toLocaleDateString()) siguen el formato elegido por el gerente.
 installDateFormat();
@@ -31,6 +32,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
     language: 'es',
     fontSize: 'md',
     defaultTaxRate: 0.115, // Default IVU in PR is 11.5%
+    taxExempt: false,
     receiptConfig: DEFAULT_RECEIPT_CONFIG,
     paymentMethods: DEFAULT_PAYMENT_METHODS,
     paymentMethodScopes: DEFAULT_PAYMENT_METHOD_SCOPES,
@@ -7393,6 +7395,7 @@ export const GlobalSettingsProvider: React.FC<{ children: React.ReactNode }> = (
     setDateFormat(settings.dateFormat, settings.language, (settings as any).timeFormat);
     // Separador de miles y decimales de toda la web (1,234.56 / 1.234,56 / …).
     setNumberFormat(settings.numberFormat);
+    setStoreTaxExempt((settings as any).taxExempt);
 
     const loadSettings = useCallback(async () => {
         try {

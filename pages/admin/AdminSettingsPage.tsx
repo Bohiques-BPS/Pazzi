@@ -213,6 +213,22 @@ export const AdminSettingsPage: React.FC = () => {
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         🧾 <span className="ml-2">Impuestos (IVU)</span>
                     </h2>
+                    {/* Negocio exento: apaga el IVU en todo (las clases quedan guardadas para cuando se vuelva a activar). */}
+                    <label className={`flex items-start gap-3 p-3 mb-4 rounded-lg border cursor-pointer ${settings.taxExempt ? 'border-amber-400 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700' : 'border-neutral-200 dark:border-neutral-700'}`}>
+                        <input
+                            type="checkbox"
+                            checked={!!settings.taxExempt}
+                            onChange={(e) => updateSettings({ taxExempt: e.target.checked } as any)}
+                            className="h-4 w-4 mt-0.5"
+                        />
+                        <span className="text-sm text-neutral-700 dark:text-neutral-200">
+                            <strong>El negocio no cobra impuestos</strong> (exento)
+                            <span className="block text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                Con esto activo no se suma IVU en ninguna factura, cobro de caja, pago recurrente ni estimado, sin importar la clase de impuesto del producto. Las clases de abajo quedan guardadas y vuelven a aplicar si lo desactiva. No cambia facturas ni ventas ya hechas.
+                            </span>
+                        </span>
+                    </label>
+                    <div className={settings.taxExempt ? 'opacity-50 pointer-events-none select-none' : ''} aria-disabled={!!settings.taxExempt}>
                     <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200 mb-3">
                         <input
                             type="checkbox"
@@ -241,6 +257,7 @@ export const AdminSettingsPage: React.FC = () => {
                         {settings.taxBreakdownEnabled ? ' Con el desglose activo, el recibo muestra IVU Estatal, Municipal y Reducido según la clase de cada producto.' : ' Sin el desglose, el recibo muestra un solo IVU con la tasa total de cada producto.'}
                     </p>
                     <TaxClassesSettings />
+                    </div>
                 </section>
 
                 {/* Recordatorios de cobro (clientes con crédito vencido) */}

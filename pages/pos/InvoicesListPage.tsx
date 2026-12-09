@@ -884,7 +884,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                             }
                             return (
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-neutral-500 dark:text-neutral-400">{t('posx.invoices.tax_ivu')}</span>
+                                    <span className="text-neutral-500 dark:text-neutral-400">{t('posx.invoices.tax_ivu')}{settings.taxExempt && <span className="ml-1 text-xs text-amber-700 dark:text-amber-400">(negocio exento)</span>}</span>
                                     <span className="text-neutral-700 dark:text-neutral-200 tabular-nums">{money(previewTax)}</span>
                                 </div>
                             );

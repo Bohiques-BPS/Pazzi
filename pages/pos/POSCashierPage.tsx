@@ -343,7 +343,7 @@ export function useCashierController() {
         try {
             if (!deliveryFeeItemRef.current) deliveryFeeItemRef.current = await productsService.deliveryFeeItem();
             const p = deliveryFeeItemRef.current!;
-            const rate = deliveryPricing.taxable ? (Number((settings as any)?.defaultTaxRate) || 0.115) : 0;
+            const rate = deliveryPricing.taxable && !(settings as any)?.taxExempt ? (Number((settings as any)?.defaultTaxRate) || 0.115) : 0;
             const line = { ...p, id: `${p.id}::delivery`, productId: p.id, name: p.name || 'Cargo de entrega', note: fee.label?.includes('·') ? `Zona: ${fee.label.split('·').slice(1).join('·').trim()}` : undefined, unitPrice: fee.amount, quantity: 1, ivaRate: rate, isManual: true, isDeliveryFee: true } as any as CartItem;
             setCart(prev => [...prev.filter(it => !isDeliveryFeeLine(it)), line]);
         } catch (err: any) {
@@ -775,6 +775,7 @@ export function useCashierController() {
                     taxableAmount = lineTotal - (discountAmt * proportion);
                 }
 
+                if ((settings as any).taxExempt) return; // negocio exento de impuestos: nada suma IVU
                 if (currentUser?.isEmergencyOrderActive && item.isEmergencyTaxExempt) return;
 
                 // Tasa propia del producto como FRACCIÓN. Fuente: ivaRate (0.115). `ivuRate` (percent)
@@ -815,7 +816,7 @@ export function useCashierController() {
         const [rState, rMunicipal, rReduced] = [c(txState), c(txMunicipal), c(txReduced)];
         const rTax = breakdown ? c(rState + rMunicipal + rReduced) : c(tx);
         return { subtotal: c(sub), globalDiscountAmount: c(discountAmt), tax: rTax, taxState: rState, taxMunicipal: rMunicipal, taxReduced: rReduced, total: c(c(netSubtotal) + rTax) };
-    }, [cart, selectedClient, selectedCajaId, cajas, currentUser?.isEmergencyOrderActive, generalDiscount, settings.defaultTaxRate, settings.taxBreakdownEnabled, settings.taxStateRate, settings.taxMunicipalRate, settings.taxReducedRate, (settings as any).taxClasses]);
+    }, [cart, selectedClient, selectedCajaId, cajas, currentUser?.isEmergencyOrderActive, generalDiscount, (settings as any).taxExempt, settings.defaultTaxRate, settings.taxBreakdownEnabled, settings.taxStateRate, settings.taxMunicipalRate, settings.taxReducedRate, (settings as any).taxClasses]);
 
     // Agrega al carrito una línea ya resuelta (producto simple o una variación específica).
     // ── Recursos del proyecto → carrito ──

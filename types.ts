@@ -134,6 +134,8 @@ export interface GlobalSettings {
     language: 'es' | 'en';
     fontSize: 'sm' | 'md' | 'lg';
     defaultTaxRate: number; // Universal IVU
+    /** El negocio NO cobra impuestos: IVU 0 en caja, facturas, recurrentes y estimados. */
+    taxExempt?: boolean;
     receiptConfig: ReceiptConfig;
     paymentMethods: PaymentMethodConfig[];
     paymentMethodScopes: PaymentMethodScopes;
