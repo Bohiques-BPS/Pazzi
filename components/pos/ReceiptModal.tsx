@@ -12,6 +12,7 @@ import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { taxLines } from '../../utils/taxBreakdown';
 import { formatNumber } from '../../utils/numberFormat';
 import { formatQty } from '../../utils/units';
+import { plainText, receiptLineDesc } from '../../utils/receiptLineDesc';
 
 export interface ReceiptSale {
     saleNumber: string;
@@ -106,7 +107,7 @@ function buildInvoiceLetterHTML(sale: ReceiptSale, cfg: ReceiptConfig): string {
         <tr>
             <td style="padding:8px 6px;border-bottom:1px solid #eee;">
                 <div style="font-weight:600;">${esc(it.name)}</div>
-                ${showLineDesc && (it as any).description ? `<div style="color:#666;font-size:11px;margin-top:2px;">${esc(String((it as any).description))}</div>` : ''}
+                ${showLineDesc && plainText((it as any).description) ? `<div style="color:#666;font-size:11px;margin-top:2px;">${esc(plainText((it as any).description))}</div>` : ''}
                 ${showNotes && it.note ? `<div style="color:#666;font-size:11px;margin-top:2px;">${esc(it.note)}</div>` : ''}
             </td>
             <td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:center;">${formatQty(it.quantity, it.unit)}</td>
@@ -206,6 +207,7 @@ export function buildReceiptHTML(sale: ReceiptSale, cfg: ReceiptConfig, barcodeS
                 ${sale.items.map(it => `
                     <div>${esc(it.name)}</div>
                     <div style="display:flex;justify-content:space-between;"><span style="padding-left:10px;">${formatQty(it.quantity, it.unit)}@ ${money(it.unitPrice)}</span><span>${money(it.quantity * it.unitPrice)}</span></div>
+                    ${receiptLineDesc(it, cfg) ? `<div style="padding-left:10px;font-size:0.9em;">${esc(receiptLineDesc(it, cfg))}</div>` : ''}
                     ${it.note ? `<div style="font-style:italic;padding-left:10px;">* ${esc(it.note)}</div>` : ''}
                 `).join('')}
                 ${dash}
@@ -249,7 +251,7 @@ export function buildReceiptHTML(sale: ReceiptSale, cfg: ReceiptConfig, barcodeS
 
     const itemsRows = sale.items.map(it => `
         <tr>
-            <td style="padding:2px 0;">${esc(it.name)}<br/><span style="color:#666;">${formatQty(it.quantity, it.unit)} x ${money(it.unitPrice)}</span>${it.note ? `<br/><span style="color:#555;font-style:italic;">* ${esc(it.note)}</span>` : ''}</td>
+            <td style="padding:2px 0;">${esc(it.name)}<br/><span style="color:#666;">${formatQty(it.quantity, it.unit)} x ${money(it.unitPrice)}</span>${receiptLineDesc(it, cfg) ? `<br/><span style="color:#666;font-size:0.9em;">${esc(receiptLineDesc(it, cfg))}</span>` : ''}${it.note ? `<br/><span style="color:#555;font-style:italic;">* ${esc(it.note)}</span>` : ''}</td>
             <td style="padding:2px 0;text-align:right;vertical-align:top;">${money(it.quantity * it.unitPrice)}</td>
         </tr>`).join('');
 
@@ -301,6 +303,16 @@ const hexToRgb = (hex: string): [number, number, number] => {
  * devuelve el Blob sin descargar: lo usa la página pública de pago para abrirlo de forma fiable en
  * móviles (Safari iOS bloquea la descarga si ocurre después de esperas asíncronas).
  */
+/** Descripción de la línea en el PDF del recibo (máx. 3 renglones, letra pequeña). Devuelve la nueva y. */
+function pdfDesc(doc: any, desc: string, M: number, W: number, y: number): number {
+    if (!desc) return y;
+    doc.setFontSize(7.5); doc.setTextColor(90);
+    const lines: string[] = doc.splitTextToSize(desc, W - 2 * M - 3).slice(0, 3);
+    for (const ln of lines) { doc.text(ln, M + 3, y); y += 3.2; }
+    doc.setTextColor(0); doc.setFontSize(9);
+    return y + 1;
+}
+
 export async function generatePDF(sale: ReceiptSale, cfg: ReceiptConfig, opts?: { returnBlob?: boolean }): Promise<Blob | void> {
     const { jsPDF } = await import('jspdf');
     const isLetter = cfg.paperSize === 'letter';
@@ -403,6 +415,7 @@ export async function generatePDF(sale: ReceiptSale, cfg: ReceiptConfig, opts?: 
             doc.text(it.name.slice(0, isLetter ? 60 : 22), M, y);
             doc.text(money(it.quantity * it.unitPrice), W - M, y, { align: 'right' }); y += 4;
             doc.setTextColor(120); doc.text(`  ${formatQty(it.quantity, it.unit)}@ ${money(it.unitPrice)}`, M, y); doc.setTextColor(0); y += 4.5;
+            y = pdfDesc(doc, receiptLineDesc(it, cfg), M, W, y);
         });
         doc.line(M, y, W - M, y); y += 4;
         const count = sale.items.reduce((s, i) => s + i.quantity, 0);
@@ -445,6 +458,7 @@ export async function generatePDF(sale: ReceiptSale, cfg: ReceiptConfig, opts?: 
         doc.text(it.name.slice(0, isLetter ? 60 : 22), M, y);
         doc.text(money(it.quantity * it.unitPrice), W - M, y, { align: 'right' }); y += 4;
         doc.setTextColor(120); doc.text(`  ${formatQty(it.quantity, it.unit)} x ${money(it.unitPrice)}`, M, y); doc.setTextColor(0); y += 4.5;
+        y = pdfDesc(doc, receiptLineDesc(it, cfg), M, W, y);
     });
     doc.line(M, y, W - M, y); y += 4;
     row('Subtotal', money(sale.subtotal));

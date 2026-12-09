@@ -285,7 +285,7 @@ export const ReceiptSettingsPage: React.FC = () => {
                                     <input type="checkbox" checked={!!dz.showLineDescription} onChange={e => setDz({ showLineDescription: e.target.checked })} className="h-4 w-4 mt-0.5" />
                                     <span>
                                         Mostrar descripción por línea
-                                        <span className="block text-xs text-neutral-500 dark:text-neutral-400">La descripción de cada producto aparece debajo de su nombre en cada fila de la factura.</span>
+                                        <span className="block text-xs text-neutral-500 dark:text-neutral-400">La descripción de cada producto aparece debajo de su nombre en la factura y también en el recibo de la caja (pantalla, PDF e impresora térmica).</span>
                                     </span>
                                 </label>
 

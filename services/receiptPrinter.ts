@@ -12,6 +12,7 @@ import type { ReceiptSale } from '../components/pos/ReceiptModal';
 import { logoRaster, bytesToBinary, bytesToBase64 } from './escposImage';
 import { formatNumber } from '../utils/numberFormat';
 import { formatQty } from '../utils/units';
+import { receiptLineDesc } from '../utils/receiptLineDesc';
 
 export { listPrinters };
 
@@ -141,6 +142,7 @@ export function buildReceiptEscPos(sale: ReceiptSale, cfg: ReceiptConfig, width 
         for (const it of sale.items) {
             c += leftLine(it.name.slice(0, w));
             c += two(`  ${formatQty(it.quantity, it.unit)}@ ${money(it.unitPrice)}`, money(it.quantity * it.unitPrice), w);
+            for (const ln of (receiptLineDesc(it, cfg) ? wrapWords(deburr(receiptLineDesc(it, cfg)), w - 2).slice(0, 4) : [])) c += leftLine(`  ${ln}`);
             if (it.note) c += leftLine(`  * ${it.note}`.slice(0, w));
         }
         c += rule(w);
@@ -197,6 +199,7 @@ export function buildReceiptEscPos(sale: ReceiptSale, cfg: ReceiptConfig, width 
         o += two(nameLines[0], amount, w);
         for (const ln of nameLines.slice(1)) o += leftLine(ln);
         o += leftLine(`${formatQty(it.quantity, it.unit)} x ${money(it.unitPrice)}`);
+        for (const ln of (receiptLineDesc(it, cfg) ? wrapWords(deburr(receiptLineDesc(it, cfg)), w - 2).slice(0, 4) : [])) o += leftLine(`  ${ln}`);
         if (it.note) o += leftLine(`  * ${it.note}`.slice(0, w));
     }
     o += rule(w);

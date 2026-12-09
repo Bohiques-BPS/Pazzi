@@ -1272,7 +1272,7 @@ export function useCashierController() {
         // Snapshot de la venta para la factura (antes de vaciar el carrito).
         const receiptSnapshot: Omit<ReceiptSale, 'saleNumber'> = {
             date: new Date().toISOString(),
-            items: cart.map(it => ({ name: it.name, quantity: it.quantity, unitPrice: it.unitPrice, note: it.note, unit: (it as any).saleUnit || undefined })),
+            items: cart.map(it => ({ name: it.name, quantity: it.quantity, unitPrice: it.unitPrice, note: it.note, unit: (it as any).saleUnit || undefined, description: (it as any).description || undefined })),
             subtotal, tax, discount: globalDiscountAmount, total,
             ...(settings.taxBreakdownEnabled ? { taxState, taxMunicipal, taxReduced } : {}),
             // En el RECIBO, la línea de efectivo muestra lo que el cliente ENTREGÓ (aplicado + cambio),
