@@ -27,6 +27,15 @@ export const AthMovilPhonePay: React.FC<Props> = ({ token, amount, disabled, onP
     const [athDbg, setAthDbg] = useState<string>('');
 
     useEffect(() => () => { if (pollRef.current) window.clearInterval(pollRef.current); }, []);
+    // Al volver de la app de ATH, el teléfono "despierta" la página: consultar enseguida
+    // (mientras estaba en pausa no se sondeaba; el servidor sí sigue vigilando el pago).
+    const tickRef = useRef<null | (() => void)>(null);
+    useEffect(() => {
+        const onVisible = () => { if (document.visibilityState === 'visible' && tickRef.current) tickRef.current(); };
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', onVisible);
+        return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', onVisible); };
+    }, []);
 
     const fmtPhone = (v: string) => {
         const d = v.replace(/\D/g, '').slice(0, 10);
@@ -35,7 +44,7 @@ export const AthMovilPhonePay: React.FC<Props> = ({ token, amount, disabled, onP
         return d;
     };
 
-    const stopPoll = () => { if (pollRef.current) { window.clearInterval(pollRef.current); pollRef.current = null; } };
+    const stopPoll = () => { if (pollRef.current) { window.clearInterval(pollRef.current); pollRef.current = null; } tickRef.current = null; };
 
     const start = async () => {
         const digits = phone.replace(/\D/g, '');
@@ -49,8 +58,8 @@ export const AthMovilPhonePay: React.FC<Props> = ({ token, amount, disabled, onP
             setPhase('waiting');
             triesRef.current = 0;
             cancelHitsRef.current = 0;
-            // Polling cada 4s, hasta ~2.5 min.
-            pollRef.current = window.setInterval(async () => {
+            // Polling cada 4s, hasta ~8 min (el servidor también vigila y autoriza por su cuenta).
+            const tick = async () => {
                 triesRef.current += 1;
                 try {
                     const s = await invoicesService.athStatus(token, r.ecommerceId, r.authToken, baseline);
@@ -70,12 +79,14 @@ export const AthMovilPhonePay: React.FC<Props> = ({ token, amount, disabled, onP
                         cancelHitsRef.current = 0;
                     }
                 } catch { /* reintenta en el próximo tick */ }
-                if (triesRef.current >= 38) {
+                if (triesRef.current >= 120) {
                     // Se agotó el sondeo. El pago puede haber entrado por el webhook: recargamos la
                     // factura y mostramos un aviso suave (no "cancelado").
-                    stopPoll(); setPhase('error'); setError(t('pay.ath_timeout')); onPaid();
+                    stopPoll(); tickRef.current = null; setPhase('error'); setError(t('pay.ath_timeout')); onPaid();
                 }
-            }, 4000);
+            };
+            tickRef.current = () => { if (pollRef.current) void tick(); };
+            pollRef.current = window.setInterval(tick, 4000);
         } catch (err) {
             setPhase('error');
             setError(err instanceof ApiError ? err.message : t('pay.ath_create_error'));
