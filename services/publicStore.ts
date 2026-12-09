@@ -45,6 +45,8 @@ export interface PublicOrderPayload {
   shippingAddress: string;
   city?: string;
   postalCode?: string;
+  country?: string;
+  state?: string;
   paymentMethod?: string;
   clientId?: string;
   items: PublicOrderItemPayload[];
@@ -79,6 +81,10 @@ export const publicStoreService = {
 
   createOrder: (data: PublicOrderPayload) =>
     api.post<{ order: PublicOrderRecord; message: string }>('/public/orders', data),
+
+  /** Subtotal, impuesto (por ubicación o tasa de cada producto) y total del carrito. */
+  taxQuote: (data: { storeOwnerId: string; country?: string; state?: string; postalCode?: string; city?: string; items: { productId: string; quantity: number }[] }) =>
+    api.post<{ subtotal: number; tax: number; total: number; breakdown: { name: string; amount: number }[] }>('/public/tax-quote', data),
 
   getOrder: (id: string, email: string) =>
     api.get<PublicOrderRecord>(`/public/orders/${id}`, { email }),

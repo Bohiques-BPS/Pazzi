@@ -86,6 +86,29 @@ export const CheckoutPage: React.FC = () => {
 
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // País / estado del envío (para el impuesto por ubicación). No son obligatorios.
+    const [region, setRegion] = useState({ country: 'PR', state: '' });
+    const [quote, setQuote] = useState<{ subtotal: number; tax: number; total: number; breakdown: { name: string; amount: number }[] } | null>(null);
+    const [quoting, setQuoting] = useState(false);
+    useEffect(() => {
+        if (!cart || cart.length === 0) return;
+        let alive = true;
+        setQuoting(true);
+        const h = window.setTimeout(async () => {
+            try {
+                const q = await publicStoreService.taxQuote({
+                    storeOwnerId: effectiveStoreOwnerId,
+                    country: region.country || undefined, state: region.state || undefined,
+                    postalCode: customerDetails.postalCode || undefined, city: customerDetails.city || undefined,
+                    items: cart.map(i => ({ productId: i.id, quantity: i.quantity })),
+                });
+                if (alive) setQuote(q);
+            } catch { if (alive) setQuote(null); }
+            finally { if (alive) setQuoting(false); }
+        }, 400);
+        return () => { alive = false; window.clearTimeout(h); };
+    }, [cart, effectiveStoreOwnerId, region.country, region.state, customerDetails.postalCode, customerDetails.city]);
+    const grandTotal = quote ? quote.total : cartTotal;
 
 
     useEffect(() => {
@@ -146,6 +169,8 @@ export const CheckoutPage: React.FC = () => {
                 shippingAddress: customerDetails.shippingAddress,
                 city: customerDetails.city || undefined,
                 postalCode: customerDetails.postalCode || undefined,
+                country: region.country.trim() || undefined,
+                state: region.state.trim() || undefined,
                 paymentMethod: selectedPaymentMethod,
                 items: cart.map((it: CartItem) => ({
                     productId: (it as any).id,
@@ -213,10 +238,21 @@ export const CheckoutPage: React.FC = () => {
                             </div>
                         ))}
                     </div>
-                    <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4">
-                        <div className="flex justify-between text-lg font-semibold text-neutral-800 dark:text-neutral-100">
+                    <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4 space-y-1">
+                        <div className="flex justify-between text-sm text-neutral-600 dark:text-neutral-300">
+                            <span>{t('checkout.subtotal')}</span>
+                            <span>${formatNumber(quote ? quote.subtotal : cartTotal)}</span>
+                        </div>
+                        {quoting && !quote ? (
+                            <div className="flex justify-between text-sm text-neutral-500"><span>{t('checkout.tax')}</span><span>{t('checkout.tax_calculating')}</span></div>
+                        ) : quote && quote.breakdown.length > 0 ? quote.breakdown.map(b => (
+                            <div key={b.name} className="flex justify-between text-sm text-neutral-600 dark:text-neutral-300"><span>{b.name}</span><span>${formatNumber(b.amount)}</span></div>
+                        )) : (
+                            <div className="flex justify-between text-sm text-neutral-600 dark:text-neutral-300"><span>{t('checkout.tax')}</span><span>${formatNumber(quote ? quote.tax : 0)}</span></div>
+                        )}
+                        <div className="flex justify-between text-lg font-semibold text-neutral-800 dark:text-neutral-100 pt-1">
                             <span>{t('checkout.total')}</span>
-                            <span style={{color: storePrimaryColor}}>${formatNumber(cartTotal)}</span>
+                            <span style={{color: storePrimaryColor}}>${formatNumber(grandTotal)}</span>
                         </div>
                     </div>
                      <RouterLink 
@@ -246,6 +282,8 @@ export const CheckoutPage: React.FC = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                                 <input type="text" name="city" placeholder={t('checkout.city_ph')} value={customerDetails.city} onChange={handleInputChange} className={inputFormStyle} required />
                                 <input type="text" name="postalCode" placeholder={t('checkout.postal_code_ph')} value={customerDetails.postalCode} onChange={handleInputChange} className={inputFormStyle} required />
+                                <input type="text" name="state" placeholder={t('checkout.state_ph')} value={region.state} onChange={e => setRegion(r => ({ ...r, state: e.target.value.toUpperCase() }))} className={inputFormStyle} maxLength={60} />
+                                <input type="text" name="country" placeholder={t('checkout.country_ph')} value={region.country} onChange={e => setRegion(r => ({ ...r, country: e.target.value.toUpperCase() }))} className={inputFormStyle} maxLength={60} />
                             </div>
                         </div>
 
@@ -292,7 +330,7 @@ export const CheckoutPage: React.FC = () => {
                             style={{backgroundColor: storePrimaryColor}}
                             disabled={isLoading}
                         >
-                            {isLoading ? t('checkout.processing') : t('checkout.pay', { amount: `$${formatNumber(cartTotal)}` })}
+                            {isLoading ? t('checkout.processing') : t('checkout.pay', { amount: `$${formatNumber(grandTotal)}` })}
                         </button>
                     </form>
                 </section>

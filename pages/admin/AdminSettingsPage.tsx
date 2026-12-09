@@ -9,6 +9,7 @@ import { timezoneOptions } from '../../utils/timezones';
 import { DATE_FORMATS } from '../../utils/dateFormat';
 import { NUMBER_FORMATS, formatMoney } from '../../utils/numberFormat';
 import { TaxClassesSettings } from '../../components/admin/TaxClassesSettings';
+import { TaxRatesSettings } from '../../components/admin/TaxRatesSettings';
 import { MeasurementUnitsSettings } from '../../components/admin/MeasurementUnitsSettings';
 
 /**
@@ -279,6 +280,7 @@ export const AdminSettingsPage: React.FC = () => {
                         {settings.taxBreakdownEnabled ? ' Con el desglose activo, el recibo muestra IVU Estatal, Municipal y Reducido según la clase de cada producto.' : ' Sin el desglose, el recibo muestra un solo IVU con la tasa total de cada producto.'}
                     </p>
                     <TaxClassesSettings />
+                    <TaxRatesSettings />
                     </div>
                 </section>
 

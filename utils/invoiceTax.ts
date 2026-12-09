@@ -10,6 +10,7 @@
  */
 
 import { classTaxParts } from './taxClasses';
+import { locationTax, locationClassFor, hasLocation, type TaxLocation } from './taxRates';
 
 /** Tasa de IVU de un producto (el BE la llama ivaRate; el público la renombra a ivuRate). */
 export const productTaxRate = (p: any): number | undefined => (p?.ivaRate != null ? p.ivaRate : p?.ivuRate);
@@ -42,12 +43,30 @@ export function buildInvoiceTaxContext(settings: any, client: any, products: any
     const municipalR = exemptMunicipal ? 0 : (Number(settings?.taxMunicipalRate) || 0);
     const reducedR = exemptState ? 0 : (Number(settings?.taxReducedRate) || 0);
 
+    // Tasas por UBICACIÓN (Administración › Impuestos): dirección de facturación del cliente
+    // (o su dirección general). Solo aplican si alguna fila de la clase del producto coincide.
+    const loc: TaxLocation | null = client ? {
+        country: client.billingCountry || client.country,
+        state: client.billingState,
+        zip: client.billingZip || client.zip,
+        city: client.billingCity || client.city,
+    } : null;
+    const rateRows = Array.isArray(settings?.taxRates) ? settings.taxRates : [];
+    const useLocation = rateRows.length > 0 && hasLocation(loc);
+    /** Impuesto por ubicación de un producto, o null si no aplica. */
+    const locationRateFor = (prod: any) => {
+        if (!useLocation || !prod) return null;
+        return locationTax(rateRows, locationClassFor(prod, prod.effectiveTaxClassId ?? null), loc);
+    };
+
     /** Tasa de IVU efectiva de una línea (puede venir en % o fracción; usar normalizeTaxRate). */
     const lineTaxRate = (l: TaxLine): number | undefined => {
         if (settings?.taxExempt || storeExempt) return 0; // negocio exento de impuestos
         const prod = productByName.get(l.name.trim().toLowerCase());
         const explicit = l.taxRate != null ? l.taxRate : (prod ? productTaxRate(prod) : undefined);
         if (explicit === 0) return 0;
+        const lt = locationRateFor(prod);
+        if (lt) return clientFullyExempt ? 0 : lt.rate;
         if (bd) {
             const parts = prod ? classTaxParts(settings, prod, exemptState, exemptMunicipal) : null;
             if (parts) return parts.state + parts.municipal + parts.reduced;
@@ -59,5 +78,8 @@ export function buildInvoiceTaxContext(settings: any, client: any, products: any
         return explicit != null ? explicit : (Number(settings?.defaultTaxRate) || 0);
     };
 
-    return { lineTaxRate, productByName, bd, stateR, municipalR, reducedR, clientFullyExempt };
+    /** Alguna línea usa una tasa por ubicación (entonces no se reparte en Estatal/Municipal de PR). */
+    const usesLocation = (lines: TaxLine[]) => useLocation && lines.some(l => !!locationRateFor(productByName.get(l.name.trim().toLowerCase())));
+
+    return { lineTaxRate, productByName, bd, stateR, municipalR, reducedR, clientFullyExempt, usesLocation };
 }

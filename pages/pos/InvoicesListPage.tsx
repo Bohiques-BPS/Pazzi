@@ -308,7 +308,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
     // IVU por línea (lógica compartida en utils/invoiceTax): desglose Estatal/Municipal, productos
     // exentos y exención de IVU por CLIENTE (al elegir el cliente, pone estatal/municipal en 0).
     const invClient: any = clients.find(c => c.id === clientId);
-    const { lineTaxRate, bd, stateR, municipalR } = useMemo(
+    const { lineTaxRate, bd, stateR, municipalR, usesLocation } = useMemo(
         () => buildInvoiceTaxContext(settings, invClient, products),
         [settings, invClient, products]
     );
@@ -880,7 +880,8 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                         </div>
                         {(() => {
                             // Desglose IVU Estatal / Municipal cuando está activado el breakdown.
-                            const sp = bd ? splitTax(previewTax, stateR, municipalR) : null;
+                            // Con tasas por ubicación (fuera de PR) no se reparte en Estatal/Municipal.
+                            const sp = bd && !usesLocation(lines) ? splitTax(previewTax, stateR, municipalR) : null;
                             if (sp && sp.municipal > 0) {
                                 return (
                                     <>

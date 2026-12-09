@@ -138,6 +138,8 @@ export interface GlobalSettings {
     taxExempt?: boolean;
     /** Pedir las propinas del turno (efectivo / tarjeta) al ponchar la salida. */
     tipsOnClockOut?: boolean;
+    /** Tasas de impuesto por ubicación por clase (utils/taxRates.ts). */
+    taxRates?: import('./utils/taxRates').TaxRateRow[] | null;
     receiptConfig: ReceiptConfig;
     paymentMethods: PaymentMethodConfig[];
     paymentMethodScopes: PaymentMethodScopes;

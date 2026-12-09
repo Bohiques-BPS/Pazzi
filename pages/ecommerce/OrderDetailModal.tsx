@@ -51,6 +51,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ isOpen, onCl
                             {getPaymentMethodIcon(order.paymentMethod)}
                             {order.paymentMethod || t('ecomx.common.not_specified')}
                         </p>
+                        {(order as any).taxAmount != null && (
+                            <p className="text-sm text-neutral-600 dark:text-neutral-300">
+                                Subtotal {formatCurrency((order as any).subtotalAmount ?? (order.totalAmount - (order as any).taxAmount))} · Impuesto {formatCurrency((order as any).taxAmount)}
+                                {((order as any).state || (order as any).country) && <span className="text-neutral-500"> ({[(order as any).state, (order as any).country].filter(Boolean).join(', ')})</span>}
+                            </p>
+                        )}
                         <p><strong>{t('ecomx.order_detail.total_amount')}:</strong> <span className="font-bold text-green-600 dark:text-green-400">{formatCurrency(order.totalAmount)}</span></p>
                     </div>
                 </div>
