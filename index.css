@@ -14,6 +14,33 @@
   }
 }
 
+/* Campos de fecha/hora en Safari de iPad/iPhone: el control nativo trae un ancho mínimo
+   propio que se sale de su columna (se "corta" a la derecha), centra el texto y, vacío,
+   cambia de alto. Se quita la apariencia nativa y se deja que respete el ancho del campo. */
+@layer base {
+  input[type="date"],
+  input[type="datetime-local"],
+  input[type="time"],
+  input[type="month"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="month"]::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em; /* vacío no se encoge ni crece */
+  }
+  input[type="date"]::-webkit-datetime-edit,
+  input[type="datetime-local"]::-webkit-datetime-edit {
+    padding: 0;
+  }
+}
+
 /* ── Paleta de colores (canales RGB, ver tailwind.config.js) ──
    Modo claro: exactamente los colores originales de Tailwind.
    Modo oscuro: fondos casi negros, tarjetas carbón, bordes sutiles y acento verde menta. */

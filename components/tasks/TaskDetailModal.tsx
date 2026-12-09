@@ -813,7 +813,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                             ))}
                         </select>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('cmpx.task.due_date')}</label>
                         <input
                             type="date"

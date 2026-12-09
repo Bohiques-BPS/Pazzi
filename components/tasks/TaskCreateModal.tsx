@@ -237,13 +237,13 @@ export const TaskCreateModal: React.FC<Props> = ({ status, projectId, defaultSec
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                    <div>
+                    <div className="min-w-0">
                         <label className={label}>{t('cmpx.task.priority_label')}</label>
                         <select value={priority ?? ''} onChange={e => setPriority((e.target.value || null) as Task['priority'])} className={inputFormStyle}>
                             {PRIORITY_OPTIONS.map(o => <option key={o.value ?? 'none'} value={o.value ?? ''}>{t(o.labelKey)}</option>)}
                         </select>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <label className={label}>{t('cmpx.task.due_date')}</label>
                         <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className={inputFormStyle} />
                         {prefill && dueDate && (

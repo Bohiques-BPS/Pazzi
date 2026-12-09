@@ -60,11 +60,11 @@ export const TaskScheduleFields: React.FC<{
     return (
         <div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                     <label className={labelClassName}>Empieza <span className="text-neutral-400 font-normal">(opcional)</span></label>
                     <input type="datetime-local" value={start} onChange={e => setStart(e.target.value)} className={inputFormStyle} />
                 </div>
-                <div>
+                <div className="min-w-0">
                     <label className={labelClassName}>Termina</label>
                     <input type="datetime-local" value={end} min={start || undefined} onChange={e => onChange(start, e.target.value)} className={inputFormStyle} />
                 </div>
