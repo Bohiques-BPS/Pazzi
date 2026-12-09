@@ -24,6 +24,7 @@ import { InvoiceDesignPreview } from '../../components/pos/InvoiceDesignPreview'
 import { ClientNameLink, EmployeeNameLink } from '../../components/ui/EntityNameLink';
 import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettingsContext';
 import { splitTax } from '../../utils/taxBreakdown';
+import { enabledUnits } from '../../utils/units';
 import { invoicePdfBlobUrl, downloadInvoicePdf, openInvoicePdf, type InvoicePdfBusiness } from '../../utils/invoiceClientPdf';
 import { clientDocName } from '../../utils/clientName';
 import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
@@ -37,7 +38,7 @@ const clampDisc = (raw: string, type: DiscountType | undefined, max: number): st
     const cap = type === 'amount' ? Math.max(0, max) : 100;
     return n > cap ? String(Math.round(cap * 100) / 100) : raw;
 };
-type DraftItem = { name: string; quantity: string; unitPrice: string; description?: string; taxRate?: number; discount?: string; discountType?: DiscountType };
+type DraftItem = { name: string; quantity: string; unit?: string; unitPrice: string; description?: string; taxRate?: number; discount?: string; discountType?: DiscountType };
 const emptyItem = (): DraftItem => ({ name: '', quantity: '1', unitPrice: '' });
 /** Convierte la descripción del producto (puede traer HTML del editor) a texto plano para la factura. */
 const plainDesc = (html?: string | null) => String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -213,7 +214,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
         setInvDate(isoAFecha(inv.createdAt));
         setDueDate(inv.dueDate ? isoAFecha(inv.dueDate) : '');
         setProjectId(inv.projectId || '');
-        setLines((inv.items || []).map(it => ({ name: it.name, quantity: String(it.quantity), unitPrice: String(it.unitPrice), description: (it as any).description ?? undefined, taxRate: (it as any).taxRate ?? undefined, discount: it.discount ? String(it.discount) : undefined, discountType: (it.discountType as DiscountType) || undefined })));
+        setLines((inv.items || []).map(it => ({ name: it.name, quantity: String(it.quantity), unit: (it as any).unit || undefined, unitPrice: String(it.unitPrice), description: (it as any).description ?? undefined, taxRate: (it as any).taxRate ?? undefined, discount: it.discount ? String(it.discount) : undefined, discountType: (it.discountType as DiscountType) || undefined })));
         setInvDiscType((inv.discountType as DiscountType) || 'percent');
         setInvDiscValue(inv.discountValue ? String(inv.discountValue) : '');
         setSendOnCreate(false);
@@ -306,7 +307,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
     const previewMergedDesign = { ...gDesign, ...design, labels: { ...(gDesign.labels || {}), ...(design.labels || {}) } };
     const previewRC: any = (settings as any).receiptConfig || {};
     const previewBusiness = { name: previewRC.businessName, logoUrl: previewRC.logoUrl, rnc: previewRC.rnc, address: previewRC.address, phone: previewRC.phone };
-    const previewItems = lines.map(l => ({ name: l.name, quantity: Number(l.quantity) || 0, unitPrice: Number(l.unitPrice) || 0, description: l.description || '', discount: Number(l.discount) || 0, discountType: l.discountType || 'percent' as DiscountType }));
+    const previewItems = lines.map(l => ({ name: l.name, quantity: Number(l.quantity) || 0, unit: l.unit || undefined, unitPrice: Number(l.unitPrice) || 0, description: l.description || '', discount: Number(l.discount) || 0, discountType: l.discountType || 'percent' as DiscountType }));
     // Totales con descuentos (misma cuenta que el servidor).
     const tot = useMemo(() => computeInvoiceTotals(
         lines.map(l => ({ quantity: Number(l.quantity) || 0, unitPrice: Number(l.unitPrice) || 0, taxRate: normRate(lineTaxRate(l)) || 0, discount: Number(l.discount) || 0, discountType: l.discountType || 'percent' })),
@@ -360,7 +361,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
             const rate = rawRate == null ? null : (rawRate > 1 ? rawRate / 100 : rawRate);
             const dv = Math.max(0, Number(l.discount) || 0);
             if (l.discountType !== 'amount' && dv > 100) return toast.error('El descuento de una línea no puede pasar de 100%.');
-            parsed.push({ name: l.name.trim(), quantity: q, unitPrice: p, ...(l.description?.trim() ? { description: l.description.trim() } : {}), ...(rate != null ? { taxRate: rate } : {}), ...(dv > 0 ? { discount: dv, discountType: l.discountType || 'percent' } : {}) });
+            parsed.push({ name: l.name.trim(), quantity: q, ...(l.unit ? { unit: l.unit } : {}), unitPrice: p, ...(l.description?.trim() ? { description: l.description.trim() } : {}), ...(rate != null ? { taxRate: rate } : {}), ...(dv > 0 ? { discount: dv, discountType: l.discountType || 'percent' } : {}) });
         }
         if (parsed.length === 0) return toast.error(t('posx.invoices.err_no_items'));
 
@@ -800,7 +801,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                                                 {matches.map(p => (
                                                     <li
                                                         key={p.id}
-                                                        onMouseDown={() => { setLine(i, { name: p.name, unitPrice: String(p.unitPrice ?? ''), taxRate: prodRate(p), ...((!l.description || !l.description.trim()) && plainDesc((p as any).description) ? { description: plainDesc((p as any).description) } : {}) }); setOpenLine(null); }}
+                                                        onMouseDown={() => { setLine(i, { name: p.name, unit: (p as any).saleUnit || undefined, unitPrice: String(p.unitPrice ?? ''), taxRate: prodRate(p), ...((!l.description || !l.description.trim()) && plainDesc((p as any).description) ? { description: plainDesc((p as any).description) } : {}) }); setOpenLine(null); }}
                                                         className="px-3 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-600 cursor-pointer text-sm flex justify-between gap-2"
                                                     >
                                                         <span className="truncate">{p.name}</span>
@@ -812,6 +813,10 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                                     })()}
                                 </div>
                                 <input type="number" value={l.quantity} onChange={e => setLine(i, { quantity: e.target.value })} placeholder={t('posx.invoices.qty_placeholder')} className={`${FIELD} w-20 flex-shrink-0`} />
+                                <select value={l.unit || ''} onChange={e => setLine(i, { unit: e.target.value || undefined })} title="Unidad" aria-label="Unidad" className={`${FIELD} w-16 flex-shrink-0 !px-1`}>
+                                    <option value="">u</option>
+                                    {[...new Set([...enabledUnits(settings), ...(l.unit ? [l.unit] : [])])].map(u => <option key={u} value={u}>{u}</option>)}
+                                </select>
                                 <div className="w-32 flex-shrink-0"><MoneyInput value={l.unitPrice} onChange={v => setLine(i, { unitPrice: v })} placeholder={t('posx.invoices.price_placeholder')} className={FIELD_MONEY} /></div>
                                 {/* Descuento de la línea: % o $ */}
                                 <div className="flex flex-shrink-0 w-28" title="Descuento de esta línea">

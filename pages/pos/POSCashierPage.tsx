@@ -1272,7 +1272,7 @@ export function useCashierController() {
         // Snapshot de la venta para la factura (antes de vaciar el carrito).
         const receiptSnapshot: Omit<ReceiptSale, 'saleNumber'> = {
             date: new Date().toISOString(),
-            items: cart.map(it => ({ name: it.name, quantity: it.quantity, unitPrice: it.unitPrice, note: it.note })),
+            items: cart.map(it => ({ name: it.name, quantity: it.quantity, unitPrice: it.unitPrice, note: it.note, unit: (it as any).saleUnit || undefined })),
             subtotal, tax, discount: globalDiscountAmount, total,
             ...(settings.taxBreakdownEnabled ? { taxState, taxMunicipal, taxReduced } : {}),
             // En el RECIBO, la línea de efectivo muestra lo que el cliente ENTREGÓ (aplicado + cambio),
@@ -3164,7 +3164,7 @@ export const POSCashierPage: React.FC = () => {
                                                             </span>
                                                         </>
                                                     ) : (
-                                                        <span className="text-xs sm:text-base text-neutral-500">${formatNumber(item.unitPrice)} /u{item.priceOverride && <span className="ml-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400" title={`Precio original $${formatNumber(item.priceOverride.originalPrice)} · autorizó ${item.priceOverride.authorizedBy}`}>· precio cambiado</span>}</span>
+                                                        <span className="text-xs sm:text-base text-neutral-500">${formatNumber(item.unitPrice)} /{(item as any).saleUnit || 'u'}{item.priceOverride && <span className="ml-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400" title={`Precio original $${formatNumber(item.priceOverride.originalPrice)} · autorizó ${item.priceOverride.authorizedBy}`}>· precio cambiado</span>}</span>
                                                     )}
                                                 </div>
                                             </div>

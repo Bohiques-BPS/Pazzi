@@ -7,6 +7,7 @@ import { splitTax } from './taxBreakdown';
 import { lineDiscount, invoiceDisplayTotals, discountLabel } from './invoiceTotals';
 import { logoScaleOf } from './logoScale';
 import { formatNumber } from './numberFormat';
+import { formatQty } from './units';
 
 /** Datos del negocio para el encabezado (de settings.receiptConfig). */
 export interface InvoicePdfBusiness {
@@ -127,7 +128,7 @@ function buildInvoiceDoc(inv: Invoice, biz: InvoicePdfBusiness, logoDataUrl: str
             const desc = showLineDesc && it.description ? `\n${String(it.description).trim()}` : '';
             const ld = lineDiscount(it);
             const dtxt = ld > 0 ? `\nDescuento ${discountLabel(it.discount, it.discountType)} (−${money(ld)})` : '';
-            return [String(it.name || '') + desc + dtxt, String(q), money(u), money(q * u - ld)];
+            return [String(it.name || '') + desc + dtxt, formatQty(q, it.unit), money(u), money(q * u - ld)];
         }),
         styles: { fontSize: 9, cellPadding: 5 },
         headStyles: { fillColor: header, textColor: 255, fontStyle: 'bold' },

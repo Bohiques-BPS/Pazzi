@@ -26,6 +26,8 @@ const DEFAULT_SETTINGS: GlobalSettings = {
     numberFormat: 'comma_decimal',
     dateFormat: 'DD/MM/YYYY',
     timeFormat: '12h',
+    measurementSystem: 'imperial',
+    measurementUnits: null,
     language: 'es',
     fontSize: 'md',
     defaultTaxRate: 0.115, // Default IVU in PR is 11.5%

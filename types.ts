@@ -127,6 +127,10 @@ export interface GlobalSettings {
     dateFormat?: string;
     /** Formato de hora de toda la web: '12h' (am/pm) o '24h' (militar), sin importar el idioma del navegador. */
     timeFormat?: '12h' | '24h';
+    /** Unidades de medida del negocio (ver utils/units.ts). */
+    measurementSystem?: 'imperial' | 'metric' | 'both';
+    /** Unidades habilitadas (incluye propias); null = las del sistema. */
+    measurementUnits?: string[] | null;
     language: 'es' | 'en';
     fontSize: 'sm' | 'md' | 'lg';
     defaultTaxRate: number; // Universal IVU
@@ -322,6 +326,8 @@ export interface Product {
     orderMethod?: string; suggestedOrder?: number; suggestedPurchase?: number;
     suggestedOrderCost?: number; suggestedOrderUnit?: number;
     unitsPerReceipt?: number; unitsPerSale?: number; conversionFactor?: number; weightType?: string;
+    /** Unidad de venta (kg, lb, m, ft… o propia); vacío = por pieza. */
+    saleUnit?: string | null;
     model?: string; yearFrom?: number; yearTo?: number; isOriginal?: boolean; substitute?: string; serie?: string;
     cityTaxable?: boolean; stateTaxable?: boolean; isFood?: boolean;
     isWic?: boolean; isSss?: boolean; isCoop?: boolean; isAlcohol?: boolean; isTobacco?: boolean; isSpecial?: boolean;

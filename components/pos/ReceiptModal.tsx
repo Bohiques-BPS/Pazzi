@@ -11,11 +11,12 @@ import { isWebUsbEnabled, printReceiptViaWebUsb } from '../../services/webusbPri
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { taxLines } from '../../utils/taxBreakdown';
 import { formatNumber } from '../../utils/numberFormat';
+import { formatQty } from '../../utils/units';
 
 export interface ReceiptSale {
     saleNumber: string;
     date: string; // ISO
-    items: { name: string; quantity: number; unitPrice: number; note?: string; description?: string }[];
+    items: { name: string; quantity: number; unitPrice: number; note?: string; description?: string; /** unidad de venta (kg, lb…); vacío = por pieza */ unit?: string | null }[];
     subtotal: number;
     tax: number;
     /** Desglose de IVU (PR), opcional: si viene, el recibo muestra Estatal/Municipal/Reducido. */
@@ -108,7 +109,7 @@ function buildInvoiceLetterHTML(sale: ReceiptSale, cfg: ReceiptConfig): string {
                 ${showLineDesc && (it as any).description ? `<div style="color:#666;font-size:11px;margin-top:2px;">${esc(String((it as any).description))}</div>` : ''}
                 ${showNotes && it.note ? `<div style="color:#666;font-size:11px;margin-top:2px;">${esc(it.note)}</div>` : ''}
             </td>
-            <td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:center;">${it.quantity}</td>
+            <td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:center;">${formatQty(it.quantity, it.unit)}</td>
             <td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:right;">${money(it.unitPrice)}</td>
             <td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${money(it.quantity * it.unitPrice)}</td>
         </tr>`).join('');
@@ -204,7 +205,7 @@ export function buildReceiptHTML(sale: ReceiptSale, cfg: ReceiptConfig, barcodeS
                 ${dash}
                 ${sale.items.map(it => `
                     <div>${esc(it.name)}</div>
-                    <div style="display:flex;justify-content:space-between;"><span style="padding-left:10px;">${it.quantity}@ ${money(it.unitPrice)}</span><span>${money(it.quantity * it.unitPrice)}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span style="padding-left:10px;">${formatQty(it.quantity, it.unit)}@ ${money(it.unitPrice)}</span><span>${money(it.quantity * it.unitPrice)}</span></div>
                     ${it.note ? `<div style="font-style:italic;padding-left:10px;">* ${esc(it.note)}</div>` : ''}
                 `).join('')}
                 ${dash}
@@ -248,7 +249,7 @@ export function buildReceiptHTML(sale: ReceiptSale, cfg: ReceiptConfig, barcodeS
 
     const itemsRows = sale.items.map(it => `
         <tr>
-            <td style="padding:2px 0;">${esc(it.name)}<br/><span style="color:#666;">${it.quantity} x ${money(it.unitPrice)}</span>${it.note ? `<br/><span style="color:#555;font-style:italic;">* ${esc(it.note)}</span>` : ''}</td>
+            <td style="padding:2px 0;">${esc(it.name)}<br/><span style="color:#666;">${formatQty(it.quantity, it.unit)} x ${money(it.unitPrice)}</span>${it.note ? `<br/><span style="color:#555;font-style:italic;">* ${esc(it.note)}</span>` : ''}</td>
             <td style="padding:2px 0;text-align:right;vertical-align:top;">${money(it.quantity * it.unitPrice)}</td>
         </tr>`).join('');
 
@@ -350,7 +351,7 @@ export async function generatePDF(sale: ReceiptSale, cfg: ReceiptConfig, opts?: 
             head: [[L('colProduct', 'Producto'), L('colQty', 'Cant'), L('colPrice', 'Precio Unit.'), L('colTotal', 'Total')]],
             body: sale.items.map(it => [
                 it.name + (showNotes && it.note ? `\n${it.note}` : ''),
-                String(it.quantity), money(it.unitPrice), money(it.quantity * it.unitPrice),
+                formatQty(it.quantity, it.unit), money(it.unitPrice), money(it.quantity * it.unitPrice),
             ]),
             theme: 'grid',
             headStyles: { fillColor: headerRgb, textColor: 255, halign: 'center' },
@@ -401,7 +402,7 @@ export async function generatePDF(sale: ReceiptSale, cfg: ReceiptConfig, opts?: 
             doc.setFontSize(9); doc.setFont('courier', 'normal');
             doc.text(it.name.slice(0, isLetter ? 60 : 22), M, y);
             doc.text(money(it.quantity * it.unitPrice), W - M, y, { align: 'right' }); y += 4;
-            doc.setTextColor(120); doc.text(`  ${it.quantity}@ ${money(it.unitPrice)}`, M, y); doc.setTextColor(0); y += 4.5;
+            doc.setTextColor(120); doc.text(`  ${formatQty(it.quantity, it.unit)}@ ${money(it.unitPrice)}`, M, y); doc.setTextColor(0); y += 4.5;
         });
         doc.line(M, y, W - M, y); y += 4;
         const count = sale.items.reduce((s, i) => s + i.quantity, 0);
@@ -443,7 +444,7 @@ export async function generatePDF(sale: ReceiptSale, cfg: ReceiptConfig, opts?: 
         doc.setFontSize(9); doc.setFont('courier', 'normal');
         doc.text(it.name.slice(0, isLetter ? 60 : 22), M, y);
         doc.text(money(it.quantity * it.unitPrice), W - M, y, { align: 'right' }); y += 4;
-        doc.setTextColor(120); doc.text(`  ${it.quantity} x ${money(it.unitPrice)}`, M, y); doc.setTextColor(0); y += 4.5;
+        doc.setTextColor(120); doc.text(`  ${formatQty(it.quantity, it.unit)} x ${money(it.unitPrice)}`, M, y); doc.setTextColor(0); y += 4.5;
     });
     doc.line(M, y, W - M, y); y += 4;
     row('Subtotal', money(sale.subtotal));

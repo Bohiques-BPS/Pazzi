@@ -8,6 +8,7 @@ import { inputFormStyle, BUTTON_SECONDARY_SM_CLASSES, BUTTON_PRIMARY_SM_CLASSES 
 import { PlusIcon, TrashIconMini, CameraIcon, ExclamationTriangleIcon } from '../../components/icons';
 import { RichTextEditor } from '../../components/ui/RichTextEditor';
 import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettingsContext';
+import { enabledUnits } from '../../utils/units';
 import { AUTO_TAX_CLASS, classRate, findTaxClass, getTaxClasses, inheritedTaxClass, pct } from '../../utils/taxClasses';
 import { CategoryFormModal } from './CategoryFormModal';
 import { SupplierFormModal } from '../ecommerce/SupplierFormModal';
@@ -738,6 +739,16 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                                     <label className="block text-sm font-medium">{t('product.field.profit')}</label>
                                     <input type="number" name="profit" value={formData.profit ?? ''} onChange={handleChange} className={inputFormStyle} step="0.01" />
                                 </div>
+                            </div>
+
+                            {/* Unidad de venta (Administración › Configuración → Unidades de medida) */}
+                            <div className="max-w-xs">
+                                <label className="block text-sm font-medium">Unidad de venta</label>
+                                <select value={(formData as any).saleUnit || ''} onChange={e => setFormData(p => ({ ...p, saleUnit: e.target.value || null }) as any)} className={inputFormStyle}>
+                                    <option value="">Por pieza (sin unidad)</option>
+                                    {[...new Set([...enabledUnits(settings), ...((formData as any).saleUnit ? [(formData as any).saleUnit] : [])])].map(u => <option key={u} value={u}>{u}</option>)}
+                                </select>
+                                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">El precio es por esta unidad. Se muestra en la caja, el recibo y la factura.</p>
                             </div>
 
                             {/* Precio especial / Oferta */}

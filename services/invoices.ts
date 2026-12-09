@@ -4,6 +4,8 @@ import type { AgilPayCardData } from '../components/pos/AgilPayCardForm';
 export interface InvoiceItemInput {
     name: string;
     quantity: number;
+    /** Unidad de medida (kg, lb…); vacío = por pieza. */
+    unit?: string | null;
     unitPrice: number;
     /** Descripción opcional de la línea (se muestra debajo del nombre si está activado en Config. Factura). */
     description?: string | null;

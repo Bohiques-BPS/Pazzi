@@ -13,6 +13,7 @@ import { DEFAULT_RECEIPT_CONFIG, type ReceiptConfig } from '../../types';
 import { ApiError, API_URL } from '../../services/api';
 import { taxLines } from '../../utils/taxBreakdown';
 import { formatNumber } from '../../utils/numberFormat';
+import { formatQty } from '../../utils/units';
 
 const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
@@ -38,7 +39,7 @@ function saleFrom(inv: PublicInvoice): ReceiptSale {
         saleNumber: inv.number ? String(inv.number) : inv.id.slice(0, 8),
         date: inv.createdAt,
         // Precio por unidad ya con el descuento de la línea; el de la factura va en `discount`.
-        items: inv.items.map(it => ({ name: it.name, quantity: it.quantity, unitPrice: it.quantity ? (it.quantity * it.unitPrice - lineDiscount(it as any)) / it.quantity : it.unitPrice, description: (it as any).description || undefined })),
+        items: inv.items.map(it => ({ name: it.name, quantity: it.quantity, unitPrice: it.quantity ? (it.quantity * it.unitPrice - lineDiscount(it as any)) / it.quantity : it.unitPrice, description: (it as any).description || undefined, unit: (it as any).unit || undefined })),
         subtotal: invoiceDisplayTotals(inv as any).linesSubtotal,
         tax: inv.tax,
         ...(() => {
@@ -205,7 +206,7 @@ export const PublicInvoicePage: React.FC = () => {
                                         {inv.business?.design?.showLineDescription && (it as any).description && (
                                             <div className="text-xs text-neutral-600 dark:text-neutral-300 whitespace-pre-line mt-0.5">{(it as any).description}</div>
                                         )}
-                                        <div className="text-xs text-neutral-500">{it.quantity} × {money(it.unitPrice)}</div>
+                                        <div className="text-xs text-neutral-500">{formatQty(it.quantity, (it as any).unit)} × {money(it.unitPrice)}</div>
                                         {lineDiscount(it as any) > 0 && <div className="text-xs text-green-600 dark:text-green-400">Descuento {discountLabel((it as any).discount, (it as any).discountType)} (−{money(lineDiscount(it as any))})</div>}
                                     </td>
                                     <td className="py-2 text-right text-neutral-800 dark:text-neutral-100">{money(it.quantity * it.unitPrice - lineDiscount(it as any))}</td>

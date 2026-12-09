@@ -3,6 +3,7 @@ import { taxLines } from '../../utils/taxBreakdown';
 import { lineDiscount, discountLabel } from '../../utils/invoiceTotals';
 import { logoScaleOf } from '../../utils/logoScale';
 import { formatNumber } from '../../utils/numberFormat';
+import { formatQty } from '../../utils/units';
 
 interface DesignLike {
     template?: string;
@@ -119,7 +120,7 @@ export const InvoiceDesignPreview: React.FC<Props> = ({ design, business, client
                                 )}
                                 {lineDiscount(it) > 0 && <div className="text-[10px] text-green-600">Descuento {discountLabel(it.discount, it.discountType)}</div>}
                             </div>
-                            <div className="col-span-2 text-center">{it.quantity}</div>
+                            <div className="col-span-2 text-center">{formatQty(it.quantity, (it as any).unit)}</div>
                             <div className="col-span-2 text-right">{money(it.unitPrice)}</div>
                             <div className="col-span-2 text-right px-2">{money(it.quantity * it.unitPrice - lineDiscount(it))}</div>
                         </div>

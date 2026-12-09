@@ -146,7 +146,7 @@ export const ProjectInvoicesTab: React.FC<{ project: Project }> = ({ project }) 
             const p: any = products.find(x => x.id === ap.productId);
             if (!p) continue;
             const rate = productTaxRate(p);
-            out.push({ name: p.name, quantity: Number(ap.quantity) || 1, unitPrice: getEffectiveUnitPrice(p), ...(rate != null ? { taxRate: rate } : {}) });
+            out.push({ name: p.name, quantity: Number(ap.quantity) || 1, ...((p as any).saleUnit ? { unit: (p as any).saleUnit } : {}), unitPrice: getEffectiveUnitPrice(p), ...(rate != null ? { taxRate: rate } : {}) });
         }
         for (const cp of project.customProducts || []) {
             if (!cp?.name) continue;

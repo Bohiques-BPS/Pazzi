@@ -45,7 +45,7 @@ function saleToReceipt(sale: any): ReceiptSale {
     return {
         saleNumber: sale.saleNumber != null ? String(sale.saleNumber) : String(sale.id).slice(0, 8),
         date: sale.date,
-        items: (sale.items || []).map((it: any) => ({ name: it.name || it.product?.name || 'Artículo', quantity: it.quantity, unitPrice: it.unitPrice, note: it.note })),
+        items: (sale.items || []).map((it: any) => ({ name: it.name || it.product?.name || 'Artículo', quantity: it.quantity, unitPrice: it.unitPrice, note: it.note, unit: it.unit || it.product?.saleUnit || undefined })),
         subtotal: sale.subtotal ?? (sale.totalAmount - (sale.taxAmount || 0)),
         tax: sale.taxAmount ?? 0,
         discount: sale.discountAmount ?? 0,

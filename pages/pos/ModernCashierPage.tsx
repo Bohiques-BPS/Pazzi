@@ -438,7 +438,7 @@ export const ModernCashierPage: React.FC = () => {
                                                     <div className="font-medium leading-tight truncate">{it.name}</div>
                                                     <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 flex-wrap mt-0.5">
                                                         {it.discount && <span className="line-through">{money(it.unitPrice)}</span>}
-                                                        <span>{money(unit)} c/u</span>
+                                                        <span>{money(unit)} {(it as any).saleUnit ? `/ ${(it as any).saleUnit}` : 'c/u'}</span>
                                                         {it.discount && <span className="font-semibold text-emerald-700 dark:text-emerald-400">−{it.discount.type === 'percentage' ? `${it.discount.value}%` : money(it.discount.value)}{it.discount.reason ? ` · ${it.discount.reason}` : ''}</span>}
                                                         {it.priceOverride && <span className="text-amber-600 dark:text-amber-400">precio cambiado</span>}
                                                         {it.skus?.[0] && <span>· {it.skus[0]}</span>}

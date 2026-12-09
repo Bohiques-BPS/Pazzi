@@ -9,6 +9,7 @@ import { timezoneOptions } from '../../utils/timezones';
 import { DATE_FORMATS } from '../../utils/dateFormat';
 import { NUMBER_FORMATS, formatMoney } from '../../utils/numberFormat';
 import { TaxClassesSettings } from '../../components/admin/TaxClassesSettings';
+import { MeasurementUnitsSettings } from '../../components/admin/MeasurementUnitsSettings';
 
 /**
  * Administración › Configuración: ajustes del NEGOCIO que heredan el gerente y todos sus empleados
@@ -142,6 +143,8 @@ export const AdminSettingsPage: React.FC = () => {
                                 Separador de miles y de decimales en montos de toda la web, recibos, facturas y PDF. Ejemplo: {formatMoney(1338)} · {formatMoney(1250000)}
                             </p>
                         </div>
+
+                        <MeasurementUnitsSettings />
                     </div>
                 </section>
 
