@@ -10,6 +10,7 @@ import { buildTimesheet, bucketsFor, formatHours, timeOf, type Grouping } from '
 import { EmployeeNameLink } from '../../components/ui/EntityNameLink';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { DataTable, TableColumn } from '../../components/DataTable';
+import { formatMoney } from '../../utils/numberFormat';
 
 const GROUP_LABELS: Record<Grouping, string> = { day: 'Día', month: 'Mes', year: 'Año' };
 
@@ -47,6 +48,32 @@ export const AttendancePage: React.FC = () => {
     // Los ponches llegan desc; para el cálculo de horas los ordena internamente buildTimesheet.
     const timesheet = useMemo(() => buildTimesheet(rows), [rows]);
 
+    // Propinas declaradas al ponchar la salida: por empleado y por día (YYYY-MM-DD local).
+    const tips = useMemo(() => {
+        const byEmp = new Map<string, { cash: number; card: number; byDay: Map<string, { cash: number; card: number }> }>();
+        let cash = 0, card = 0;
+        for (const r of rows) {
+            if (r.type !== 'OUT' || (r.tipsCash == null && r.tipsCard == null)) continue;
+            const c = Number(r.tipsCash) || 0, k = Number(r.tipsCard) || 0;
+            const d = new Date(r.punchedAt);
+            const day = (r as any).businessDay || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const e = byEmp.get(r.employeeId) || { cash: 0, card: 0, byDay: new Map() };
+            e.cash += c; e.card += k;
+            const dd = e.byDay.get(day) || { cash: 0, card: 0 };
+            dd.cash += c; dd.card += k; e.byDay.set(day, dd);
+            byEmp.set(r.employeeId, e);
+            cash += c; card += k;
+        }
+        /** Propinas de un empleado en un período (día, mes o año: prefijo de la fecha). */
+        const inPeriod = (empId: string, period: string) => {
+            const e = byEmp.get(empId); let c = 0, k = 0;
+            if (e) for (const [day, v] of e.byDay) if (day.startsWith(period)) { c += v.cash; k += v.card; }
+            return { cash: c, card: k };
+        };
+        return { byEmp, inPeriod, cash, card, any: byEmp.size > 0 };
+    }, [rows]);
+    const tipsText = (v: { cash: number; card: number }) => `${formatMoney(v.cash + v.card)} (efectivo ${formatMoney(v.cash)} · tarjeta ${formatMoney(v.card)})`;
+
     const exportPdf = async () => {
         try {
             const { jsPDF } = await import('jspdf');
@@ -57,13 +84,15 @@ export const AttendancePage: React.FC = () => {
             let y = 28;
             for (const emp of timesheet.employees) {
                 doc.setFontSize(11); doc.setFont('helvetica', 'bold');
-                doc.text(`${emp.employeeName}  —  Total: ${formatHours(emp.totalHours)}${emp.openCount ? `  (${emp.openCount} sin salida)` : ''}`, 14, y);
+                const et = tips.byEmp.get(emp.key);
+                doc.text(`${emp.employeeName}  —  Total: ${formatHours(emp.totalHours)}${emp.openCount ? `  (${emp.openCount} sin salida)` : ''}${et ? `  ·  Propinas: ${tipsText(et)}` : ''}`, 14, y);
                 const buckets = bucketsFor(emp, grouping);
                 // Por día: detalle de cada entrada/salida. Por mes/año: total por período.
-                const head = grouping === 'day' ? [['Fecha', 'Entrada', 'Salida', 'Horas']] : [[GROUP_LABELS[grouping], 'Horas']];
+                const tipCell = (period: string) => { const v = tips.inPeriod(emp.key, period); return v.cash + v.card > 0 ? formatMoney(v.cash + v.card) : ''; };
+                const head = grouping === 'day' ? [['Fecha', 'Entrada', 'Salida', 'Horas', ...(tips.any ? ['Propinas'] : [])]] : [[GROUP_LABELS[grouping], 'Horas', ...(tips.any ? ['Propinas'] : [])]];
                 const body = grouping === 'day'
-                    ? buckets.flatMap(b => b.sessions.map(s => [b.label, timeOf(s.inAt), timeOf(s.outAt), s.open ? 'Turno abierto' : formatHours(s.hours)]))
-                    : buckets.map(b => [b.label, formatHours(b.hours)]);
+                    ? buckets.flatMap(b => b.sessions.map((s, i) => [b.label, timeOf(s.inAt), timeOf(s.outAt), s.open ? 'Turno abierto' : formatHours(s.hours), ...(tips.any ? [i === 0 ? tipCell(b.period) : ''] : [])]))
+                    : buckets.map(b => [b.label, formatHours(b.hours), ...(tips.any ? [tipCell(b.period)] : [])]);
                 autoTable(doc, {
                     startY: y + 2,
                     head,
@@ -77,6 +106,7 @@ export const AttendancePage: React.FC = () => {
             }
             doc.setFontSize(12); doc.setFont('helvetica', 'bold');
             doc.text(`Total general: ${formatHours(timesheet.grandTotalHours)}`, 14, y);
+            if (tips.any) { y += 7; doc.text(`Propinas del período: ${tipsText({ cash: tips.cash, card: tips.card })}`, 14, y); }
             doc.save(`horas-trabajadas-${from}_a_${to}.pdf`);
         } catch (err: any) {
             toast.error(err?.message || t('posx.attendance.err_pdf'));
@@ -135,6 +165,7 @@ export const AttendancePage: React.FC = () => {
                                     <span className="text-sm">
                                         {t('posx.attendance.total_label')} <strong>{formatHours(emp.totalHours)}</strong>
                                         {emp.openCount > 0 && <span className="ml-2 text-xs text-amber-600">{t('posx.attendance.without_exit', { count: emp.openCount })}</span>}
+                                        {tips.byEmp.get(emp.key) && <span className="ml-3 text-xs text-emerald-700 dark:text-emerald-400">Propinas: <strong>{tipsText(tips.byEmp.get(emp.key)!)}</strong></span>}
                                     </span>
                                 </div>
                                 <div className="divide-y divide-neutral-100 dark:divide-neutral-700">
@@ -142,7 +173,10 @@ export const AttendancePage: React.FC = () => {
                                         <div key={b.period} className="px-4 py-2">
                                             <div className="flex items-center justify-between">
                                                 <span className="font-medium text-neutral-700 dark:text-neutral-200 capitalize">{b.label}</span>
-                                                <span className="text-sm font-semibold">{formatHours(b.hours)}{b.openCount > 0 && <span className="ml-1 text-xs text-amber-600">{t('posx.attendance.without_exit', { count: b.openCount })}</span>}</span>
+                                                <span className="text-sm font-semibold">
+                                                    {(() => { const v = tips.inPeriod(emp.key, b.period); return v.cash + v.card > 0 ? <span className="mr-3 text-xs font-normal text-emerald-700 dark:text-emerald-400" title={`Efectivo ${formatMoney(v.cash)} · Tarjeta ${formatMoney(v.card)}`}>Propinas {formatMoney(v.cash + v.card)}</span> : null; })()}
+                                                    {formatHours(b.hours)}{b.openCount > 0 && <span className="ml-1 text-xs text-amber-600">{t('posx.attendance.without_exit', { count: b.openCount })}</span>}
+                                                </span>
                                             </div>
                                             {/* Por día: detalle de cada entrada/salida (el horario del día). */}
                                             {grouping === 'day' && (
@@ -163,6 +197,7 @@ export const AttendancePage: React.FC = () => {
                     })}
                     <div className="text-right text-lg font-bold text-neutral-800 dark:text-neutral-100">
                         {t('posx.attendance.grand_total', { hours: formatHours(timesheet.grandTotalHours) })}
+                        {tips.any && <div className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Propinas del período: {tipsText({ cash: tips.cash, card: tips.card })}</div>}
                     </div>
                 </div>
             ) : (
@@ -179,6 +214,7 @@ export const AttendancePage: React.FC = () => {
                             );
                         }, sortValue: r => r.type, filterValue: r => PUNCH_LABELS[r.type] ?? r.type },
                         { header: t('posx.attendance.datetime'), accessor: (r) => <span className="text-neutral-600 dark:text-neutral-300">{new Date(r.punchedAt).toLocaleString()}</span>, sortValue: r => r.punchedAt },
+                        ...(tips.any ? [{ header: 'Propinas', accessor: (r: TimeClockPunch) => (r.tipsCash != null || r.tipsCard != null) ? <span className="tabular-nums" title={`Efectivo ${formatMoney(r.tipsCash || 0)} · Tarjeta ${formatMoney(r.tipsCard || 0)}`}>{formatMoney((Number(r.tipsCash) || 0) + (Number(r.tipsCard) || 0))}</span> : <span className="text-neutral-300">—</span>, sortValue: (r: TimeClockPunch) => (Number(r.tipsCash) || 0) + (Number(r.tipsCard) || 0) }] : []),
                     ] as TableColumn<TimeClockPunch>[]}
                 />
             )}

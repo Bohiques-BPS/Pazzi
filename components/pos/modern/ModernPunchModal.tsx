@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal } from '../../Modal';
-import { timeclockService, type PunchType, type TodayState } from '../../../services/timeclock';
+import { timeclockService, type PunchType, type PunchTips, type TodayState } from '../../../services/timeclock';
+import { useGlobalSettings } from '../../../contexts/GlobalSettingsContext';
+import { PunchTipsStep } from '../PunchTipsStep';
 import { ApiError } from '../../../services/api';
 
 /**
@@ -18,9 +20,11 @@ const ORDER: PunchType[] = ['IN', 'LUNCH_OUT', 'LUNCH_IN', 'OUT'];
 const fmtTime = (d: Date | string) => new Date(d).toLocaleTimeString('es-PR', { hour: 'numeric', minute: '2-digit', hour12: true });
 const AUTO_CLOSE_S = 10;
 
-type Step = 'pin' | 'actions' | 'done';
+type Step = 'pin' | 'actions' | 'tips' | 'done';
 
 export const ModernPunchModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
+    const { settings } = useGlobalSettings();
+    const askTips = !!settings.tipsOnClockOut;
     const [step, setStep] = useState<Step>('pin');
     const [pin, setPin] = useState('');
     const [identifier, setIdentifier] = useState('');
@@ -43,7 +47,7 @@ export const ModernPunchModal: React.FC<{ isOpen: boolean; onClose: () => void }
 
     // Pasos 2 y 3 se cierran solos (para no dejar la sesión de otro empleado abierta en la caja).
     useEffect(() => {
-        if (!isOpen || step === 'pin') return;
+        if (!isOpen || step === 'pin' || step === 'tips') return;
         setLeft(step === 'done' ? 4 : AUTO_CLOSE_S);
         const t = window.setInterval(() => setLeft(s => {
             if (s <= 1) { window.clearInterval(t); onClose(); return 0; }
@@ -70,11 +74,13 @@ export const ModernPunchModal: React.FC<{ isOpen: boolean; onClose: () => void }
         } finally { setBusy(false); }
     }, [pin, identifier, busy]);
 
-    const punch = async (type: PunchType) => {
+    const punch = async (type: PunchType, tips?: PunchTips) => {
         if (busy) return;
+        // Salida con propinas: primero el paso de propinas.
+        if (type === 'OUT' && askTips && !tips) { setError(null); setStep('tips'); return; }
         setBusy(true); setError(null);
         try {
-            const r = await timeclockService.punch(identifier.trim(), pin, type);
+            const r = await timeclockService.punch(identifier.trim(), pin, type, tips);
             setDone({ type: r.type, at: r.punchedAt, name: state?.firstName || r.employeeName });
             setStep('done');
         } catch (err) {
@@ -158,6 +164,10 @@ export const ModernPunchModal: React.FC<{ isOpen: boolean; onClose: () => void }
                     )}
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-4 text-center">Solo se habilita lo que corresponde. Se cierra solo en {left} s.</p>
                 </div>
+            )}
+
+            {step === 'tips' && state && (
+                <PunchTipsStep large name={state.firstName} busy={busy} onSubmit={tips => punch('OUT', tips)} onBack={() => setStep('actions')} />
             )}
 
             {step === 'done' && done && (

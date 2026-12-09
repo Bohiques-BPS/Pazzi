@@ -17,7 +17,13 @@ export interface TimeClockPunch {
     employeeName: string;
     type: PunchType;
     punchedAt: string;
+    /** Propinas declaradas al ponchar la salida (si el negocio las pide). */
+    tipsCash?: number | null;
+    tipsCard?: number | null;
 }
+
+/** Propinas del turno que se envían con el ponche de SALIDA. */
+export interface PunchTips { tipsCash?: number; tipsCard?: number }
 
 /** Estado de la jornada de hoy del usuario conectado (para el modal de ponche). */
 export interface TodayState {
@@ -39,11 +45,11 @@ export interface IdentifyResult {
 
 export const timeclockService = {
     /** Ponche del usuario conectado (sin PIN). `type` = fase a registrar (de las permitidas hoy). */
-    punchSelf: (type?: PunchType) => api.post<PunchResult>('/timeclock/punch/self', type ? { type } : {}),
+    punchSelf: (type?: PunchType, tips?: PunchTips) => api.post<PunchResult>('/timeclock/punch/self', { ...(type ? { type } : {}), ...(tips || {}) }),
     /** Estado del día del usuario conectado: fases ya ponchadas + próxima acción permitida. */
     selfToday: () => api.get<TodayState>('/timeclock/self/today'),
-    punch: (identifier: string, pin: string, type?: PunchType) =>
-        api.post<PunchResult>('/timeclock/punch', { identifier, pin, ...(type ? { type } : {}) }),
+    punch: (identifier: string, pin: string, type?: PunchType, tips?: PunchTips) =>
+        api.post<PunchResult>('/timeclock/punch', { identifier, pin, ...(type ? { type } : {}), ...(tips || {}) }),
     /** Estado del día de un empleado por PIN, SIN ponchar (ponche de la caja moderna). */
     state: (pin: string, identifier?: string) =>
         api.post<TodayState & { firstName: string }>('/timeclock/state', { pin, ...(identifier ? { identifier } : {}) }),

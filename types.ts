@@ -136,6 +136,8 @@ export interface GlobalSettings {
     defaultTaxRate: number; // Universal IVU
     /** El negocio NO cobra impuestos: IVU 0 en caja, facturas, recurrentes y estimados. */
     taxExempt?: boolean;
+    /** Pedir las propinas del turno (efectivo / tarjeta) al ponchar la salida. */
+    tipsOnClockOut?: boolean;
     receiptConfig: ReceiptConfig;
     paymentMethods: PaymentMethodConfig[];
     paymentMethodScopes: PaymentMethodScopes;

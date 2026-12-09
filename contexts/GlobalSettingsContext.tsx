@@ -33,6 +33,7 @@ const DEFAULT_SETTINGS: GlobalSettings = {
     fontSize: 'md',
     defaultTaxRate: 0.115, // Default IVU in PR is 11.5%
     taxExempt: false,
+    tipsOnClockOut: false,
     receiptConfig: DEFAULT_RECEIPT_CONFIG,
     paymentMethods: DEFAULT_PAYMENT_METHODS,
     paymentMethodScopes: DEFAULT_PAYMENT_METHOD_SCOPES,

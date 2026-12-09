@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Modal } from '../Modal';
-import { timeclockService, PUNCH_LABELS, type PunchType } from '../../services/timeclock';
+import { timeclockService, PUNCH_LABELS, type PunchType, type PunchTips } from '../../services/timeclock';
+import { useGlobalSettings } from '../../contexts/GlobalSettingsContext';
+import { PunchTipsStep } from './PunchTipsStep';
 import { ApiError } from '../../services/api';
 import { useData } from '../../contexts/DataContext';
 import { BUTTON_PRIMARY_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
@@ -23,9 +25,11 @@ export const PunchModal: React.FC<PunchModalProps> = ({ isOpen, onClose }) => {
     const [selected, setSelected] = useState<Employee | null>(null);
     const [pin, setPin] = useState('');
     const [search, setSearch] = useState('');
+    const { settings } = useGlobalSettings();
+    const [askingTips, setAskingTips] = useState(false);
 
     useEffect(() => {
-        if (isOpen) { setSubmitting(false); setError(null); setResult(null); setSelected(null); setPin(''); setSearch(''); }
+        if (isOpen) { setSubmitting(false); setError(null); setResult(null); setSelected(null); setPin(''); setSearch(''); setAskingTips(false); }
     }, [isOpen]);
 
     const list = useMemo(() => {
@@ -37,7 +41,7 @@ export const PunchModal: React.FC<PunchModalProps> = ({ isOpen, onClose }) => {
 
     const finishWith = (r: PunchDone) => { setResult(r); setTimeout(() => onClose(), 2200); };
 
-    const doPunch = async () => {
+    const doPunch = async (tips?: PunchTips) => {
         if (!selected) return;
         setError(null);
         if (pin.trim().length < 3) return setError('Ingresa el PIN.');
@@ -45,7 +49,12 @@ export const PunchModal: React.FC<PunchModalProps> = ({ isOpen, onClose }) => {
         const identifier = selected.employeeNumber != null ? String(selected.employeeNumber) : `${selected.name} ${selected.lastName || ''}`.trim();
         setSubmitting(true);
         try {
-            const r = await timeclockService.punch(identifier, pin.trim());
+            // Si toca la SALIDA y el negocio pide propinas, primero se escriben (y luego se poncha con ellas).
+            if (settings.tipsOnClockOut && !tips) {
+                const st = await timeclockService.state(pin.trim(), identifier);
+                if (!st.complete && st.nextActions[0] === 'OUT') { setAskingTips(true); return; }
+            }
+            const r = await timeclockService.punch(identifier, pin.trim(), tips ? 'OUT' : undefined, tips);
             finishWith({ type: r.type, employeeName: r.employeeName, punchedAt: r.punchedAt });
         } catch (err) {
             setError(err instanceof ApiError ? err.message : 'No se pudo registrar el ponche.');
@@ -60,6 +69,11 @@ export const PunchModal: React.FC<PunchModalProps> = ({ isOpen, onClose }) => {
                     <p className="text-2xl font-bold text-neutral-800 dark:text-neutral-100">{PUNCH_LABELS[result.type] ?? result.type} registrada</p>
                     <p className="text-lg text-neutral-600 dark:text-neutral-300">{result.employeeName}</p>
                     <p className="text-sm text-neutral-500">{new Date(result.punchedAt).toLocaleString()}</p>
+                </div>
+            ) : selected && askingTips ? (
+                <div className="py-2">
+                    <PunchTipsStep name={`${selected.name} ${selected.lastName || ''}`.trim()} busy={submitting} onSubmit={tips => doPunch(tips)} onBack={() => setAskingTips(false)} />
+                    {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400 text-center">{error}</p>}
                 </div>
             ) : selected ? (
                 // Paso 2: PIN del empleado seleccionado.

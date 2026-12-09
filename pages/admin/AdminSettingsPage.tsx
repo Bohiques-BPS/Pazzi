@@ -208,6 +208,22 @@ export const AdminSettingsPage: React.FC = () => {
                     )}
                 </section>
 
+                {/* Ponche y propinas */}
+                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
+                    <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
+                        <ClockIcon className="w-6 h-6 mr-2 text-primary" /> <span>Ponche y propinas</span>
+                    </h2>
+                    <label className="flex items-start gap-3 text-sm text-neutral-700 dark:text-neutral-200 cursor-pointer">
+                        <input type="checkbox" checked={!!settings.tipsOnClockOut} onChange={e => updateSettings({ tipsOnClockOut: e.target.checked } as any)} className="h-4 w-4 mt-0.5" />
+                        <span>
+                            <strong>Pedir propinas al ponchar la salida</strong>
+                            <span className="block text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                Al registrar la salida, meseros y colaboradores escriben las propinas del turno (en efectivo y en tarjeta). Se pueden dejar en blanco. Se ven por empleado y por día en Punto de Venta › Asistencia y en su PDF.
+                            </span>
+                        </span>
+                    </label>
+                </section>
+
                 {/* Impuestos (IVU) */}
                 <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">

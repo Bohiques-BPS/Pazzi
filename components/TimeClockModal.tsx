@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Modal } from './Modal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../constants';
 import { toast } from '../hooks/useToast';
-import { timeclockService, PUNCH_LABELS, type PunchType, type TodayState } from '../services/timeclock';
+import { timeclockService, PUNCH_LABELS, type PunchType, type PunchTips, type TodayState } from '../services/timeclock';
+import { useGlobalSettings } from '../contexts/GlobalSettingsContext';
+import { PunchTipsStep } from './pos/PunchTipsStep';
 import { ApiError } from '../services/api';
 
 interface Props {
@@ -23,6 +25,8 @@ export const TimeClockModal: React.FC<Props> = ({ isOpen, onClose }) => {
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState<PunchType | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const { settings } = useGlobalSettings();
+    const [askingTips, setAskingTips] = useState(false);
 
     const load = async () => {
         setLoading(true); setError(null);
@@ -34,12 +38,15 @@ export const TimeClockModal: React.FC<Props> = ({ isOpen, onClose }) => {
         } finally { setLoading(false); }
     };
 
-    useEffect(() => { if (isOpen) load(); }, [isOpen]);
+    useEffect(() => { if (isOpen) { setAskingTips(false); load(); } }, [isOpen]);
 
-    const doPunch = async (type: PunchType) => {
+    const doPunch = async (type: PunchType, tips?: PunchTips) => {
+        // Salida: si el negocio pide propinas, primero se escriben.
+        if (type === 'OUT' && settings.tipsOnClockOut && !tips) { setAskingTips(true); return; }
         setSaving(type); setError(null);
         try {
-            const res = await timeclockService.punchSelf(type);
+            const res = await timeclockService.punchSelf(type, tips);
+            setAskingTips(false);
             toast.success(`${PUNCH_LABELS[type]} registrada a las ${fmtTime(res.punchedAt)}`);
             await load();
         } catch (e: any) {
@@ -90,7 +97,9 @@ export const TimeClockModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     )}
 
                     {/* Acción permitida */}
-                    {state && (state.complete || state.nextActions.length === 0) ? (
+                    {askingTips ? (
+                        <PunchTipsStep busy={!!saving} onSubmit={tips => doPunch('OUT', tips)} onBack={() => setAskingTips(false)} />
+                    ) : state && (state.complete || state.nextActions.length === 0) ? (
                         <p className="text-sm text-center font-medium text-emerald-600 dark:text-emerald-400">✓ Jornada de hoy completa. ¡Nos vemos mañana!</p>
                     ) : (
                         <div className="flex flex-col gap-2">
