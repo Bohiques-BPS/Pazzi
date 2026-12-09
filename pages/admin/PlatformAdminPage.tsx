@@ -16,8 +16,9 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { MoneyInput } from '../../components/ui/MoneyInput';
 import { SecretInput } from '../../components/pos/SecretInput';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSES, TOGGLEABLE_MODULES } from '../../constants';
+import { formatNumber } from '../../utils/numberFormat';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 // Fechas del panel en hora de Puerto Rico: una fecha de fin vale hasta el final de ese día.
 const PR_TZ = 'America/Puerto_Rico';
 const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString('es-PR', { timeZone: PR_TZ }) : '—');

@@ -6,6 +6,7 @@ import { TrashIconMini } from '../icons';
 import { inputFormStyle, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { formatDate } from '../../utils/dateFormat';
 import { toast } from '../../hooks/useToast';
+import { formatNumber } from '../../utils/numberFormat';
 
 /** Fila de "Información de distribuidores" (GET /products/:id/suppliers). id null = solo historial. */
 type Row = {
@@ -19,7 +20,7 @@ type Row = {
     receptions: number;
 };
 
-const money = (n: number | null) => (n == null ? '—' : `$${Number(n).toFixed(2)}`);
+const money = (n: number | null) => (n == null ? '—' : `$${formatNumber(Number(n))}`);
 
 /**
  * "Información de distribuidores" del producto: cada suplidor con SU código, el último costo, la

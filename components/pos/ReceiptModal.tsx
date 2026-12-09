@@ -10,6 +10,7 @@ import { isReceiptPrinterEnabled, printReceiptViaQz, getPrintFormat } from '../.
 import { isWebUsbEnabled, printReceiptViaWebUsb } from '../../services/webusbPrinter';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { taxLines } from '../../utils/taxBreakdown';
+import { formatNumber } from '../../utils/numberFormat';
 
 export interface ReceiptSale {
     saleNumber: string;
@@ -46,7 +47,7 @@ interface ReceiptModalProps {
 }
 
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] || c));
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 /** Construye el HTML autocontenido de la factura (para vista previa e impresión).
  *  `barcodeSvg` es opcional: el SVG del código de barras (Code128), generado async por el llamador. */

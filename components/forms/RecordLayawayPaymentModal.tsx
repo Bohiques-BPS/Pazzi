@@ -7,6 +7,7 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { ExclamationTriangleIcon } from '../icons';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface RecordLayawayPaymentModalProps {
     isOpen: boolean;
@@ -56,7 +57,7 @@ export const RecordLayawayPaymentModal: React.FC<RecordLayawayPaymentModalProps>
             return;
         }
         if (paymentAmount > balance + 0.01) {
-            setError(t('cmpx.layawaypay.err_exceeds', { amount: balance.toFixed(2) }));
+            setError(t('cmpx.layawaypay.err_exceeds', { amount: formatNumber(balance) }));
             return;
         }
 
@@ -71,8 +72,8 @@ export const RecordLayawayPaymentModal: React.FC<RecordLayawayPaymentModalProps>
             const wasCompleted = result.status === 'Completado';
             toast.success(
                 wasCompleted
-                    ? t('cmpx.layawaypay.recorded_completed', { amount: paymentAmount.toFixed(2) })
-                    : t('cmpx.layawaypay.recorded_balance', { amount: paymentAmount.toFixed(2), balance: (layaway.totalAmount - result.totalPaid).toFixed(2) })
+                    ? t('cmpx.layawaypay.recorded_completed', { amount: formatNumber(paymentAmount) })
+                    : t('cmpx.layawaypay.recorded_balance', { amount: formatNumber(paymentAmount), balance: formatNumber((layaway.totalAmount - result.totalPaid)) })
             );
             onPaymentRecorded?.(result.layaway);
             onClose();
@@ -96,15 +97,15 @@ export const RecordLayawayPaymentModal: React.FC<RecordLayawayPaymentModalProps>
                 <div className="text-sm space-y-1 p-3 bg-neutral-50 dark:bg-neutral-700/50 rounded-md">
                     <div className="flex justify-between">
                         <span className="text-neutral-500">{t('cmpx.layawaypay.total')}</span>
-                        <span className="font-medium">${layaway.totalAmount.toFixed(2)}</span>
+                        <span className="font-medium">${formatNumber(layaway.totalAmount)}</span>
                     </div>
                     <div className="flex justify-between">
                         <span className="text-neutral-500">{t('cmpx.layawaypay.paid_so_far')}</span>
-                        <span>${amountPaid.toFixed(2)}</span>
+                        <span>${formatNumber(amountPaid)}</span>
                     </div>
                     <div className="flex justify-between font-semibold border-t pt-1 mt-1 border-neutral-300 dark:border-neutral-600">
                         <span>{t('cmpx.layawaypay.pending_balance')}</span>
-                        <span className="text-lg text-red-500">${balance.toFixed(2)}</span>
+                        <span className="text-lg text-red-500">${formatNumber(balance)}</span>
                     </div>
                 </div>
 

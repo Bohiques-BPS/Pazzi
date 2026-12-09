@@ -6,6 +6,7 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { ExclamationTriangleIcon } from '../icons';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 /** Caja elegible en el selector del modal (incluye el amarre de terminal para avisar, sin bloquear). */
 export interface SelectableCaja {
@@ -70,7 +71,7 @@ export const OpenCajaModal: React.FC<OpenCajaModalProps> = ({ isOpen, onClose, c
                 openingFloat: amount,
                 openingNotes: notes.trim() || undefined,
             });
-            toast.success(t('cmpx.opencaja.opened', { name: caja.name, amount: amount.toFixed(2) }));
+            toast.success(t('cmpx.opencaja.opened', { name: caja.name, amount: formatNumber(amount) }));
             // Si el padre maneja el éxito (onOpened), NO llamamos onClose(): en el POS cashier
             // onClose navega a "/", lo que botaba al usuario al inicio justo después de abrir el turno.
             // El padre cierra el modal según su propio estado (sesión activa / limpiar openingCaja).

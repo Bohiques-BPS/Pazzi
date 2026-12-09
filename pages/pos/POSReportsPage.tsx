@@ -13,6 +13,7 @@ import { exportToPDF, exportToExcel, type ExportColumn } from '../../utils/repor
 import { useSearchParams } from 'react-router-dom';
 import { printCuadre } from '../../services/cuadrePrint';
 import { AnalyticsReports } from './AnalyticsReports';
+import { formatNumber } from '../../utils/numberFormat';
 
 /** Sección de reportes: General (ventas + facturas), Por caja (lo de siempre) o solo Facturas. */
 type Section = 'general' | 'caja' | 'invoices';
@@ -26,7 +27,7 @@ type DateFilterKey = 'today' | 'yesterday' | 'this_month' | 'last_month' | 'last
 
 const getISODateString = (d: Date): string => d.toISOString().split('T')[0];
 // Robusto: coacciona a número (evita crash si llega string/undefined/null).
-const money = (n: any) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: any) => `$${formatNumber((Number(n) || 0))}`;
 const arr = (v: any): any[] => (Array.isArray(v) ? v : []);
 
 const getDateRange = (key: DateFilterKey, cs?: string, ce?: string): { start: string; end: string } => {

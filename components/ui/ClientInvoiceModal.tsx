@@ -10,8 +10,9 @@ import { useData } from '../../contexts/DataContext';
 import { clientDocName } from '../../utils/clientName';
 import { buildInvoiceTaxContext, normalizeTaxRate } from '../../utils/invoiceTax';
 import { splitTax } from '../../utils/taxBreakdown';
+import { formatNumber } from '../../utils/numberFormat';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const publicLink = (token: string) => `${window.location.origin}/pay/${token}`;
 
 type DraftItem = { name: string; quantity: string; unitPrice: string; description?: string; taxRate?: number | null };

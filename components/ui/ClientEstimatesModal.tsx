@@ -11,6 +11,7 @@ import { useECommerceSettings } from '../../contexts/ECommerceSettingsContext';
 import { toast } from 'react-hot-toast';
 import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettingsContext';
 import { splitTax } from '../../utils/taxBreakdown';
+import { formatNumber } from '../../utils/numberFormat';
 
 
 interface ClientEstimatesModalProps {
@@ -174,8 +175,8 @@ export const ClientEstimatesModal: React.FC<ClientEstimatesModalProps> = ({ isOp
         const tableBody = combinedItems.map(item => [
             item.quantity.toString(),
             item.name,
-            `$${item.unitPrice.toFixed(2)}`,
-            `$${(item.unitPrice * item.quantity).toFixed(2)}`
+            `$${formatNumber(item.unitPrice)}`,
+            `$${formatNumber((item.unitPrice * item.quantity))}`
         ]);
     
         autoTable(doc, {
@@ -195,21 +196,21 @@ export const ClientEstimatesModal: React.FC<ClientEstimatesModalProps> = ({ isOp
         const totalsX = pageWidth - margin - 60;
         doc.setFontSize(11);
         doc.text("Subtotal:", totalsX, y, { align: 'left' });
-        doc.text(`$${subtotal.toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+        doc.text(`$${formatNumber(subtotal)}`, pageWidth - margin, y, { align: 'right' });
         y += 7;
         if (settings.taxBreakdownEnabled) {
             // Desglose IVU Estatal/Municipal (los estimados no marcan ítems reducidos → reparte proporcional).
             const sp = splitTax(ivu, settings.taxStateRate, settings.taxMunicipalRate);
-            doc.text("IVU Estatal:", totalsX, y, { align: 'left' }); doc.text(`$${sp.state.toFixed(2)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
-            doc.text("IVU Municipal:", totalsX, y, { align: 'left' }); doc.text(`$${sp.municipal.toFixed(2)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
+            doc.text("IVU Estatal:", totalsX, y, { align: 'left' }); doc.text(`$${formatNumber(sp.state)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
+            doc.text("IVU Municipal:", totalsX, y, { align: 'left' }); doc.text(`$${formatNumber(sp.municipal)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
         } else {
             doc.text("IVU:", totalsX, y, { align: 'left' });
-            doc.text(`$${ivu.toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+            doc.text(`$${formatNumber(ivu)}`, pageWidth - margin, y, { align: 'right' });
             y += 7;
         }
         doc.setFont("helvetica", "bold");
         doc.text("TOTAL ESTIMADO:", totalsX, y, { align: 'left' });
-        doc.text(`$${totalAmount.toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+        doc.text(`$${formatNumber(totalAmount)}`, pageWidth - margin, y, { align: 'right' });
         y += 15;
         
         doc.setFontSize(9);
@@ -262,7 +263,7 @@ export const ClientEstimatesModal: React.FC<ClientEstimatesModalProps> = ({ isOp
                                             {t('cmpx.estimates.estimate_hash')}{est.id.slice(-6)} - <span className="font-normal">{new Date(est.date).toLocaleDateString()}</span>
                                         </p>
                                         <p className="text-sm text-neutral-700 dark:text-neutral-200">
-                                            ${estSubtotal.toFixed(2)} <span className="text-neutral-500 dark:text-neutral-400">+ ${estIvu.toFixed(2)} {t('cmpx.estimates.ivu_suffix')}</span> <span className="font-semibold">= ${est.totalAmount.toFixed(2)}</span>
+                                            ${formatNumber(estSubtotal)} <span className="text-neutral-500 dark:text-neutral-400">+ ${formatNumber(estIvu)} {t('cmpx.estimates.ivu_suffix')}</span> <span className="font-semibold">= ${formatNumber(est.totalAmount)}</span>
                                         </p>
                                         <p className="text-sm text-neutral-500 dark:text-neutral-400">{t('cmpx.estimates.items_status', { count: est.items.length, status: est.status })}</p>
                                         {est.notes && <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1 italic line-clamp-1">{t('cmpx.estimates.notes_label')} {est.notes}</p>}

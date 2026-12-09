@@ -22,6 +22,7 @@ import { estimatesService } from '../../services/estimates';
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { PermissionGate } from '../../components/PermissionGate';
+import { formatNumber } from '../../utils/numberFormat';
 
 /** Hex → [r,g,b] para jsPDF. */
 const pdfHexToRgb = (hex: string): [number, number, number] => {
@@ -79,8 +80,8 @@ const generateEstimatePDF = async (estimate: Estimate, client: Client | undefine
     const tableBody = estimate.items.map(item => [
         item.quantity.toString(),
         getProductById(item.id)?.name || item.name,
-        `$${item.unitPrice.toFixed(2)}`,
-        `$${(item.unitPrice * item.quantity).toFixed(2)}`
+        `$${formatNumber(item.unitPrice)}`,
+        `$${formatNumber((item.unitPrice * item.quantity))}`
     ]);
 
     const subtotal = estimate.items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
@@ -108,20 +109,20 @@ const generateEstimatePDF = async (estimate: Estimate, client: Client | undefine
     const totalsX = pageWidth - margin - 60;
     doc.setFontSize(11);
     doc.text("Subtotal:", totalsX, y, { align: 'left' });
-    doc.text(`$${subtotal.toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+    doc.text(`$${formatNumber(subtotal)}`, pageWidth - margin, y, { align: 'right' });
     y += 7;
     if (taxCfg?.enabled) {
         const sp = splitTax(iva, taxCfg.stateRate, taxCfg.municipalRate);
-        doc.text("IVU Estatal:", totalsX, y, { align: 'left' }); doc.text(`$${sp.state.toFixed(2)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
-        doc.text("IVU Municipal:", totalsX, y, { align: 'left' }); doc.text(`$${sp.municipal.toFixed(2)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
+        doc.text("IVU Estatal:", totalsX, y, { align: 'left' }); doc.text(`$${formatNumber(sp.state)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
+        doc.text("IVU Municipal:", totalsX, y, { align: 'left' }); doc.text(`$${formatNumber(sp.municipal)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
     } else {
         doc.text("IVU:", totalsX, y, { align: 'left' });
-        doc.text(`$${iva.toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+        doc.text(`$${formatNumber(iva)}`, pageWidth - margin, y, { align: 'right' });
         y += 7;
     }
     doc.setFont("helvetica", "bold");
     doc.text("TOTAL ESTIMADO:", totalsX, y, { align: 'left' });
-    doc.text(`$${(subtotal + iva).toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+    doc.text(`$${formatNumber((subtotal + iva))}`, pageWidth - margin, y, { align: 'right' });
     y += 15;
     
     doc.setFontSize(9);
@@ -139,7 +140,7 @@ const generateEstimatePDF = async (estimate: Estimate, client: Client | undefine
 
     y += 5;
     
-    const qrText = `Estimado ppazi\nID: ${estimate.id.slice(-6)}\nCliente: ${client?.name || 'N/A'}\nTotal: $${(subtotal + iva).toFixed(2)}`;
+    const qrText = `Estimado ppazi\nID: ${estimate.id.slice(-6)}\nCliente: ${client?.name || 'N/A'}\nTotal: $${formatNumber((subtotal + iva))}`;
     let qrCodeDataUrl = '';
     if ((window as any).QRCode) {
         try {
@@ -465,8 +466,8 @@ export const EstimatesListPage: React.FC = () => {
         const tableBody = combinedItems.map(item => [
             item.quantity.toString(),
             item.name,
-            `$${item.unitPrice.toFixed(2)}`,
-            `$${(item.unitPrice * item.quantity).toFixed(2)}`
+            `$${formatNumber(item.unitPrice)}`,
+            `$${formatNumber((item.unitPrice * item.quantity))}`
         ]);
     
         autoTable(doc, {
@@ -486,14 +487,14 @@ export const EstimatesListPage: React.FC = () => {
         const totalsX = pageWidth - margin - 60;
         doc.setFontSize(11);
         doc.text("Subtotal:", totalsX, y, { align: 'left' });
-        doc.text(`$${subtotal.toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+        doc.text(`$${formatNumber(subtotal)}`, pageWidth - margin, y, { align: 'right' });
         y += 7;
         doc.text("IVU:", totalsX, y, { align: 'left' });
-        doc.text(`$${ivu.toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+        doc.text(`$${formatNumber(ivu)}`, pageWidth - margin, y, { align: 'right' });
         y += 7;
         doc.setFont("helvetica", "bold");
         doc.text("TOTAL ESTIMADO:", totalsX, y, { align: 'left' });
-        doc.text(`$${totalAmount.toFixed(2)}`, pageWidth - margin, y, { align: 'right' });
+        doc.text(`$${formatNumber(totalAmount)}`, pageWidth - margin, y, { align: 'right' });
         y += 15;
         
         doc.setFontSize(9);
@@ -513,7 +514,7 @@ export const EstimatesListPage: React.FC = () => {
         doc.setFont("helvetica", "italic");
         doc.text("¡Esperamos poder servirle!", pageWidth / 2, y, { align: 'center' });
     
-        const qrText = `Estimado Combinado ppazi\nCliente: ${client.name} ${client.lastName}\nTotal: $${totalAmount.toFixed(2)}`;
+        const qrText = `Estimado Combinado ppazi\nCliente: ${client.name} ${client.lastName}\nTotal: $${formatNumber(totalAmount)}`;
         let qrCodeDataUrl = '';
         if ((window as any).QRCode) {
             try {
@@ -569,8 +570,8 @@ export const EstimatesListPage: React.FC = () => {
         { header: t('pos.estimates.col.id'), accessor: (e) => e.id.substring(0, 8).toUpperCase() },
         { header: t('pos.estimates.col.date'), accessor: (e) => new Date(e.date).toLocaleDateString() },
         { header: t('pos.estimates.col.client'), sortValue: (e) => getClientById(e.clientId)?.name || '', accessor: (e) => e.clientId ? <ClientNameLink clientId={e.clientId} name={getClientById(e.clientId)?.name || 'N/A'} /> : 'N/A' },
-        { header: t('pos.estimates.col.subtotal'), accessor: (e) => `$${estimateTotals(e).subtotal.toFixed(2)}`, sortable: false },
-        { header: t('pos.estimates.col.total_ivu'), accessor: (e) => `$${estimateTotals(e).total.toFixed(2)}`, sortable: false },
+        { header: t('pos.estimates.col.subtotal'), accessor: (e) => `$${formatNumber(estimateTotals(e).subtotal)}`, sortable: false },
+        { header: t('pos.estimates.col.total_ivu'), accessor: (e) => `$${formatNumber(estimateTotals(e).total)}`, sortable: false },
         { 
             header: t('pos.estimates.col.status'), 
             accessor: (e) => (

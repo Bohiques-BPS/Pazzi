@@ -12,6 +12,7 @@ import { Modal } from '../Modal';
 import { inputFormStyle, INPUT_SM_CLASSES, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { DeleteIcon, DocumentTextIcon } from '../icons';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface Props {
   leadId: string;
@@ -79,7 +80,7 @@ export const LeadItemsTab: React.FC<Props> = ({ leadId, canEdit, canEstimate, la
   const { t } = useTranslation();
   const { products, branches } = useData();
   const sym = useCurrency();
-  const money = (n: number) => `${sym}${n.toFixed(2)}`;
+  const money = (n: number) => `${sym}${formatNumber(n)}`;
 
   const [rows, setRows] = useState<Row[]>([]);
   const [savedRows, setSavedRows] = useState<Row[]>([]);

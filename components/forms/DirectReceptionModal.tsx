@@ -13,6 +13,7 @@ import { SupplierFormModal } from '../../pages/ecommerce/SupplierFormModal';
 import { ProductFormModal } from '../../pages/pm/ProductFormModal';
 import { SupplierProductPicker, toPickedProduct, type PickedProduct } from './SupplierProductPicker';
 import type { SupplierOrder } from '../../types';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface Props {
     isOpen: boolean;
@@ -31,7 +32,7 @@ const today = () => {
 let seq = 0;
 const newKey = () => `l${Date.now()}_${seq++}`;
 const num = (s: string) => { const n = Number(s); return Number.isFinite(n) ? n : 0; };
-const money = (n: number) => `$${n.toFixed(2)}`;
+const money = (n: number) => `$${formatNumber(n)}`;
 
 /**
  * Recibir mercancía SIN orden previa: se escoge el suplidor y la sucursal, se entran los productos

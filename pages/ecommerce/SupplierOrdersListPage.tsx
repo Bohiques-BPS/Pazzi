@@ -28,6 +28,7 @@ import {
     apiErrorMessage,
     type SupplierOrderRecord,
 } from '../../services/supplierOrders';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface UpdateStatusModalProps {
     isOpen: boolean;
@@ -269,7 +270,7 @@ export const SupplierOrdersListPage: React.FC = () => {
         } },
         { header: t('ecommerce.supplier_orders.col.date'), accessor: (order) => fmtDay(order.orderDate) },
         { header: t('ecommerce.supplier_orders.col.delivery_date'), accessor: (order) => order.expectedDeliveryDate ? fmtDay(order.expectedDeliveryDate) : 'N/A' },
-        { header: t('ecommerce.supplier_orders.col.cost'), accessor: (order) => `$${order.totalCost.toFixed(2)}` },
+        { header: t('ecommerce.supplier_orders.col.cost'), accessor: (order) => `$${formatNumber(order.totalCost)}` },
         { 
             header: t('ecommerce.supplier_orders.col.status'), 
             accessor: (order) => {

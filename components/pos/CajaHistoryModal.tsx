@@ -5,6 +5,7 @@ import { ApiError } from '../../services/api';
 import { LoadingSkeleton } from '../ui/LoadingSkeleton';
 import { printCuadre } from '../../services/cuadrePrint';
 import { useGlobalSettings } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface CajaHistoryModalProps {
     isOpen: boolean;
@@ -13,7 +14,7 @@ interface CajaHistoryModalProps {
     cajaName?: string;
 }
 
-const money = (n: number | null | undefined) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number | null | undefined) => `$${formatNumber((Number(n) || 0))}`;
 const isCash = (m: string) => /efectivo|cash/i.test(m);
 
 /** Fila del cuadre en modo lectura: método, esperado (POS) y contado (guardado al cerrar). */

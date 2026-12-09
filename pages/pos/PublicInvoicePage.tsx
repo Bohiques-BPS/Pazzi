@@ -12,8 +12,9 @@ import { generatePDF, type ReceiptSale } from '../../components/pos/ReceiptModal
 import { DEFAULT_RECEIPT_CONFIG, type ReceiptConfig } from '../../types';
 import { ApiError, API_URL } from '../../services/api';
 import { taxLines } from '../../utils/taxBreakdown';
+import { formatNumber } from '../../utils/numberFormat';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 /** Construye un ReceiptConfig a partir de los datos públicos del negocio. */
 function configFrom(inv: PublicInvoice): ReceiptConfig {

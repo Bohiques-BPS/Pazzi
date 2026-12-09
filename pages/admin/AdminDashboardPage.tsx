@@ -4,6 +4,7 @@ import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { API_URL } from '../../services/api';
 import { useCurrency } from '../../hooks/useCurrency';
 import { CashBillIcon, DocumentArrowUpIcon, BriefcaseIcon, ClipboardDocumentListIcon, ShoppingCartIcon, CubeIcon, UserGroupIcon, IdentificationIcon, BuildingStorefrontIcon, Squares2X2Icon, BellIcon, ClockIcon, ChatBubbleLeftRightIcon } from '../../components/icons';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface Overview {
     sales: { today: { total: number; count: number }; month: { total: number; count: number } };
@@ -16,7 +17,7 @@ interface Overview {
 export const AdminDashboardPage: React.FC = () => {
     const { t } = useTranslation();
     const cur = useCurrency();
-    const money = (n: number) => `${cur}${(Number(n) || 0).toFixed(2)}`;
+    const money = (n: number) => `${cur}${formatNumber((Number(n) || 0))}`;
     const [data, setData] = useState<Overview | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');

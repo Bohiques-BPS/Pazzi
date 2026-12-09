@@ -15,6 +15,7 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import type { Product } from '../../types';
 import { XMarkIcon } from '../icons';
+import { formatNumber } from '../../utils/numberFormat';
 
 /**
  * Hoja de devolución a proveedor: crear/editar (proveedor, factura, autorización, artículos con motivo y
@@ -22,7 +23,7 @@ import { XMarkIcon } from '../icons';
  * Solo constancia: no mueve inventario ni cuentas por pagar.
  */
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
 type Line = SupplierReturnItem & { key: string };
 const newKey = () => Math.random().toString(36).slice(2);

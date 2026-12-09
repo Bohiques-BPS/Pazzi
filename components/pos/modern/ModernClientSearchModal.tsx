@@ -4,6 +4,7 @@ import type { Client } from '../../../types';
 import { clientsService } from '../../../services/clients';
 import { ClientAccountModal } from '../../ui/ClientAccountModal';
 import { EyeIcon, MagnifyingGlassIcon } from '../../icons';
+import { formatNumber } from '../../../utils/numberFormat';
 
 /**
  * Seleccionar cliente (caja MODERNA): filas compactas (el doble de clientes a la vista),
@@ -11,7 +12,7 @@ import { EyeIcon, MagnifyingGlassIcon } from '../../icons';
  * pestañas Recientes / Con balance / Con apartado / Todos y teléfonos en un solo formato.
  */
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 /** (787) 000-0000 para números de 10 dígitos (o 11 con el 1 delante); si no, tal cual. */
 export const formatPhone = (p?: string | null) => {
     if (!p) return '';

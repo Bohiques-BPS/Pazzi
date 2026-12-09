@@ -9,6 +9,7 @@ import { ArrowUturnLeftIcon, CreditCardIcon, BanknotesIcon, AthMovilIcon } from 
 import { publicStoreService, type PublicOrderRecord } from '../../services/publicStore';
 import { ApiError } from '../../services/api';
 import { usePublicT } from '../../hooks/usePublicTranslation';
+import { formatNumber } from '../../utils/numberFormat';
 
 
 export const OrderConfirmationPage: React.FC = () => {
@@ -106,7 +107,7 @@ export const OrderConfirmationPage: React.FC = () => {
                     </div>
                     <div className="flex justify-between">
                         <span className="text-neutral-500 dark:text-neutral-400">{t('order.total')}</span>
-                        <span className="font-bold text-lg" style={{color: storePrimaryColor}}>${order.totalAmount.toFixed(2)}</span>
+                        <span className="font-bold text-lg" style={{color: storePrimaryColor}}>${formatNumber(order.totalAmount)}</span>
                     </div>
                 </div>
                 
@@ -125,7 +126,7 @@ export const OrderConfirmationPage: React.FC = () => {
                                     <span className="font-medium text-neutral-600 dark:text-neutral-300">{item.product?.name || t('order.product')}</span>
                                     <span className="text-xs text-neutral-500 dark:text-neutral-400 ml-1">(x{item.quantity})</span>
                                 </div>
-                                <span className="text-neutral-700 dark:text-neutral-200">${(item.unitPrice * item.quantity).toFixed(2)}</span>
+                                <span className="text-neutral-700 dark:text-neutral-200">${formatNumber((item.unitPrice * item.quantity))}</span>
                             </li>
                         ))}
                     </ul>

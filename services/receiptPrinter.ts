@@ -10,6 +10,7 @@ import { shortRef } from '../utils/shortRef';
 import type { ReceiptConfig } from '../types';
 import type { ReceiptSale } from '../components/pos/ReceiptModal';
 import { logoRaster, bytesToBinary, bytesToBase64 } from './escposImage';
+import { formatNumber } from '../utils/numberFormat';
 
 export { listPrinters };
 
@@ -63,7 +64,7 @@ const CUT = '\n\n\n' + GS + 'V' + '\x42' + '\x00';
 
 // Quita acentos/diacríticos → ASCII, para no depender del code page de la impresora.
 const deburr = (s: any) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 function two(l: string, r: string, w: number): string {
     l = deburr(l); r = deburr(r);

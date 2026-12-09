@@ -6,6 +6,7 @@ import { useData } from '../../contexts/DataContext'; // For getting default bra
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { API_URL } from '../../services/api';
 import logo from '../../assets/logo.png';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface ProductCardProps {
     product: Product;
@@ -172,7 +173,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onEdit, onReq
                 <div className="flex items-end justify-between gap-2 mt-3">
                     <div>
                         <p className="text-[11px] uppercase tracking-wide text-neutral-400 dark:text-neutral-500 leading-none mb-1">{t('cmp.productcard.base_price_label') || 'Precio base'}</p>
-                        <p className="text-2xl font-bold text-neutral-900 dark:text-neutral-50 leading-none">${product.unitPrice.toFixed(2)}</p>
+                        <p className="text-2xl font-bold text-neutral-900 dark:text-neutral-50 leading-none">${formatNumber(product.unitPrice)}</p>
                     </div>
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${stockPill.cls}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${stockPill.dot}`} aria-hidden="true" />

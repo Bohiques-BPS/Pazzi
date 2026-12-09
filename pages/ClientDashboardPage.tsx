@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext'; 
 import { BUTTON_SECONDARY_SM_CLASSES } from '../constants'; 
 import { ChatBubbleLeftRightIcon } from '../components/icons'; 
+import { formatNumber } from '../utils/numberFormat';
 
 // This page is currently not used. 
 // CLIENT_ECOMMERCE goes to /store.
@@ -61,7 +62,7 @@ export const ClientDashboardPage: React.FC = () => {
               <li key={o.id} className="bg-white dark:bg-neutral-800 p-4 rounded-lg shadow">
                 <h3 className="font-medium text-primary">Pedido #{o.id.substring(0,8)}</h3>
                 <p className="text-sm text-neutral-500 dark:text-neutral-400">Fecha: {new Date(o.date).toLocaleDateString()}</p>
-                <p className="text-sm text-neutral-500 dark:text-neutral-400">Total: ${o.totalAmount.toFixed(2)}</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Total: ${formatNumber(o.totalAmount)}</p>
                 <p className="text-sm text-neutral-500 dark:text-neutral-400">Estado: {o.status}</p>
               </li>
             ))}

@@ -11,6 +11,7 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettingsContext';
 import { printInvoicePaymentReceipt } from '../../utils/printInvoicePaymentReceipt';
 import type { InvoicePdfBusiness } from '../../utils/invoiceClientPdf';
+import { formatNumber } from '../../utils/numberFormat';
 
 /**
  * Piezas compartidas de Facturas: modales de link/QR, historial de pagos y registro de abono,
@@ -18,7 +19,7 @@ import type { InvoicePdfBusiness } from '../../utils/invoiceClientPdf';
  * Las usan la página de Facturas (POS) y la pestaña Facturación del proyecto.
  */
 
-export const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+export const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 export const publicLink = (token: string) => `${window.location.origin}/pay/${token}`;
 
 export const INVOICE_STATUS: Record<string, { label: string; cls: string }> = {

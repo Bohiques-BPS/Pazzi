@@ -6,6 +6,7 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { ExclamationTriangleIcon } from '../icons';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface SupplierPaymentModalProps {
     isOpen: boolean;
@@ -47,7 +48,7 @@ export const SupplierPaymentModal: React.FC<SupplierPaymentModalProps> = ({
             return;
         }
         if (parsedAmount > pending + 0.01) {
-            setError(t('cmpx.supplierpay.err_exceeds', { amount: pending.toFixed(2) }));
+            setError(t('cmpx.supplierpay.err_exceeds', { amount: formatNumber(pending) }));
             return;
         }
         setSubmitting(true);
@@ -56,7 +57,7 @@ export const SupplierPaymentModal: React.FC<SupplierPaymentModalProps> = ({
                 amount: parsedAmount,
                 note: note.trim() || undefined,
             });
-            toast.success(t('cmpx.supplierpay.recorded', { amount: parsedAmount.toFixed(2), status: res.payment.paymentStatus }));
+            toast.success(t('cmpx.supplierpay.recorded', { amount: formatNumber(parsedAmount), status: res.payment.paymentStatus }));
             onPaid?.(res.order);
             onClose();
         } catch (err) {
@@ -79,15 +80,15 @@ export const SupplierPaymentModal: React.FC<SupplierPaymentModalProps> = ({
                 <div className="text-sm space-y-1 p-3 bg-neutral-50 dark:bg-neutral-700/50 rounded-md">
                     <div className="flex justify-between">
                         <span className="text-neutral-600 dark:text-neutral-300">{t('cmpx.supplierpay.total_order')}</span>
-                        <span>${order.totalCost.toFixed(2)}</span>
+                        <span>${formatNumber(order.totalCost)}</span>
                     </div>
                     <div className="flex justify-between">
                         <span className="text-neutral-600 dark:text-neutral-300">{t('cmpx.supplierpay.paid_to_date')}</span>
-                        <span>${order.amountPaid.toFixed(2)}</span>
+                        <span>${formatNumber(order.amountPaid)}</span>
                     </div>
                     <div className="flex justify-between font-semibold border-t pt-1 mt-1 border-neutral-300 dark:border-neutral-600">
                         <span>{t('cmpx.supplierpay.pending_balance')}</span>
-                        <span className="text-primary">${pending.toFixed(2)}</span>
+                        <span className="text-primary">${formatNumber(pending)}</span>
                     </div>
                 </div>
 

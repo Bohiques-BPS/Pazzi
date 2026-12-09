@@ -8,6 +8,7 @@ import { INPUT_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { useTranslation } from '../../contexts/GlobalSettingsContext'; // Import hook
 import { useSearchParams } from 'react-router-dom';
 import { TaskReports } from '../../components/pm/TaskReports';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface SortConfig<T> {
   key: keyof T | null;
@@ -307,7 +308,7 @@ export const ProjectReportsPage: React.FC = () => {
     const projectCostColumns: TableColumn<ProjectCostReportItem>[] = [
         { header: createSortableHeader('reports.col.project', 'projectName', projectCostSort, setProjectCostSort), accessor: 'projectName' },
         { header: createSortableHeader('reports.col.client', 'clientName', projectCostSort, setProjectCostSort), accessor: 'clientName' },
-        { header: createSortableHeader('reports.col.est_cost', 'estimatedCost', projectCostSort, setProjectCostSort), accessor: item => `$${item.estimatedCost.toFixed(2)}`, className: 'text-right' },
+        { header: createSortableHeader('reports.col.est_cost', 'estimatedCost', projectCostSort, setProjectCostSort), accessor: item => `$${formatNumber(item.estimatedCost)}`, className: 'text-right' },
         { header: createSortableHeader('common.status', 'projectStatus', projectCostSort, setProjectCostSort), accessor: 'projectStatus' },
     ];
     const completedProjectColumns: TableColumn<CompletedProjectReportItem>[] = [

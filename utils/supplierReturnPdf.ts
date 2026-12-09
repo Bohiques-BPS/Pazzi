@@ -1,13 +1,14 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { SR_REASON_LABEL, SR_STATUS_LABEL, type SupplierReturn } from '../services/supplierReturns';
+import { formatNumber } from './numberFormat';
 
 /** Hoja de devolución a proveedor (PDF): datos del negocio y del proveedor, artículos, total y firmas. */
 export function printSupplierReturn(r: SupplierReturn, biz: { businessName?: string; address?: string; phone?: string }, supplier?: { contactName?: string | null; phone?: string | null; email?: string | null } | null) {
     const doc = new jsPDF({ unit: 'pt', format: 'letter' });
     const M = 40;
     const W = doc.internal.pageSize.getWidth();
-    const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+    const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
     let y = M;
 
     doc.setFont('helvetica', 'bold'); doc.setFontSize(16);

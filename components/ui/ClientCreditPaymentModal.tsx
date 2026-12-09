@@ -7,8 +7,9 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const METHODS = ['Efectivo', 'Tarjeta', 'ATH Móvil', 'Cheque', 'Transferencia'];
 

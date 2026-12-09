@@ -5,6 +5,7 @@ import { authService } from '../../services/auth';
 import { PasswordInput } from '../ui/PasswordInput';
 import { ApiError } from '../../services/api';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface DiscountAuthModalProps {
     isOpen: boolean;
@@ -47,7 +48,7 @@ export const DiscountAuthModal: React.FC<DiscountAuthModalProps> = ({ isOpen, on
         // Precio final: se convierte en el descuento fijo equivalente (base − precio final).
         if (discountType === 'final') {
             if (isNaN(value) || value < 0) { setError('Escribe el precio final.'); return; }
-            if (!hasBase || value >= baseAmount!) { setError(`El precio final debe ser menor que $${(baseAmount || 0).toFixed(2)}.`); return; }
+            if (!hasBase || value >= baseAmount!) { setError(`El precio final debe ser menor que ${formatNumber(baseAmount || 0)}.`); return; }
         } else if (isNaN(value) || value <= 0) {
             setError(t('cmpx.discount.err_value'));
             return;
@@ -102,8 +103,8 @@ export const DiscountAuthModal: React.FC<DiscountAuthModalProps> = ({ isOpen, on
                     />
                     {discountType === 'final' && hasBase && (
                         <p className="text-xs text-neutral-500 mt-1">
-                            Precio actual ${baseAmount!.toFixed(2)}
-                            {discountValue !== '' && finalDiscount > 0 && <> · descuento de <b>${finalDiscount.toFixed(2)}</b></>}
+                            Precio actual ${formatNumber(baseAmount!)}
+                            {discountValue !== '' && finalDiscount > 0 && <> · descuento de <b>${formatNumber(finalDiscount)}</b></>}
                         </p>
                     )}
                 </div>

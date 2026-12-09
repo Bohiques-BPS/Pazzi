@@ -42,6 +42,7 @@ import { PunchModal } from '../../components/pos/PunchModal';
 import { productsService } from '../../services/products';
 import { newBundleKey } from '../../utils/bundles';
 import { BundleCartHeader, isBundleGroupStart } from '../../components/pos/BundleCartHeader';
+import { formatNumber } from '../../utils/numberFormat';
 
 // Precio manual: la caja pide el precio al agregar productos/variantes con "Pedir precio manual al vender".
 // Poner en false para apagarlo en todas las cajas (se agregan con su precio base).
@@ -516,7 +517,7 @@ export function useCashierController() {
     const handleShiftOpened = (session: CajaSession) => {
         setCurrentSession(session);
         setActiveModal(null);
-        toast.success(t('posx.cashier.shift_opened', { amount: session.openingFloat.toFixed(2) }));
+        toast.success(t('posx.cashier.shift_opened', { amount: formatNumber(session.openingFloat) }));
     };
 
     const handleSwitchUser = async (employee: User, pass: string): Promise<boolean> => {
@@ -1138,7 +1139,7 @@ export function useCashierController() {
                 unitPrice: price,
                 priceOverride: { originalPrice: item.priceOverride?.originalPrice ?? item.unitPrice, authorizedBy: operatorName || 'Cajero' },
             } : item));
-            toast.success(`Precio cambiado a $${price.toFixed(2)}`);
+            toast.success(`Precio cambiado a $${formatNumber(price)}`);
             return;
         }
         setPendingPrice({ id, price });
@@ -1154,7 +1155,7 @@ export function useCashierController() {
                 unitPrice: pendingPrice.price,
                 priceOverride: { originalPrice: item.priceOverride?.originalPrice ?? item.unitPrice, authorizedBy: who },
             } : item));
-            toast.success(`Precio cambiado a $${pendingPrice.price.toFixed(2)} (autorizó ${who})`);
+            toast.success(`Precio cambiado a $${formatNumber(pendingPrice.price)} (autorizó ${who})`);
             setPendingPrice(null);
             setActiveModal(null);
             return true;
@@ -1238,8 +1239,8 @@ export function useCashierController() {
         if (balance + creditCharge > limit + 0.01) {
             const available = Math.max(0, limit - balance);
             return t('posx.cashier.credit_limit_exceeded', {
-                limit: limit.toFixed(2), balance: balance.toFixed(2), available: available.toFixed(2), charge: creditCharge.toFixed(2),
-            }) || `Esta venta a crédito excede el límite del cliente. Límite: $${limit.toFixed(2)}, saldo: $${balance.toFixed(2)}, disponible: $${available.toFixed(2)}.`;
+                limit: formatNumber(limit), balance: formatNumber(balance), available: formatNumber(available), charge: formatNumber(creditCharge),
+            }) || `Esta venta a crédito excede el límite del cliente. Límite: $${formatNumber(limit)}, saldo: $${formatNumber(balance)}, disponible: $${formatNumber(available)}.`;
         }
         return '';
     };
@@ -1596,7 +1597,7 @@ export function useCashierController() {
                 // La devolución cuenta en el cuadre de ESTA caja (no en la de la venta original).
                 cajaId: selectedCajaId || null,
             });
-            toast.success(result.message || t('posx.cashier.return_processed', { amount: result.refundAmount.toFixed(2) }));
+            toast.success(result.message || t('posx.cashier.return_processed', { amount: formatNumber(result.refundAmount) }));
             // Resultado del reembolso automático por AgilPay, si aplicó.
             if (result.agilpayRefund) {
                 if (result.agilpayRefund.ok) toast.success(`AgilPay: ${result.agilpayRefund.message}`);
@@ -2477,7 +2478,7 @@ export const CashierModals: React.FC<{ c: CashierController; variant?: 'classic'
                     aria-label={t('posx.cashier.change_overlay_title')}
                 >
                     <p className="text-3xl sm:text-5xl font-semibold text-white/90 mb-4">{t('posx.cashier.change_overlay_title')}</p>
-                    <p className="text-[24vw] sm:text-[16rem] leading-none font-extrabold text-green-400 tabular-nums drop-shadow-lg">${changeOverlay.toFixed(2)}</p>
+                    <p className="text-[24vw] sm:text-[16rem] leading-none font-extrabold text-green-400 tabular-nums drop-shadow-lg">${formatNumber(changeOverlay)}</p>
                     <p className="mt-8 text-xl sm:text-2xl text-white/80">{t('posx.cashier.change_overlay_dismiss')}</p>
                 </div>
             )}
@@ -2591,7 +2592,7 @@ export const CashierModals: React.FC<{ c: CashierController; variant?: 'classic'
                             {variationProduct?.name}
                             <span className="text-xs font-normal text-neutral-500 ml-1">{t('posx.cashier.base_product')}</span>
                         </span>
-                        <span className="font-semibold text-primary">${(Number(variationProduct?.unitPrice) || 0).toFixed(2)}</span>
+                        <span className="font-semibold text-primary">${formatNumber((Number(variationProduct?.unitPrice) || 0))}</span>
                     </button>
 
                     {(variationProduct?.variations?.length ?? 0) > 0 && (
@@ -2612,7 +2613,7 @@ export const CashierModals: React.FC<{ c: CashierController; variant?: 'classic'
                                 <span className="font-medium text-neutral-800 dark:text-neutral-100">
                                     {v.name}{v.sku ? <span className="text-xs text-neutral-400 ml-1">({v.sku})</span> : null}
                                 </span>
-                                <span className="font-semibold text-primary">${(Number(v.unitPrice) || 0).toFixed(2)}</span>
+                                <span className="font-semibold text-primary">${formatNumber((Number(v.unitPrice) || 0))}</span>
                             </button>
                         ))}
                     </div>
@@ -2636,7 +2637,7 @@ export const CashierModals: React.FC<{ c: CashierController; variant?: 'classic'
                 onClose={() => { setActiveModal(null); setPendingPrice(null); }}
                 onConfirm={handleConfirmPriceChange}
                 title="Autorizar cambio de precio"
-                message={pendingPrice ? `Para cambiar el precio a $${pendingPrice.price.toFixed(2)} se necesita el PIN del gerente.` : ''}
+                message={pendingPrice ? `Para cambiar el precio a $${formatNumber(pendingPrice.price)} se necesita el PIN del gerente.` : ''}
             />
             {selectedCajaId && (
                 <EndShiftModal
@@ -3152,18 +3153,18 @@ export const POSCashierPage: React.FC = () => {
                                                 <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
                                                     {item.discount ? (
                                                         <>
-                                                            <span className="text-xs text-gray-400 line-through">${item.unitPrice.toFixed(2)}</span>
+                                                            <span className="text-xs text-gray-400 line-through">${formatNumber(item.unitPrice)}</span>
                                                             <span className="text-sm sm:text-base font-bold text-neutral-800 dark:text-neutral-100">
-                                                                ${ (item.discount.type === 'percentage' 
+                                                                ${formatNumber(item.discount.type === 'percentage' 
                                                                     ? item.unitPrice * (1 - item.discount.value / 100) 
-                                                                    : item.unitPrice - item.discount.value).toFixed(2) }
+                                                                    : item.unitPrice - item.discount.value)}
                                                             </span>
                                                             <span className="text-[10px] font-bold px-1 py-0.5 rounded bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 border border-green-200 dark:border-green-700 whitespace-nowrap">
-                                                                -{item.discount.type === 'percentage' ? `${item.discount.value}%` : `$${item.discount.value.toFixed(2)}`}
+                                                                -{item.discount.type === 'percentage' ? `${item.discount.value}%` : `$${formatNumber(item.discount.value)}`}
                                                             </span>
                                                         </>
                                                     ) : (
-                                                        <span className="text-xs sm:text-base text-neutral-500">${item.unitPrice.toFixed(2)} /u{item.priceOverride && <span className="ml-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400" title={`Precio original $${item.priceOverride.originalPrice.toFixed(2)} · autorizó ${item.priceOverride.authorizedBy}`}>· precio cambiado</span>}</span>
+                                                        <span className="text-xs sm:text-base text-neutral-500">${formatNumber(item.unitPrice)} /u{item.priceOverride && <span className="ml-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400" title={`Precio original $${formatNumber(item.priceOverride.originalPrice)} · autorizó ${item.priceOverride.authorizedBy}`}>· precio cambiado</span>}</span>
                                                     )}
                                                 </div>
                                             </div>
@@ -3182,9 +3183,9 @@ export const POSCashierPage: React.FC = () => {
                                                 />
                                             </div>
                                             <div className="text-right font-semibold text-base sm:text-lg min-w-[80px]">
-                                                ${( (item.discount 
+                                                ${formatNumber(( (item.discount 
                                                     ? (item.discount.type === 'percentage' ? item.unitPrice * (1 - item.discount.value/100) : item.unitPrice - item.discount.value) 
-                                                    : item.unitPrice) * item.quantity).toFixed(2)}
+                                                    : item.unitPrice) * item.quantity))}
                                             </div>
                                             <div className="flex items-center justify-end gap-x-0.5 sm:gap-x-1">
                                                 <button 
@@ -3229,14 +3230,14 @@ export const POSCashierPage: React.FC = () => {
                             </button>
                             <div className="flex justify-end items-center gap-2 sm:gap-4 text-sm sm:text-lg">
                                 <span className="text-neutral-500">{t('pos.subtotal')}:</span>
-                                <span className="font-medium w-24 sm:w-32">${subtotal.toFixed(2)}</span>
+                                <span className="font-medium w-24 sm:w-32">${formatNumber(subtotal)}</span>
                             </div>
                         </div>
                         
                         {globalDiscountAmount > 0 && (
                             <div className="flex justify-end items-center gap-2 sm:gap-4 text-sm sm:text-lg text-red-600 dark:text-red-400">
                                 <span>{t('posx.cashier.global_discount')}:</span>
-                                <span className="font-medium w-24 sm:w-32">-${globalDiscountAmount.toFixed(2)}</span>
+                                <span className="font-medium w-24 sm:w-32">-${formatNumber(globalDiscountAmount)}</span>
                             </div>
                         )}
 
@@ -3245,19 +3246,19 @@ export const POSCashierPage: React.FC = () => {
                                 {taxState > 0 && (
                                     <div className="flex justify-end items-center gap-2 sm:gap-4 text-sm sm:text-lg">
                                         <span className="text-neutral-500">{t('posx.cashier.sut_state')}:</span>
-                                        <span className="font-medium w-24 sm:w-32">${taxState.toFixed(2)}</span>
+                                        <span className="font-medium w-24 sm:w-32">${formatNumber(taxState)}</span>
                                     </div>
                                 )}
                                 {taxMunicipal > 0 && (
                                     <div className="flex justify-end items-center gap-2 sm:gap-4 text-sm sm:text-lg">
                                         <span className="text-neutral-500">{t('posx.cashier.sut_municipal')}:</span>
-                                        <span className="font-medium w-24 sm:w-32">${taxMunicipal.toFixed(2)}</span>
+                                        <span className="font-medium w-24 sm:w-32">${formatNumber(taxMunicipal)}</span>
                                     </div>
                                 )}
                                 {taxReduced > 0 && (
                                     <div className="flex justify-end items-center gap-2 sm:gap-4 text-sm sm:text-lg">
                                         <span className="text-neutral-500">{t('posx.cashier.sut_reduced')}:</span>
-                                        <span className="font-medium w-24 sm:w-32">${taxReduced.toFixed(2)}</span>
+                                        <span className="font-medium w-24 sm:w-32">${formatNumber(taxReduced)}</span>
                                     </div>
                                 )}
                                 {/* Si no se cobró IVU (caja sin IVU o todo exento), mostrarlo igual en $0.00. */}
@@ -3271,12 +3272,12 @@ export const POSCashierPage: React.FC = () => {
                         ) : (
                             <div className="flex justify-end items-center gap-2 sm:gap-4 text-sm sm:text-lg">
                                 <span className="text-neutral-500">{t('pos.tax')}: {tax <= 0 && !isCurrentCajaApplyIVU && <span className="text-xs text-amber-600 dark:text-amber-400">(Exento)</span>}</span>
-                                <span className="font-medium w-24 sm:w-32">${tax.toFixed(2)}</span>
+                                <span className="font-medium w-24 sm:w-32">${formatNumber(tax)}</span>
                             </div>
                         )}
                         <div className="flex justify-end items-center gap-2 sm:gap-4 text-lg sm:text-2xl font-bold pt-2 border-t dark:border-neutral-600">
                             <span className="text-[#00897B]">{t('pos.total')}:</span>
-                            <span className="w-24 sm:w-32 text-[#00897B]">${total.toFixed(2)}</span>
+                            <span className="w-24 sm:w-32 text-[#00897B]">${formatNumber(total)}</span>
                         </div>
                     </div>
                 </div>

@@ -12,6 +12,7 @@ import { toast } from 'react-hot-toast';
 import { productsService } from '../../services/products';
 import { ApiError } from '../../services/api';
 import { StockAdjustmentModal } from '../../components/forms/StockAdjustmentModal';
+import { formatNumber } from '../../utils/numberFormat';
 
 export const ClientProductsPage: React.FC = () => {
     const { currentUser } = useAuth();
@@ -106,7 +107,7 @@ export const ClientProductsPage: React.FC = () => {
         { header: 'Nombre', accessor: 'name' },
         { header: 'SKUs', accessor: (p) => p.skus?.join(', ') || 'N/A' },
         { header: 'Categoría', accessor: 'category' },
-        { header: 'Precio', accessor: (p) => `$${p.unitPrice.toFixed(2)}` },
+        { header: 'Precio', accessor: (p) => `$${formatNumber(p.unitPrice)}` },
         // { header: 'Stock', accessor: 'stock' }, // Removed stock
         { header: 'IVU', accessor: (p) => p.ivuRate ? `${(p.ivuRate * 100).toFixed(0)}%` : 'N/A' },
     ];

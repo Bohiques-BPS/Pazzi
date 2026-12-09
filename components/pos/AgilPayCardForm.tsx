@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { paymentsService } from '../../services/payments';
 import { ApiError } from '../../services/api';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 export interface AgilPayCardData {
     card: string;
@@ -99,7 +100,7 @@ export const AgilPayCardForm: React.FC<AgilPayCardFormProps> = ({ amount, tax, c
 
     return (
         <div className="pt-2 space-y-2 border border-neutral-200 dark:border-neutral-600 rounded-md p-3">
-            <div className="text-sm font-medium text-neutral-700 dark:text-neutral-200">{t('cmpx.agilpay.title', { amount: amount.toFixed(2) })}</div>
+            <div className="text-sm font-medium text-neutral-700 dark:text-neutral-200">{t('cmpx.agilpay.title', { amount: formatNumber(amount) })}</div>
             <input type="text" inputMode="numeric" value={card} onChange={e => onCard(e.target.value)} placeholder={t('cmpx.agilpay.card_ph')} className={inputCls} autoComplete="off" />
             <div className="grid grid-cols-3 gap-2">
                 <input type="text" inputMode="numeric" value={expiry} onChange={e => onExpiry(e.target.value)} placeholder={t('cmpx.agilpay.expiry_ph')} className={inputCls} autoComplete="off" />
@@ -108,7 +109,7 @@ export const AgilPayCardForm: React.FC<AgilPayCardFormProps> = ({ amount, tax, c
             </div>
             {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
             <button type="button" onClick={charge} disabled={charging} className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold py-2 rounded-md">
-                {charging ? t('cmpx.agilpay.processing') : t('cmpx.agilpay.charge', { amount: amount.toFixed(2) })}
+                {charging ? t('cmpx.agilpay.processing') : t('cmpx.agilpay.charge', { amount: formatNumber(amount) })}
             </button>
         </div>
     );

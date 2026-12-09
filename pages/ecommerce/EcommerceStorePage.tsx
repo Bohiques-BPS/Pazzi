@@ -11,6 +11,7 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { usePublicT } from '../../hooks/usePublicTranslation';
 import { useAuth } from '../../contexts/AuthContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 // Hash estable a partir del id, para "ratings"/"vendidos" consistentes por producto.
 const hashId = (id: string): number => {
@@ -54,8 +55,8 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
                 <div className="p-2 flex flex-col flex-grow">
                     <h3 className="text-xs text-neutral-700 dark:text-neutral-200 line-clamp-2 leading-tight mb-1" title={product.name}>{product.name}</h3>
                     <div className="flex items-baseline gap-1 mt-auto">
-                        <span className="text-lg font-extrabold" style={{ color: '#f43f5e' }}>${price.toFixed(2)}</span>
-                        <span className="text-[11px] text-neutral-400 line-through">${original.toFixed(2)}</span>
+                        <span className="text-lg font-extrabold" style={{ color: '#f43f5e' }}>${formatNumber(price)}</span>
+                        <span className="text-[11px] text-neutral-400 line-through">${formatNumber(original)}</span>
                     </div>
                     <p className="text-[10px] text-neutral-400 mb-1.5">{sold.toLocaleString()} {t('store.sold') || 'vendidos'}</p>
                     {showCart && (
@@ -84,7 +85,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
                         <span className="text-amber-400 text-[11px] leading-none">{'★'.repeat(Math.round(rating))}<span className="text-neutral-300">{'★'.repeat(5 - Math.round(rating))}</span></span>
                         <span className="text-[10px] text-neutral-400">({reviews})</span>
                     </div>
-                    <p className="text-lg font-bold text-neutral-900 dark:text-neutral-50 mt-auto">${price.toFixed(2)}{onSale && <span className="ml-1.5 text-[11px] font-normal text-neutral-400 line-through">${basePrice.toFixed(2)}</span>}</p>
+                    <p className="text-lg font-bold text-neutral-900 dark:text-neutral-50 mt-auto">${formatNumber(price)}{onSale && <span className="ml-1.5 text-[11px] font-normal text-neutral-400 line-through">${formatNumber(basePrice)}</span>}</p>
                     {freeShip && <p className="text-[10px] font-semibold" style={{ color: '#16a34a' }}>{t('store.free_shipping') || 'Envío gratis'}</p>}
                     {showCart && (
                         <button onClick={() => onAddToCart(product)} className="mt-1.5 w-full text-neutral-900 text-xs font-semibold py-1.5 rounded-full border border-neutral-300 hover:brightness-95" style={{ backgroundColor: acc }}>
@@ -105,7 +106,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
                 </div>
                 <div className="pt-4 pb-2 px-2 flex flex-col flex-grow">
                     <h3 className="text-sm font-medium tracking-wide uppercase text-neutral-800 dark:text-neutral-100 mb-1" title={product.name}>{product.name}</h3>
-                    <p className="text-base mt-auto mb-3" style={{ color: storePrimaryColor }}>${price.toFixed(2)}{onSale && <span className="ml-1.5 text-xs text-neutral-400 line-through">${basePrice.toFixed(2)}</span>}</p>
+                    <p className="text-base mt-auto mb-3" style={{ color: storePrimaryColor }}>${formatNumber(price)}{onSale && <span className="ml-1.5 text-xs text-neutral-400 line-through">${formatNumber(basePrice)}</span>}</p>
                     {showCart && (
                         <button onClick={() => onAddToCart(product)} className="mx-auto px-6 py-2 text-xs font-semibold tracking-widest uppercase border transition-colors hover:text-white" style={{ borderColor: storePrimaryColor, color: storePrimaryColor }}
                             onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = storePrimaryColor; }}
@@ -126,7 +127,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                         <h3 className="text-sm text-neutral-800 dark:text-neutral-100 truncate" title={product.name}>{product.name}</h3>
-                        <p className="text-sm text-neutral-500 mt-0.5">${price.toFixed(2)}{onSale && <span className="ml-1.5 text-xs text-neutral-400 line-through">${basePrice.toFixed(2)}</span>}</p>
+                        <p className="text-sm text-neutral-500 mt-0.5">${formatNumber(price)}{onSale && <span className="ml-1.5 text-xs text-neutral-400 line-through">${formatNumber(basePrice)}</span>}</p>
                     </div>
                     {showCart && (
                         <button onClick={() => onAddToCart(product)} className="text-xs font-medium underline underline-offset-4 whitespace-nowrap flex-shrink-0" style={{ color: storePrimaryColor }}>
@@ -146,7 +147,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
                 <h3 className="text-lg font-semibold text-neutral-800 dark:text-neutral-100 mb-1 truncate" title={product.name}>{product.name}</h3>
                 <p className="text-sm text-neutral-600 dark:text-neutral-300 mb-2 line-clamp-2 flex-grow">{product.description || t('store.no_description')}</p>
                 <div className="flex justify-between items-center mt-auto">
-                    <p className="text-xl font-bold" style={{ color: storePrimaryColor }}>${price.toFixed(2)}{onSale && <span className="ml-1.5 text-sm font-normal text-neutral-400 line-through">${basePrice.toFixed(2)}</span>}</p>
+                    <p className="text-xl font-bold" style={{ color: storePrimaryColor }}>${formatNumber(price)}{onSale && <span className="ml-1.5 text-sm font-normal text-neutral-400 line-through">${formatNumber(basePrice)}</span>}</p>
                     {showCart && (
                         <button
                             onClick={() => onAddToCart(product)}
@@ -463,7 +464,7 @@ export const EcommerceStorePage: React.FC = () => {
                             <img src={product.imageUrl || 'https://via.placeholder.com/120'} alt={product.name} className="w-24 h-24 object-cover rounded-md flex-shrink-0" />
                             <div className="flex-1 min-w-0">
                                 <h3 className="font-semibold text-neutral-800 dark:text-neutral-100">{product.name}</h3>
-                                <p className="text-lg font-bold mt-1" style={{ color: storePrimaryColor }}>{t('store.from') || 'Desde'} ${product.unitPrice.toFixed(2)}</p>
+                                <p className="text-lg font-bold mt-1" style={{ color: storePrimaryColor }}>{t('store.from') || 'Desde'} ${formatNumber(product.unitPrice)}</p>
                                 <p className="text-xs text-neutral-500 mt-1">{t('store.min_order') || 'Pedido mínimo'}: 1 · {t('store.supplier') || 'Proveedor'}: {storeSettings.storeName}</p>
                             </div>
                             <div className="flex flex-col gap-2 flex-shrink-0 w-full sm:w-40">
@@ -536,7 +537,7 @@ export const EcommerceStorePage: React.FC = () => {
                                 <img src={item.imageUrl || 'https://picsum.photos/seed/cartitem/50/50'} alt={item.name} className="w-12 h-12 object-cover rounded mr-3"/>
                                 <div className="flex-grow">
                                     <p className="text-sm font-medium text-neutral-700 dark:text-neutral-200 truncate">{item.name}</p>
-                                    <p className="text-xs text-neutral-500 dark:text-neutral-400">${item.unitPrice.toFixed(2)} x {item.quantity}</p>
+                                    <p className="text-xs text-neutral-500 dark:text-neutral-400">${formatNumber(item.unitPrice)} x {item.quantity}</p>
                                 </div>
                                 <div className="flex items-center">
                                      <input 
@@ -558,7 +559,7 @@ export const EcommerceStorePage: React.FC = () => {
                     <div className="p-4 border-t border-neutral-200 dark:border-neutral-700">
                         <div className="flex justify-between items-center mb-3">
                             <p className="text-lg font-semibold text-neutral-700 dark:text-neutral-200">{t('store.total')}:</p>
-                            <p className="text-xl font-bold" style={{color: storePrimaryColor}}>${cartTotal.toFixed(2)}</p>
+                            <p className="text-xl font-bold" style={{color: storePrimaryColor}}>${formatNumber(cartTotal)}</p>
                         </div>
                         <button 
                             onClick={handleCheckout} 

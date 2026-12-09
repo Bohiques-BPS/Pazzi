@@ -3,6 +3,7 @@ import { Modal } from '../Modal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, inputFormStyle } from '../../constants';
 import { deliveriesService, type DeliveryInput } from '../../services/deliveries';
 import { matchZone, suggestedFee, type DeliveryPricing } from '../../utils/deliveryPricing';
+import { formatNumber } from '../../utils/numberFormat';
 
 /** Mañana en "YYYY-MM-DD" (hora local), fecha por defecto de una entrega nueva. */
 export const tomorrowYmd = () => {
@@ -175,7 +176,7 @@ export const DeliverySetupModal: React.FC<{
                                     <label className={label}>Zona</label>
                                     <select value={zoneId} onChange={e => { setZoneId(e.target.value); setZoneTouched(true); setPriceTouched(false); }} className={inputFormStyle}>
                                         <option value="">— Escoja la zona —</option>
-                                        {pricing.zones.map(z => <option key={z.id} value={z.id}>{z.name} · ${z.price.toFixed(2)}</option>)}
+                                        {pricing.zones.map(z => <option key={z.id} value={z.id}>{z.name} · ${formatNumber(z.price)}</option>)}
                                     </select>
                                 </div>
                             )}
@@ -187,11 +188,11 @@ export const DeliverySetupModal: React.FC<{
                                         <input type="number" min={0} step="0.01" value={price} onChange={e => { setPrice(e.target.value); setPriceTouched(true); }} placeholder="0.00" className={`${inputFormStyle} pl-6`} />
                                     </div>
                                 ) : (
-                                    <div className="h-10 flex items-center text-lg font-bold">${(parseFloat(price) || 0).toFixed(2)}</div>
+                                    <div className="h-10 flex items-center text-lg font-bold">${formatNumber((parseFloat(price) || 0))}</div>
                                 )}
                             </div>
                         </div>
-                        {suggestion?.free && <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mt-2">Entrega gratis: la compra pasa de ${pricing.freeOver?.toFixed(2)}.</p>}
+                        {suggestion?.free && <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mt-2">Entrega gratis: la compra pasa de ${formatNumber(pricing.freeOver)}.</p>}
                         <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-2">Se suma al total de la venta como la línea "{suggestion?.label || 'Entrega'}"{pricing.taxable ? ' (con IVU)' : ' (sin IVU)'}.</p>
                     </div>
                 )}

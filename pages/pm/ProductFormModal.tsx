@@ -26,6 +26,7 @@ import { BundleItemsEditor } from '../../components/products/BundleItemsEditor';
 import { ProductSuppliersPanel } from '../../components/products/ProductSuppliersPanel';
 import { usePermissions } from '../../hooks/usePermissions';
 import { bundleTotal } from '../../utils/bundles';
+import { formatNumber } from '../../utils/numberFormat';
 
 // Subset del productSchema centrado en los campos que el form maneja directamente.
 // La validación de business (sucursales activas, fecha range, etc.) sigue en validateForm.
@@ -787,7 +788,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                                 </div>
                                 {formData.salePrice != null && Number(formData.salePrice) > 0 && Number(formData.salePrice) < Number(formData.unitPrice) && (
                                     <p className="text-xs text-green-600 dark:text-green-400">
-                                        {t('product.sale.preview')}: ${Number(formData.salePrice).toFixed(2)} ({t('product.sale.before')} ${Number(formData.unitPrice).toFixed(2)})
+                                        {t('product.sale.preview')}: ${formatNumber(Number(formData.salePrice))} ({t('product.sale.before')} ${formatNumber(Number(formData.unitPrice))})
                                         {!saleHasEnd && ` · ${t('product.sale.no_end')}`}
                                     </p>
                                 )}
@@ -1179,7 +1180,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                                             </div>
                                             <p className="text-xs text-neutral-500 dark:text-neutral-400 md:col-span-2">
                                                 {formData.costPrice
-                                                    ? <>{t('pmx.product.cost_colon')} <strong>${(formData.costPrice || 0).toFixed(2)}</strong>. {t('pmx.product.margin_auto_hint', { ex: ((formData.costPrice || 0) * 1.1).toFixed(2) })}</>
+                                                    ? <>{t('pmx.product.cost_colon')} <strong>${formatNumber((formData.costPrice || 0))}</strong>. {t('pmx.product.margin_auto_hint', { ex: ((formData.costPrice || 0) * 1.1).toFixed(2) })}</>
                                                     : <>{t('pmx.product.define_cost_pre')} <strong>{t('product.field.cost')}</strong> {t('pmx.product.define_cost_post')}</>}
                                             </p>
                                         </div>
@@ -1193,7 +1194,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                                                         <span>{pl.levelName}</span>
                                                         <div className="flex items-center gap-4">
                                                             <span className="font-semibold">
-                                                                ${pl.price.toFixed(2)}
+                                                                ${formatNumber(pl.price)}
                                                                 {(formData.costPrice || 0) > 0 && (
                                                                     <span className="ml-1 text-xs font-normal text-green-600 dark:text-green-400">
                                                                         ({(((pl.price / (formData.costPrice || 1)) - 1) * 100).toFixed(1)}%)
@@ -1262,7 +1263,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                                                                 <input type="checkbox" checked={!!v.manualPrice} onChange={() => handleToggleVariationManual(v.id)} className="h-3.5 w-3.5" />
                                                                 {t('product.field.manual_price_short')}
                                                             </label>
-                                                            <span className="font-semibold">${v.unitPrice.toFixed(2)}</span>
+                                                            <span className="font-semibold">${formatNumber(v.unitPrice)}</span>
                                                             <button type="button" onClick={() => handleRemoveVariation(v.id)} className="text-red-500 hover:text-red-700"><TrashIconMini/></button>
                                                         </div>
                                                     </li>

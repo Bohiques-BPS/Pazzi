@@ -9,11 +9,12 @@ import { toast } from '../../hooks/useToast';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSES } from '../../constants';
 import { PrinterIcon, EnvelopeIcon } from '../icons';
 import { formatDate } from '../../utils/dateFormat';
+import { formatNumber } from '../../utils/numberFormat';
 
 type Mode = 'general' | 'selected';
 type Preset = 'all' | 'month' | 'lastMonth' | '3m' | 'year' | 'custom';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const pad = (n: number) => String(n).padStart(2, '0');
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fmt = (d: string | null) => (d ? formatDate(d) : '—');

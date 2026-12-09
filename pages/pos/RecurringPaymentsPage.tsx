@@ -17,8 +17,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { RecurringEmailTemplateModal } from '../../components/pos/RecurringEmailTemplateModal';
 import { ProjectSelectForClient } from '../../components/pos/ProjectSelectForClient';
 import { buildInvoiceTaxContext, productTaxRate as prodRate } from '../../utils/invoiceTax';
+import { formatNumber } from '../../utils/numberFormat';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 // Los *_LABEL guardan CLAVES i18n; se resuelven con t() al renderizar.
 const INTERVAL_LABEL: Record<string, string> = { daily: 'posx.recurring.interval.daily', weekly: 'posx.recurring.interval.weekly', biweekly: 'posx.recurring.interval.biweekly', monthly: 'posx.recurring.interval.monthly', quarterly: 'posx.recurring.interval.quarterly', annual: 'posx.recurring.interval.annual' };
 const STATUS_LABEL: Record<string, string> = { active: 'posx.recurring.status.active', paused: 'posx.recurring.status.paused', cancelled: 'posx.recurring.status.cancelled', completed: 'posx.recurring.status.completed', pending_card: 'posx.recurring.status.pending_card' };
@@ -881,7 +882,7 @@ export const RecurringPaymentsPage: React.FC = () => {
             <Modal isOpen={!!sendEnrollFor} onClose={() => setSendEnrollFor(null)} title="Enviar enlace de enrolamiento" size="sm">
                 <div className="space-y-3">
                     <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                        Le llegará a <strong>{sendEnrollFor?.clientName || 'el cliente'}</strong> un correo con el botón <strong>"Autorizar pago recurrente"</strong>. Al abrirlo, el cliente ingresa su tarjeta y se hace el primer cobro de <strong>${(sendEnrollFor?.amount ?? 0).toFixed(2)}</strong>.
+                        Le llegará a <strong>{sendEnrollFor?.clientName || 'el cliente'}</strong> un correo con el botón <strong>"Autorizar pago recurrente"</strong>. Al abrirlo, el cliente ingresa su tarjeta y se hace el primer cobro de <strong>${formatNumber((sendEnrollFor?.amount ?? 0))}</strong>.
                     </p>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400">
                         Revisa que el correo sea el correcto antes de enviarlo.
@@ -941,7 +942,7 @@ export const RecurringPaymentsPage: React.FC = () => {
                         )}
                         <p>{chargeConfirm.rp.mode === 'invoice_link' ? t('posx.recurring.confirmCharge.invoiceMessage') : t('posx.recurring.confirmCharge.message')}</p>
                         <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                            <span translate="no">{chargeConfirm.rp.clientName || ''} ·<strong>${Number(chargeConfirm.rp.amount || 0).toFixed(2)}</strong>{chargeConfirm.rp.mode !== 'invoice_link' && chargeConfirm.rp.cardLast4 ? ` · •••• ${chargeConfirm.rp.cardLast4}` : ''}</span>
+                            <span translate="no">{chargeConfirm.rp.clientName || ''} ·<strong>${formatNumber(Number(chargeConfirm.rp.amount || 0))}</strong>{chargeConfirm.rp.mode !== 'invoice_link' && chargeConfirm.rp.cardLast4 ? ` · •••• ${chargeConfirm.rp.cardLast4}` : ''}</span>
                         </p>
                     </div>
                 ) : ''}

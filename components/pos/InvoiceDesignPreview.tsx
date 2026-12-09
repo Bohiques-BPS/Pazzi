@@ -2,6 +2,7 @@ import React from 'react';
 import { taxLines } from '../../utils/taxBreakdown';
 import { lineDiscount, discountLabel } from '../../utils/invoiceTotals';
 import { logoScaleOf } from '../../utils/logoScale';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface DesignLike {
     template?: string;
@@ -47,7 +48,7 @@ export const InvoiceDesignPreview: React.FC<Props> = ({ design, business, client
     const title = d.title || 'FACTURA';
     const footer = d.footerText || '¡Gracias por su preferencia!';
     const L = (k: string, dflt: string) => (d.labels && d.labels[k]) || dflt;
-    const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+    const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
     const rows = items.filter(it => it.name.trim());
     const paid = Math.min(total, Math.max(0, amountPaid || 0));
 

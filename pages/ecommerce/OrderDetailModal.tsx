@@ -6,6 +6,7 @@ import { Modal } from '../../components/Modal'; // Adjusted path
 import { BUTTON_SECONDARY_SM_CLASSES, BUTTON_CLOSE_SM_CLASSES } from '../../constants'; // Adjusted path
 import { CreditCardIcon, BanknotesIcon, AthMovilIcon } from '../../components/icons'; // Added icons
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface OrderDetailModalProps {
     isOpen: boolean;
@@ -17,7 +18,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ isOpen, onCl
     const { t } = useTranslation();
     if (!isOpen || !order) return null;
 
-    const formatCurrency = (amount: number) => `$${amount.toFixed(2)}`;
+    const formatCurrency = (amount: number) => `$${formatNumber(amount)}`;
 
     const getPaymentMethodIcon = (method: string) => {
         if (method?.toLowerCase().includes('tarjeta')) return <CreditCardIcon className="inline mr-1.5"/>;

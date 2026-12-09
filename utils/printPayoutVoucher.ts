@@ -8,6 +8,7 @@
  */
 import { escpos, getReceiptPrinterConfig, isReceiptPrinterEnabled, printRawViaQz } from '../services/receiptPrinter';
 import { getWebUsbConfig, isWebUsbEnabled, printRawViaWebUsb } from '../services/webusbPrinter';
+import { formatNumber } from './numberFormat';
 
 interface StoreInfo { businessName?: string; address?: string; phone?: string; }
 
@@ -26,7 +27,7 @@ export interface PayoutVoucher {
   reprint?: boolean;
 }
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 export const payoutFolio = (id?: string) => (id ? id.replace(/-/g, '').slice(-6).toUpperCase() : '');
 const hasCount = (v: PayoutVoucher) => v.receiptCount != null && String(v.receiptCount) !== '';

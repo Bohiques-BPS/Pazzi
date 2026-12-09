@@ -11,6 +11,7 @@ import { PasswordInput } from '../ui/PasswordInput';
 import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettingsContext';
 import { printPayoutOnRecord } from '../../utils/printPayoutVoucher';
 import { useData } from '../../contexts/DataContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface PayoutModalProps {
     isOpen: boolean;
@@ -73,7 +74,7 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
             return;
         }
         if (payoutAmount > currentCashInDrawer) {
-            setError(t('cmpx.payout.err_exceeds', { amount: currentCashInDrawer.toFixed(2) }));
+            setError(t('cmpx.payout.err_exceeds', { amount: formatNumber(currentCashInDrawer) }));
             return;
         }
         if (!reason.trim()) {
@@ -113,7 +114,7 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
                     date: movement?.createdAt || new Date(),
                 }, { businessName: rc.businessName, address: rc.address, phone: rc.phone }, msg => toast.error(msg));
             } catch { /* la impresión no debe bloquear el registro */ }
-            toast.success(t('cmpx.payout.recorded', { amount: payoutAmount.toFixed(2) }));
+            toast.success(t('cmpx.payout.recorded', { amount: formatNumber(payoutAmount) }));
             onRecorded?.(movement);
             onClose();
         } catch (err) {
@@ -128,7 +129,7 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
             <div className="space-y-4">
                 <div className="text-sm p-3 rounded-md bg-neutral-50 dark:bg-neutral-700/50 flex justify-between">
                     <span className="text-neutral-600 dark:text-neutral-300">{t('cmpx.payout.cash_available')}</span>
-                    <span className="font-semibold">${currentCashInDrawer.toFixed(2)}</span>
+                    <span className="font-semibold">${formatNumber(currentCashInDrawer)}</span>
                 </div>
 
                 <div>

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Modal } from '../Modal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { MoneyInput } from '../ui/MoneyInput';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface GeneralItemModalProps {
     isOpen: boolean;
@@ -72,7 +73,7 @@ export const GeneralItemModal: React.FC<GeneralItemModalProps> = ({ isOpen, onCl
                     />
                 </div>
                 <div className="flex items-center justify-between pt-3 border-t border-neutral-200 dark:border-neutral-700">
-                    <span className="text-sm text-neutral-500 dark:text-neutral-400">Total <b className="text-lg text-neutral-800 dark:text-neutral-100 tabular-nums">${(q * p).toFixed(2)}</b></span>
+                    <span className="text-sm text-neutral-500 dark:text-neutral-400">Total <b className="text-lg text-neutral-800 dark:text-neutral-100 tabular-nums">${formatNumber((q * p))}</b></span>
                     <div className="flex gap-2">
                         <button type="button" onClick={onClose} className={BUTTON_SECONDARY_SM_CLASSES}>Cancelar</button>
                         <button type="button" onClick={submit} disabled={loading || !(p > 0)} className={`${BUTTON_PRIMARY_SM_CLASSES} disabled:opacity-50`}>{loading ? 'Agregando…' : 'Agregar'}</button>

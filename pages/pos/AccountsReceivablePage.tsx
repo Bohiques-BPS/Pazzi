@@ -23,6 +23,7 @@ import { invoicesService, type Invoice } from '../../services/invoices';
 import { printInvoicePaymentReceipt } from '../../utils/printInvoicePaymentReceipt';
 import { toast } from 'react-hot-toast';
 import { clientDocName } from '../../utils/clientName';
+import { formatNumber } from '../../utils/numberFormat';
 
 /** Comprobante de abono a crédito (para imprimir via ReceiptModal). */
 function buildAbonoReceipt(clientName: string, total: number, method: string, reference: string | undefined, cashierName?: string): ReceiptSale {
@@ -102,7 +103,7 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ isOpen, onClose
     const handleConfirm = () => {
         const paymentAmount = parseFloat(amount);
         if (isNaN(paymentAmount) || paymentAmount <= 0 || paymentAmount > sale.balance + 0.001) {
-            toast.error(t('posx.receivable.invalid_amount', { balance: sale.balance.toFixed(2) }));
+            toast.error(t('posx.receivable.invalid_amount', { balance: formatNumber(sale.balance) }));
             return;
         }
         onConfirm(sale.id, paymentAmount, method, notes, attachment, sendEmail);
@@ -112,7 +113,7 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ isOpen, onClose
     return (
         <Modal isOpen={isOpen} onClose={onClose} title={t('pos.receivable.payment_modal.title', { id: sale.id.substring(0,8) })}>
             <div className="space-y-4">
-                <p>{t('pos.receivable.payment_modal.balance')}: <span className="font-bold text-red-500">${sale.balance.toFixed(2)}</span></p>
+                <p>{t('pos.receivable.payment_modal.balance')}: <span className="font-bold text-red-500">${formatNumber(sale.balance)}</span></p>
                 <div>
                     <label className="block text-sm">{t('pos.receivable.payment_modal.amount')}</label>
                     <input type="number" value={amount} onChange={e => setAmount(e.target.value)} className={inputFormStyle} max={sale.balance.toFixed(2)} step="0.01" autoFocus />
@@ -186,7 +187,7 @@ const PaymentReminderModal: React.FC<PaymentReminderModalProps> = ({ isOpen, onC
             // Generate default message
             const defaultMessage = t('posx.receivable.reminder_default_message', {
                 clientName,
-                balance: sale.balance.toFixed(2),
+                balance: formatNumber(sale.balance),
                 saleId: sale.id.slice(-6).toUpperCase(),
                 date: new Date(sale.date).toLocaleDateString(),
             });
@@ -208,7 +209,7 @@ const PaymentReminderModal: React.FC<PaymentReminderModalProps> = ({ isOpen, onC
                     <p className="text-sm text-neutral-700 dark:text-neutral-200">
                         <strong>{t('posx.receivable.reminder_client')}:</strong> {clientName}<br/>
                         <strong>{t('posx.receivable.reminder_sale')}:</strong> #{sale.id.slice(-6).toUpperCase()}<br/>
-                        <strong>{t('posx.receivable.reminder_balance')}:</strong> ${sale.balance.toFixed(2)}
+                        <strong>{t('posx.receivable.reminder_balance')}:</strong> ${formatNumber(sale.balance)}
                     </p>
                 </div>
 
@@ -696,9 +697,9 @@ export const AccountsReceivablePage: React.FC = () => {
                                         {colChooser.visible('date') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{new Date(sale.date).toLocaleDateString()}</td>}
                                         {colChooser.visible('dueDate') && vencimiento()}
                                         {colChooser.visible('client') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{sale.clientId && getClientById(sale.clientId) ? <ClientNameLink clientId={sale.clientId} name={getClientById(sale.clientId)?.name || t('posx.receivable.walk_in')} /> : ((sale as any).clientName || getClientById(sale.clientId || '')?.name || t('posx.receivable.walk_in'))}</td>}
-                                        {colChooser.visible('total') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${sale.totalAmount.toFixed(2)}</td>}
-                                        {colChooser.visible('paid') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${sale.totalPaid.toFixed(2)}</td>}
-                                        {colChooser.visible('balance') && <td className="px-4 py-2 whitespace-nowrap text-base"><span className="font-semibold text-red-600 dark:text-red-400">${sale.balance.toFixed(2)}</span></td>}
+                                        {colChooser.visible('total') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${formatNumber(sale.totalAmount)}</td>}
+                                        {colChooser.visible('paid') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${formatNumber(sale.totalPaid)}</td>}
+                                        {colChooser.visible('balance') && <td className="px-4 py-2 whitespace-nowrap text-base"><span className="font-semibold text-red-600 dark:text-red-400">${formatNumber(sale.balance)}</span></td>}
                                         {colChooser.visible('status') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{sale.effectiveStatus}</td>}
                                         <td className="px-4 py-2 whitespace-nowrap text-base font-medium">
                                              <div className="flex space-x-1">
@@ -731,7 +732,7 @@ export const AccountsReceivablePage: React.FC = () => {
                                                         {paymentsForSale.map(payment => (
                                                             <tr key={payment.id} className="border-t dark:border-neutral-700 text-sm">
                                                                 <td className="px-3 py-1.5">{new Date(payment.paymentDate).toLocaleDateString()}</td>
-                                                                <td className="px-3 py-1.5 text-right font-medium">${payment.amountPaid.toFixed(2)}</td>
+                                                                <td className="px-3 py-1.5 text-right font-medium">${formatNumber(payment.amountPaid)}</td>
                                                                 <td className="px-3 py-1.5">{payment.paymentMethodUsed}</td>
                                                                 <td className="px-3 py-1.5">{payment.notes}</td>
                                                                 <td className="px-3 py-1.5 text-center">

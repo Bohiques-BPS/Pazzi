@@ -8,6 +8,7 @@ import { PasswordInput } from '../../ui/PasswordInput';
 import { useGlobalSettings } from '../../../contexts/GlobalSettingsContext';
 import { printPayoutOnRecord } from '../../../utils/printPayoutVoucher';
 import { useData } from '../../../contexts/DataContext';
+import { formatNumber } from '../../../utils/numberFormat';
 
 /**
  * Desembolso de efectivo (caja MODERNA). Mismo registro que la clásica (movimiento PAYOUT con PIN
@@ -18,7 +19,7 @@ import { useData } from '../../../contexts/DataContext';
  *  - "Registrado por" muestra el cajero real del turno.
  */
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const REASONS = ['Suplidor', 'Compra menor', 'Cambio a banco', 'Otro'];
 
 export const ModernPayoutModal: React.FC<{

@@ -5,6 +5,7 @@ import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSE
 import { TrashIconMini } from '../icons';
 import { toast } from 'react-hot-toast';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface HeldCartsModalProps {
     isOpen: boolean;
@@ -84,7 +85,7 @@ export const HeldCartsModal: React.FC<HeldCartsModalProps> = ({
                                     <div>
                                         <p className="font-medium text-base">{cart.name}</p>
                                         <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                                            {new Date(cart.date).toLocaleTimeString()} - ${cart.totalAmount.toFixed(2)} ({t('cmpx.held.items_count', { count: cart.items.length })})
+                                            {new Date(cart.date).toLocaleTimeString()} - ${formatNumber(cart.totalAmount)} ({t('cmpx.held.items_count', { count: cart.items.length })})
                                         </p>
                                     </div>
                                     <div className="flex space-x-2">

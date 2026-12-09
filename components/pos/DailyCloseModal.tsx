@@ -7,6 +7,7 @@ import { toast } from '../../hooks/useToast';
 import { LoadingSkeleton } from '../ui/LoadingSkeleton';
 import { printCuadre, printCuadreOnClose, type CuadrePrintData } from '../../services/cuadrePrint';
 import { useGlobalSettings } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface DailyCloseModalProps {
     isOpen: boolean;
@@ -25,7 +26,7 @@ interface DailyCloseModalProps {
     modern?: boolean;
 }
 
-const money = (n: number | null | undefined) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number | null | undefined) => `$${formatNumber((Number(n) || 0))}`;
 const isCash = (m: string) => /efectivo|cash/i.test(m);
 // Métodos que NO son dinero físico/electrónico a contar (crédito de cliente, factura pendiente):
 // se muestran en el desglose como informativos, pero no se cuentan ni entran al total contado.
@@ -329,7 +330,7 @@ export const DailyCloseModal: React.FC<DailyCloseModalProps> = ({
                                                         title="Calculado por denominación — clic para contar"
                                                         className="inline-block w-28 text-right px-2 py-1.5 text-base rounded border border-dashed border-primary/50 bg-primary/5 dark:bg-primary/10 tabular-nums font-semibold hover:bg-primary/10"
                                                     >
-                                                        {denomTotal.toFixed(2)}
+                                                        {formatNumber(denomTotal)}
                                                     </button>
                                                 ) : (
                                                     <input

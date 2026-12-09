@@ -12,8 +12,9 @@ import { printPaymentReceipt } from '../../utils/printPaymentReceipt';
 import { printPayoutVoucher, payoutFolio } from '../../utils/printPayoutVoucher';
 import { cajasService } from '../../services/cajas';
 import { clientDocName } from '../../utils/clientName';
+import { formatNumber } from '../../utils/numberFormat';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 /** Convierte una venta del backend al formato de recibo para reimprimir. */
 export function toReceiptSale(sale: any): ReceiptSale {

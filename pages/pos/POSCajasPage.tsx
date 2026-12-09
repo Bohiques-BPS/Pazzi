@@ -16,6 +16,7 @@ import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { toast } from '../../hooks/useToast';
 import { ApiError } from '../../services/api';
+import { formatNumber } from '../../utils/numberFormat';
 
 export const POSCajasPage: React.FC = () => {
     const { t } = useTranslation();
@@ -369,15 +370,15 @@ const SessionHistoryModal: React.FC<SessionHistoryModalProps> = ({ isOpen, onClo
                                             </div>
                                         )}
                                     </td>
-                                    <td className="p-2 text-right">${(s.openingFloat ?? 0).toFixed(2)}</td>
-                                    <td className="p-2 text-right">{s.expectedCash != null ? `$${s.expectedCash.toFixed(2)}` : '—'}</td>
-                                    <td className="p-2 text-right">{s.countedCash != null ? `$${s.countedCash.toFixed(2)}` : '—'}</td>
+                                    <td className="p-2 text-right">${formatNumber((s.openingFloat ?? 0))}</td>
+                                    <td className="p-2 text-right">{s.expectedCash != null ? `$${formatNumber(s.expectedCash)}` : '—'}</td>
+                                    <td className="p-2 text-right">{s.countedCash != null ? `$${formatNumber(s.countedCash)}` : '—'}</td>
                                     <td className={`p-2 text-right font-semibold ${
                                         s.difference == null ? '' :
                                         s.difference === 0 ? 'text-green-600' :
                                         Math.abs(s.difference) < 5 ? 'text-amber-600' : 'text-red-600'
                                     }`}>
-                                        {s.difference != null ? `${s.difference >= 0 ? '+' : '-'}$${Math.abs(s.difference).toFixed(2)}` : '—'}
+                                        {s.difference != null ? `${s.difference >= 0 ? '+' : '-'}$${formatNumber(Math.abs(s.difference))}` : '—'}
                                     </td>
                                     <td className="p-2 text-center">
                                         <span className={`text-xs px-2 py-0.5 rounded-full ${

@@ -19,6 +19,7 @@ import { ShoppingCartIcon, ChatBubbleLeftRightIcon as ChatIcon } from '../compon
 import { posService } from '../services/pos';
 import { normalizeTaskFromApi, TASK_SPAWNED_EVENT } from '../services/tasks';
 import { SUPPLIER_READ_PERMS, SUPPLIER_ORDER_READ_PERMS } from '../utils/supplierPermissions';
+import { formatNumber } from '../utils/numberFormat';
 
 /** ¿El usuario tiene alguno de los permisos? MANAGER siempre; EMPLOYEE según su objeto de permisos. */
 const canReadAny = (user: User | null | undefined, keys: string[]): boolean => {
@@ -644,7 +645,7 @@ export const DataProvider: React.FC<{children: React.ReactNode}> = ({ children }
             setEstimates(prev => [newEstimate, ...prev]);
             addNotification({
                 title: `Nuevo Estimado #${newEstimate.id.slice(-6)}`,
-                message: `Creado. Total: $${newEstimate.totalAmount.toFixed(2)}`,
+                message: `Creado. Total: $${formatNumber(newEstimate.totalAmount)}`,
                 type: 'generic',
                 link: '/pos/estimates'
             });
@@ -719,7 +720,7 @@ export const DataProvider: React.FC<{children: React.ReactNode}> = ({ children }
                 : p));
             addNotification({
                 title: `Factura Generada para ${project.name}`,
-                message: `Factura #${invoiceNumber} por $${invoiceAmount.toFixed(2)}`,
+                message: `Factura #${invoiceNumber} por $${formatNumber(invoiceAmount)}`,
                 type: 'generic',
                 link: `/pm/projects`,
             });
@@ -926,7 +927,7 @@ export const DataProvider: React.FC<{children: React.ReactNode}> = ({ children }
             setLayaways(prev => [...prev, newLayaway]);
             addNotification({
                 title: `Nuevo Apartado #${newLayaway.id.slice(-6)}`,
-                message: `Total: $${newLayaway.totalAmount.toFixed(2)}, Cliente: ${getClientById(newLayaway.clientId)?.name}`,
+                message: `Total: $${formatNumber(newLayaway.totalAmount)}, Cliente: ${getClientById(newLayaway.clientId)?.name}`,
                 type: 'generic',
                 link: '/pos/layaways'
             });
@@ -947,7 +948,7 @@ export const DataProvider: React.FC<{children: React.ReactNode}> = ({ children }
             });
             addNotification({
                 title: `Nuevo Apartado #${newLayaway.id.slice(-6)}`,
-                message: `Total: $${newLayaway.totalAmount.toFixed(2)}, Cliente: ${getClientById(newLayaway.clientId)?.name}`,
+                message: `Total: $${formatNumber(newLayaway.totalAmount)}, Cliente: ${getClientById(newLayaway.clientId)?.name}`,
                 type: 'generic',
                 link: '/pos/layaways'
             });

@@ -6,8 +6,9 @@ import { TermsAcceptance } from '../../components/pos/TermsAcceptance';
 import { PlanCancelRequest } from '../../components/pos/PlanCancelRequest';
 import { usePublicT } from '../../hooks/usePublicTranslation';
 import { ApiError } from '../../services/api';
+import { formatNumber } from '../../utils/numberFormat';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const INTERVAL_KEY: Record<string, string> = {
     daily: 'posx.recurring.interval.daily', weekly: 'posx.recurring.interval.weekly', biweekly: 'posx.recurring.interval.biweekly',
     monthly: 'posx.recurring.interval.monthly', quarterly: 'posx.recurring.interval.quarterly', annual: 'posx.recurring.interval.annual',

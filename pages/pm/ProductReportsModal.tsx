@@ -8,6 +8,7 @@ import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { DeleteIcon } from '../../components/icons';
 import { exportToPDF, exportToExcel, type ExportColumn } from '../../utils/reportExport';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface ProductReportsModalProps {
     isOpen: boolean;
@@ -25,7 +26,7 @@ const REPORTS: { id: ProductReportType; label: string; hint: string }[] = [
     { id: 'unused', label: '🧹 Análisis: posibles sin uso', hint: 'Productos sin ventas recientes (o que nunca se vendieron). Revisa la columna "Última venta" para decidir cuáles eliminar.' },
 ];
 
-const money = (n: number | null | undefined) => `$${(n ?? 0).toFixed(2)}`;
+const money = (n: number | null | undefined) => `$${formatNumber((n ?? 0))}`;
 const dateStr = (d: string | null) => (d ? new Date(d).toLocaleDateString() : '—');
 
 // Etiqueta sin emoji (para el título del PDF/Excel y el nombre del archivo).

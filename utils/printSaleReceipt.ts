@@ -1,7 +1,8 @@
 import { taxLines } from './taxBreakdown';
+import { formatNumber } from './numberFormat';
 interface StoreInfo { businessName?: string; address?: string; phone?: string; }
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 
 /**

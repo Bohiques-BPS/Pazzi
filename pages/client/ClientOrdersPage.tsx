@@ -9,6 +9,7 @@ import { OrderDetailModal } from '../ecommerce/OrderDetailModal'; // Reusing adm
 import { OrderStatusUpdateModal } from '../ecommerce/OrderStatusUpdateModal'; // Reusing admin status modal
 import { INPUT_SM_CLASSES } from '../../constants';
 import { toast } from 'react-hot-toast';
+import { formatNumber } from '../../utils/numberFormat';
 
 export const ClientOrdersPage: React.FC = () => {
     const { currentUser } = useAuth();
@@ -54,7 +55,7 @@ export const ClientOrdersPage: React.FC = () => {
         { header: 'ID Pedido', accessor: (order) => order.id.substring(0, 8).toUpperCase() },
         { header: 'Fecha', accessor: (order) => new Date(order.date).toLocaleDateString('es-ES') },
         { header: 'Cliente Comprador', accessor: 'clientName' },
-        { header: 'Total', accessor: (order) => `$${order.totalAmount.toFixed(2)}` },
+        { header: 'Total', accessor: (order) => `$${formatNumber(order.totalAmount)}` },
         { 
             header: 'Estado', 
             accessor: (order) => (

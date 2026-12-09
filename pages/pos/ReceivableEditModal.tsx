@@ -7,6 +7,7 @@ import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES 
 import { RichTextEditor } from '../../components/ui/RichTextEditor';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from 'react-hot-toast';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface ReceivableEditModalProps {
     isOpen: boolean;
@@ -58,7 +59,7 @@ export const ReceivableEditModal: React.FC<ReceivableEditModalProps> = ({ isOpen
                 <div className="bg-neutral-50 dark:bg-neutral-700/30 p-3 rounded-md border border-neutral-200 dark:border-neutral-600">
                     <p className="text-sm text-neutral-600 dark:text-neutral-300">
                         <strong>{t('pos.receivable.edit_modal.client')}:</strong> {clientName} <br/>
-                        <strong>{t('pos.receivable.edit_modal.original_amount')}:</strong> ${saleToEdit.totalAmount.toFixed(2)} <br/>
+                        <strong>{t('pos.receivable.edit_modal.original_amount')}:</strong> ${formatNumber(saleToEdit.totalAmount)} <br/>
                         <strong>{t('posx.receivableedit.sale_date')}:</strong> {new Date(saleToEdit.date).toLocaleDateString()}
                     </p>
                 </div>
@@ -80,8 +81,8 @@ export const ReceivableEditModal: React.FC<ReceivableEditModalProps> = ({ isOpen
                                     <tr key={idx}>
                                         <td className="px-3 py-2">{item.name}</td>
                                         <td className="px-3 py-2 text-right">{item.quantity}</td>
-                                        <td className="px-3 py-2 text-right">${item.unitPrice.toFixed(2)}</td>
-                                        <td className="px-3 py-2 text-right">${(item.unitPrice * item.quantity).toFixed(2)}</td>
+                                        <td className="px-3 py-2 text-right">${formatNumber(item.unitPrice)}</td>
+                                        <td className="px-3 py-2 text-right">${formatNumber((item.unitPrice * item.quantity))}</td>
                                     </tr>
                                 ))}
                             </tbody>

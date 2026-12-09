@@ -21,6 +21,7 @@ import { clientDocName } from '../../utils/clientName';
 import { ClientStatementModal } from './ClientStatementModal';
 import { deliveriesService, deliveryAddress, type Delivery } from '../../services/deliveries';
 import { DeliveryDetailModal, DeliveryStatusChip, DeliveryBadge, fmtDeliveryDay } from '../pos/DeliveryDetailModal';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface ClientAccountModalProps {
     isOpen: boolean;
@@ -33,7 +34,7 @@ interface ClientAccountModalProps {
     cajaId?: string | null;
 }
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const shortId = (id: string) => `#${String(id).slice(-6).toUpperCase()}`;
 const dateStr = (d?: string | null) => d ? new Date(d).toLocaleDateString() : '—';
 

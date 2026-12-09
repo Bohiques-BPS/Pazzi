@@ -8,6 +8,7 @@ import { ExclamationTriangleIcon } from '../icons';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { useGlobalSettings, useTranslation } from '../../contexts/GlobalSettingsContext';
 import { printCuadreOnClose } from '../../services/cuadrePrint';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface EndShiftModalProps {
     isOpen: boolean;
@@ -81,7 +82,7 @@ export const EndShiftModal: React.FC<EndShiftModalProps> = ({
             return;
         }
         if (isHighDifference && !confirmHighDiff) {
-            setError(t('cmpx.endshift.diff_confirm_required', { amount: Math.abs(difference).toFixed(2) }));
+            setError(t('cmpx.endshift.diff_confirm_required', { amount: formatNumber(Math.abs(difference)) }));
             return;
         }
         setSubmitting(true);
@@ -95,7 +96,7 @@ export const EndShiftModal: React.FC<EndShiftModalProps> = ({
             toast.success(
                 difference === 0
                     ? t('cmpx.endshift.closed_no_diff')
-                    : t('cmpx.endshift.closed_with_diff', { amount: Math.abs(difference).toFixed(2) })
+                    : t('cmpx.endshift.closed_with_diff', { amount: formatNumber(Math.abs(difference)) })
             );
             // Con "Imprimir automáticamente al finalizar" (Config. Factura), la hoja de cuadre sale sola;
             // se espera antes de salir de la pantalla (puede cerrar la sesión).
@@ -153,7 +154,7 @@ export const EndShiftModal: React.FC<EndShiftModalProps> = ({
                         {totals.cashRefunds > 0 && <Row label={t('cmpx.endshift.refunds')} value={totals.cashRefunds} prefix="-" />}
                         <div className="flex justify-between font-semibold border-t pt-1 mt-1 border-neutral-300 dark:border-neutral-600">
                             <span>{t('cmpx.endshift.expected_cash')}</span>
-                            <span className="text-lg text-primary">${totals.expectedCash.toFixed(2)}</span>
+                            <span className="text-lg text-primary">${formatNumber(totals.expectedCash)}</span>
                         </div>
                     </div>
 
@@ -185,13 +186,13 @@ export const EndShiftModal: React.FC<EndShiftModalProps> = ({
                         }`}>
                             <div className="flex justify-between font-semibold">
                                 <span>{t('cmpx.endshift.difference')}</span>
-                                <span>{difference >= 0 ? '+' : '-'}${Math.abs(difference).toFixed(2)}</span>
+                                <span>{difference >= 0 ? '+' : '-'}${formatNumber(Math.abs(difference))}</span>
                             </div>
                             {difference !== 0 && (
                                 <p className="text-xs mt-1">
                                     {difference > 0
-                                        ? t('cmpx.endshift.diff_over', { amount: Math.abs(difference).toFixed(2) })
-                                        : t('cmpx.endshift.diff_short', { amount: Math.abs(difference).toFixed(2) })}
+                                        ? t('cmpx.endshift.diff_over', { amount: formatNumber(Math.abs(difference)) })
+                                        : t('cmpx.endshift.diff_short', { amount: formatNumber(Math.abs(difference)) })}
                                 </p>
                             )}
                         </div>
@@ -218,7 +219,7 @@ export const EndShiftModal: React.FC<EndShiftModalProps> = ({
                             />
                             <span className="text-red-700 dark:text-red-300">
                                 {t('cmpx.endshift.confirm_diff_text')}
-                                <strong> ${Math.abs(difference).toFixed(2)}</strong>.
+                                <strong> ${formatNumber(Math.abs(difference))}</strong>.
                             </span>
                         </label>
                     )}
@@ -244,6 +245,6 @@ export const EndShiftModal: React.FC<EndShiftModalProps> = ({
 const Row: React.FC<{ label: string; value: number; sub?: boolean; prefix?: string }> = ({ label, value, sub, prefix }) => (
     <div className={`flex justify-between ${sub ? 'pl-4 text-neutral-500 dark:text-neutral-400' : ''}`}>
         <span>{label}:</span>
-        <span>{prefix ? `${prefix} ` : ''}${value.toFixed(2)}</span>
+        <span>{prefix ? `${prefix} ` : ''}${formatNumber(value)}</span>
     </div>
 );

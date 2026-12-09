@@ -9,6 +9,7 @@ import { EyeIcon } from '../../components/icons';
 import { DataTable, TableColumn } from '../../components/DataTable';
 import { BUTTON_PRIMARY_CLASSES } from '../../constants';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 export const MyOrdersPage: React.FC = () => {
     const { t } = useTranslation();
@@ -35,7 +36,7 @@ export const MyOrdersPage: React.FC = () => {
     const columns: TableColumn<Order>[] = [
         { header: t('ecommerce.orders.col.id'), accessor: (order) => order.id.substring(0, 8).toUpperCase() },
         { header: t('ecommerce.orders.col.date'), accessor: (order) => new Date(order.date).toLocaleDateString('es-ES') },
-        { header: t('ecommerce.orders.col.total'), accessor: (order) => `$${order.totalAmount.toFixed(2)}` },
+        { header: t('ecommerce.orders.col.total'), accessor: (order) => `$${formatNumber(order.totalAmount)}` },
         {
             header: t('ecommerce.orders.col.status'),
             accessor: (order) => (

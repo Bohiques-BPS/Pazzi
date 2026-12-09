@@ -6,6 +6,7 @@ import { UserCircleIcon } from '../icons';
 import { RichTextEditor } from '../ui/RichTextEditor';
 import { toast } from 'react-hot-toast';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface CreateLayawayModalProps {
     isOpen: boolean;
@@ -93,7 +94,7 @@ export const CreateLayawayModal: React.FC<CreateLayawayModalProps> = ({
                 
                 <div className="p-3 bg-neutral-100 dark:bg-neutral-900 rounded-lg text-center">
                     <p className="text-sm text-neutral-600 dark:text-neutral-300">{t('cmpx.createlayaway.total_label')}</p>
-                    <p className="text-3xl font-bold text-primary">${total.toFixed(2)}</p>
+                    <p className="text-3xl font-bold text-primary">${formatNumber(total)}</p>
                 </div>
 
                 <fieldset className="border p-3 rounded-md dark:border-neutral-600">
@@ -123,11 +124,11 @@ export const CreateLayawayModal: React.FC<CreateLayawayModalProps> = ({
                 <div className="grid grid-cols-2 gap-4 text-center">
                     <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded">
                         <p className="text-xs text-blue-800 dark:text-blue-200">{t('cmpx.createlayaway.calculated_deposit')}</p>
-                        <p className="text-xl font-bold text-blue-800 dark:text-blue-200">${initialDeposit.toFixed(2)}</p>
+                        <p className="text-xl font-bold text-blue-800 dark:text-blue-200">${formatNumber(initialDeposit)}</p>
                     </div>
                      <div className="p-2 bg-yellow-50 dark:bg-yellow-900/30 rounded">
                         <p className="text-xs text-yellow-800 dark:text-yellow-200">{t('cmpx.createlayaway.remaining_balance')}</p>
-                        <p className="text-xl font-bold text-yellow-800 dark:text-yellow-200">${remainingBalance.toFixed(2)}</p>
+                        <p className="text-xl font-bold text-yellow-800 dark:text-yellow-200">${formatNumber(remainingBalance)}</p>
                     </div>
                 </div>
 

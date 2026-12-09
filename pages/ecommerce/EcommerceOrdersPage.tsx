@@ -10,6 +10,7 @@ import { OrderStatusUpdateModal } from './OrderStatusUpdateModal'; // Adjusted p
 import { INPUT_SM_CLASSES } from '../../constants'; // Adjusted path
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from 'react-hot-toast';
+import { formatNumber } from '../../utils/numberFormat';
 
 export const EcommerceOrdersPage: React.FC = () => {
     const { t } = useTranslation();
@@ -48,7 +49,7 @@ export const EcommerceOrdersPage: React.FC = () => {
         { header: t('ecommerce.orders.col.id'), accessor: (order) => order.id.substring(0, 8).toUpperCase() },
         { header: t('ecommerce.orders.col.date'), accessor: (order) => new Date(order.date).toLocaleDateString('es-ES') },
         { header: t('ecommerce.orders.col.client'), accessor: 'clientName' },
-        { header: t('ecommerce.orders.col.total'), accessor: (order) => `$${order.totalAmount.toFixed(2)}` },
+        { header: t('ecommerce.orders.col.total'), accessor: (order) => `$${formatNumber(order.totalAmount)}` },
         { 
             header: t('ecommerce.orders.col.status'), 
             accessor: (order) => (

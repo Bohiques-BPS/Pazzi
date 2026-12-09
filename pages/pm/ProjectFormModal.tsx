@@ -20,6 +20,7 @@ import { projectsService, normalizeProjectFromApi } from '../../services/project
 import { chatService, type ChatMessageRecord } from '../../services/chat';
 import { getSocket, joinProjectRoom } from '../../services/socket';
 import { ApiError } from '../../services/api';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface ProjectFormModalProps {
     isOpen: boolean;
@@ -679,7 +680,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({isOpen, onClo
                                     <div className="space-y-1 text-xs text-neutral-700 dark:text-neutral-300">
                                         <p><strong>Nº Factura:</strong> {project.invoiceNumber}</p>
                                         <p><strong>Fecha Factura:</strong> {project.invoiceDate ? new Date(project.invoiceDate + 'T00:00:00').toLocaleDateString() : 'N/A'}</p>
-                                        <p><strong>Monto:</strong> ${project.invoiceAmount?.toFixed(2) || '0.00'}</p>
+                                        <p><strong>Monto:</strong> ${formatNumber(project.invoiceAmount)}</p>
                                         <p><strong>Vencimiento:</strong> {project.paymentDueDate ? new Date(project.paymentDueDate + 'T00:00:00').toLocaleDateString() : 'N/A'}</p>
                                         <button type="button" onClick={() => onViewInvoicePDF && onViewInvoicePDF(project)} className={`${BUTTON_SECONDARY_SM_CLASSES} !text-xs flex items-center mt-2`}>
                                             <DocumentArrowDownIcon className="w-3 h-3 mr-1"/> Ver/Descargar PDF

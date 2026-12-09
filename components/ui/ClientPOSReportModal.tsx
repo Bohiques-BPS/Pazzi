@@ -7,6 +7,7 @@ import { LoadingSkeleton } from './LoadingSkeleton';
 import { EmptyState } from './EmptyState';
 import { BUTTON_SECONDARY_SM_CLASSES, BUTTON_CLOSE_SM_CLASSES, INPUT_SM_CLASSES } from '../../constants';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface ClientPOSReportModalProps {
     isOpen: boolean;
@@ -63,7 +64,7 @@ export const ClientPOSReportModal: React.FC<ClientPOSReportModalProps> = ({
                 {data && !loading && (
                     <div className="text-sm">
                         <span className="text-neutral-500">{t('cmpx.posreport.total_period')}</span>{' '}
-                        <span className="font-bold text-primary">${totalAmount.toFixed(2)}</span>{' '}
+                        <span className="font-bold text-primary">${formatNumber(totalAmount)}</span>{' '}
                         <span className="text-neutral-400">({t('cmpx.posreport.sales_count', { count: sales.length })})</span>
                     </div>
                 )}
@@ -92,7 +93,7 @@ export const ClientPOSReportModal: React.FC<ClientPOSReportModalProps> = ({
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
                                 <div>
                                     <span className="text-neutral-500 text-xs block">{t('common.total')}</span>
-                                    <span className="font-medium">${sale.totalAmount.toFixed(2)}</span>
+                                    <span className="font-medium">${formatNumber(sale.totalAmount)}</span>
                                 </div>
                                 <div>
                                     <span className="text-neutral-500 text-xs block">{t('cmpx.posreport.method')}</span>
@@ -112,7 +113,7 @@ export const ClientPOSReportModal: React.FC<ClientPOSReportModalProps> = ({
                                 <ul className="list-disc list-inside pl-4 mt-1 space-y-0.5 text-neutral-500 dark:text-neutral-400">
                                     {sale.items.map(item => (
                                         <li key={item.id}>
-                                            {item.product?.name || t('cmpx.common.product')} — {t('cmpx.posreport.qty')}: {item.quantity} — {t('cmpx.posreport.unit_price')}: ${item.unitPrice.toFixed(2)}
+                                            {item.product?.name || t('cmpx.common.product')} — {t('cmpx.posreport.qty')}: {item.quantity} — {t('cmpx.posreport.unit_price')}: ${formatNumber(item.unitPrice)}
                                         </li>
                                     ))}
                                 </ul>

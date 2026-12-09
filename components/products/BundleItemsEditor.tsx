@@ -6,8 +6,9 @@ import { MoneyInput } from '../ui/MoneyInput';
 import { inputFormStyle } from '../../constants';
 import { TrashIconMini, CubeIcon } from '../icons';
 import { distributeBundlePrice, bundleTotal } from '../../utils/bundles';
+import { formatNumber } from '../../utils/numberFormat';
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 interface Props {
     enabled: boolean;

@@ -23,6 +23,7 @@ import { DeliverySetupModal, deliveryDefaultsFromClient } from '../../components
 import { deliveriesService, type DeliverySummary } from '../../services/deliveries';
 import { DeliveryBadge, DeliveryDetailModal } from '../../components/pos/DeliveryDetailModal';
 import { usePermissions } from '../../hooks/usePermissions';
+import { formatNumber } from '../../utils/numberFormat';
 
 // Unified interface for the table
 interface HistoryItem {
@@ -297,9 +298,9 @@ export const POSSalesHistoryPage: React.FC = () => {
         return [
             item.name,
             item.quantity.toString(),
-            `$${unitPrice.toFixed(2)}`,
+            `$${formatNumber(unitPrice)}`,
             `${(ivuRate * 100).toFixed(0)}%`,
-            `$${itemTotal.toFixed(2)}`
+            `$${formatNumber(itemTotal)}`
         ];
     });
 
@@ -317,20 +318,20 @@ export const POSSalesHistoryPage: React.FC = () => {
 
     doc.setFontSize(12);
     doc.setFont("helvetica", "bold");
-    doc.text(`TOTAL VENTA: $${sale.totalAmount.toFixed(2)}`, pageWidth - margin, currentY, { align: 'right' });
+    doc.text(`TOTAL VENTA: $${formatNumber(sale.totalAmount)}`, pageWidth - margin, currentY, { align: 'right' });
     currentY += 8;
     
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
     if (sale.payments && sale.payments.length > 1) {
-        const paymentDetails = sale.payments.map(p => `${p.method}: $${p.amount.toFixed(2)}`).join(', ');
+        const paymentDetails = sale.payments.map(p => `${p.method}: $${formatNumber(p.amount)}`).join(', ');
         doc.text(`Método de Pago: ${paymentDetails}`, pageWidth - margin, currentY, { align: 'right' });
     } else {
         doc.text(`Método de Pago: ${sale.paymentMethod}`, pageWidth - margin, currentY, { align: 'right' });
     }
     currentY += 15;
     
-    const qrText = `Recibo de Venta ppazi\nID: VTA-${sale.id.slice(-6).toUpperCase()}\nTotal: $${sale.totalAmount.toFixed(2)}\nFecha: ${new Date(sale.date).toLocaleDateString('es-ES')}`;
+    const qrText = `Recibo de Venta ppazi\nID: VTA-${sale.id.slice(-6).toUpperCase()}\nTotal: $${formatNumber(sale.totalAmount)}\nFecha: ${new Date(sale.date).toLocaleDateString('es-ES')}`;
     let qrCodeDataUrl = '';
     if ((window as any).QRCode) {
         try {
@@ -434,7 +435,7 @@ export const POSSalesHistoryPage: React.FC = () => {
         header: t('pos.sales_history.col.total'), 
         accessor: (item) => (
             <span className={`font-semibold ${item.type === 'CxP' ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
-                {item.type === 'CxP' ? '-' : '+'}${item.total.toFixed(2)}
+                {item.type === 'CxP' ? '-' : '+'}${formatNumber(item.total)}
             </span>
         )
     },

@@ -7,6 +7,7 @@ import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { CrmFilesPanel } from './CrmFilesPanel';
 import { clientsService } from '../../services/clients';
 import { usePermissions } from '../../hooks/usePermissions';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface ClientDetailViewModalProps {
     isOpen: boolean;
@@ -82,10 +83,10 @@ export const ClientDetailViewModal: React.FC<ClientDetailViewModalProps> = ({ is
                      <h3 className="text-lg font-semibold text-primary border-b dark:border-neutral-600 mb-2 mt-4">{t('cmpx.client_detail.financial_info')}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
                          <DetailItem label={t('cmpx.client_detail.tax_id')} value={client.taxId} />
-                         <DetailItem label={t('cmpx.client_detail.credit_limit')} value={client.creditLimit ? `$${client.creditLimit.toFixed(2)}` : 'N/A'} />
+                         <DetailItem label={t('cmpx.client_detail.credit_limit')} value={client.creditLimit ? `${formatNumber(client.creditLimit)}` : 'N/A'} />
                          <DetailItem label={t('cmpx.client_detail.payment_terms')} value={client.paymentTerms} />
                          <DetailItem label={t('cmpx.client_detail.price_level')} value={client.priceLevel} />
-                         <DetailItem label={t('cmpx.client_detail.current_balance')} value={client.balance ? `$${client.balance.toFixed(2)}` : '$0.00'} />
+                         <DetailItem label={t('cmpx.client_detail.current_balance')} value={client.balance ? `${formatNumber(client.balance)}` : '$0.00'} />
                          {client.isLoss && <DetailItem label={t('cmpx.client_detail.account_status')} value={t('cmpx.client_detail.in_loss')} highlight />}
                     </div>
                 </section>

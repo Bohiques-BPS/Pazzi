@@ -20,6 +20,7 @@ import {
 import { SelectWithCreate } from '../../components/ui/SelectWithCreate';
 import { SupplierFormModal } from './SupplierFormModal';
 import { usePermissions } from '../../hooks/usePermissions';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface SupplierOrderFormModalProps {
     isOpen: boolean;
@@ -162,7 +163,7 @@ export const SupplierOrderFormModal: React.FC<SupplierOrderFormModalProps> = ({ 
         if (!formData.supplierId) { toast.error(t('ecomx.supplier_orders.select_supplier')); return; }
         if (!itemsLocked && formData.items.length === 0) { toast.error(t('ecomx.supplier_orders.need_item')); return; }
         if (totalBelowPaid) {
-            toast.error(t('ecomx.supplier_orders.total_below_paid', { total: totalCost.toFixed(2), paid: amountPaid.toFixed(2) }));
+            toast.error(t('ecomx.supplier_orders.total_below_paid', { total: formatNumber(totalCost), paid: formatNumber(amountPaid) }));
             return;
         }
 
@@ -322,8 +323,8 @@ export const SupplierOrderFormModal: React.FC<SupplierOrderFormModalProps> = ({ 
                                             <td className="px-2 py-1">{productName(item)}</td>
                                             <td className="px-2 py-1 text-right">{item.quantityOrdered}</td>
                                             {isEdit && <td className="px-2 py-1 text-right">{item.quantityReceived || 0}</td>}
-                                            <td className="px-2 py-1 text-right">${item.unitCost.toFixed(2)}</td>
-                                            <td className="px-2 py-1 text-right">${(item.quantityOrdered * item.unitCost).toFixed(2)}</td>
+                                            <td className="px-2 py-1 text-right">${formatNumber(item.unitCost)}</td>
+                                            <td className="px-2 py-1 text-right">${formatNumber((item.quantityOrdered * item.unitCost))}</td>
                                             {!itemsLocked && !readOnly && (
                                                 <td className="px-1 py-1 text-center">
                                                     <button type="button" onClick={() => handleRemoveItem(item.productId)} className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 p-0.5" aria-label={t('ecomx.supplier_orders.remove_item')}>
@@ -341,11 +342,11 @@ export const SupplierOrderFormModal: React.FC<SupplierOrderFormModalProps> = ({ 
 
                 {totalBelowPaid && (
                     <p className="text-sm text-red-600 dark:text-red-400 text-right">
-                        {t('ecomx.supplier_orders.total_below_paid', { total: totalCost.toFixed(2), paid: amountPaid.toFixed(2) })}
+                        {t('ecomx.supplier_orders.total_below_paid', { total: formatNumber(totalCost), paid: formatNumber(amountPaid) })}
                     </p>
                 )}
                 <div className="text-right font-semibold text-lg text-neutral-800 dark:text-neutral-100 mt-4">
-                    {t('ecomx.supplier_orders.total_cost_label')}: ${totalCost.toFixed(2)}
+                    {t('ecomx.supplier_orders.total_cost_label')}: ${formatNumber(totalCost)}
                 </div>
                 </fieldset>
             </form>

@@ -16,6 +16,7 @@ import { toast } from 'react-hot-toast';
 import { projectsService } from '../../services/projects';
 import { AiTaskAssistant } from '../../components/ai/AiTaskAssistant';
 import { usePermissions } from '../../hooks/usePermissions';
+import { formatNumber } from '../../utils/numberFormat';
 
 export const ProjectsListPage: React.FC = () => {
     const { t } = useTranslation();
@@ -96,7 +97,7 @@ export const ProjectsListPage: React.FC = () => {
 
     const handleViewInvoice = (project: Project) => {
         // In a real app, this would generate and open a PDF. Here, we'll just show an alert.
-        toast(t('pm2x.project.invoice_toast', { num: project.invoiceNumber ?? '', date: project.invoiceDate ?? '', amount: project.invoiceAmount?.toFixed(2) ?? '' }), { icon: '🧾', duration: 5000 });
+        toast(t('pm2x.project.invoice_toast', { num: project.invoiceNumber ?? '', date: project.invoiceDate ?? '', amount: formatNumber(project.invoiceAmount) ?? '' }), { icon: '🧾', duration: 5000 });
     };
 
     // assignedEmployeeIds guarda User.id; un empleado se identifica por su userId (o id si no tiene cuenta).

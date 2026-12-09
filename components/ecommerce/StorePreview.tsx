@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ECommerceSettings } from '../../types';
+import { formatNumber } from '../../utils/numberFormat';
 
 const SAMPLE = [
     { name: 'Producto de ejemplo 1', price: 24.99, cat: 'Categoría A' },
@@ -184,8 +185,8 @@ export const StorePreview: React.FC<{ settings: ECommerceSettings }> = ({ settin
                                             <div className="p-1.5">
                                                 <div className="text-[8px] text-neutral-600 dark:text-neutral-300 truncate">{p.name}</div>
                                                 <div className="flex items-baseline gap-1 mt-0.5">
-                                                    <span className="text-[11px] font-extrabold" style={{ color: '#f43f5e' }}>${p.price.toFixed(2)}</span>
-                                                    <span className="text-[7px] text-neutral-400 line-through">${orig.toFixed(2)}</span>
+                                                    <span className="text-[11px] font-extrabold" style={{ color: '#f43f5e' }}>${formatNumber(p.price)}</span>
+                                                    <span className="text-[7px] text-neutral-400 line-through">${formatNumber(orig)}</span>
                                                 </div>
                                                 {showCart && <div className="text-white text-[7px] text-center py-0.5 rounded-full mt-1 font-bold" style={{ background: '#f97316' }}>Agregar</div>}
                                             </div>
@@ -200,7 +201,7 @@ export const StorePreview: React.FC<{ settings: ECommerceSettings }> = ({ settin
                                             <div className="p-1.5">
                                                 <div className="text-[8px] text-neutral-600 dark:text-neutral-300 truncate">{p.name}</div>
                                                 <div className="text-amber-400 text-[8px] leading-none">★★★★<span className="text-neutral-300">★</span></div>
-                                                <div className="text-[11px] font-bold text-neutral-900 dark:text-neutral-50">${p.price.toFixed(2)}</div>
+                                                <div className="text-[11px] font-bold text-neutral-900 dark:text-neutral-50">${formatNumber(p.price)}</div>
                                                 <div className="text-[7px] font-semibold" style={{ color: '#16a34a' }}>Envío gratis</div>
                                             </div>
                                         </div>
@@ -212,7 +213,7 @@ export const StorePreview: React.FC<{ settings: ECommerceSettings }> = ({ settin
                                         <div key={i} className="text-center">
                                             <div className="h-16 bg-neutral-200 dark:bg-neutral-700" />
                                             <div className="text-[8px] uppercase tracking-wide font-medium text-neutral-700 dark:text-neutral-200 mt-1 truncate px-1">{p.name}</div>
-                                            <div className="text-[9px]" style={{ color: primary }}>${p.price.toFixed(2)}</div>
+                                            <div className="text-[9px]" style={{ color: primary }}>${formatNumber(p.price)}</div>
                                             {showCart && <div className="inline-block mt-1 px-2 py-0.5 text-[7px] uppercase tracking-widest border" style={{ borderColor: primary, color: primary }}>Añadir</div>}
                                         </div>
                                     );
@@ -225,7 +226,7 @@ export const StorePreview: React.FC<{ settings: ECommerceSettings }> = ({ settin
                                             <div className="flex items-start justify-between gap-1">
                                                 <div className="min-w-0">
                                                     <div className="text-[8px] text-neutral-700 dark:text-neutral-200 truncate">{p.name}</div>
-                                                    <div className="text-[8px] text-neutral-500">${p.price.toFixed(2)}</div>
+                                                    <div className="text-[8px] text-neutral-500">${formatNumber(p.price)}</div>
                                                 </div>
                                                 {showCart && <span className="text-[7px] underline" style={{ color: primary }}>Añadir</span>}
                                             </div>
@@ -239,7 +240,7 @@ export const StorePreview: React.FC<{ settings: ECommerceSettings }> = ({ settin
                                         <div className="p-1.5">
                                             <div className="text-[9px] font-semibold text-neutral-700 dark:text-neutral-200 truncate">{p.name}</div>
                                             <div className="flex items-center justify-between mt-1">
-                                                <span className="text-[10px] font-bold" style={{ color: primary }}>${p.price.toFixed(2)}</span>
+                                                <span className="text-[10px] font-bold" style={{ color: primary }}>${formatNumber(p.price)}</span>
                                                 {showCart && <span className="text-white text-[8px] px-1.5 py-0.5 rounded" style={{ background: accent }}>+ Añadir</span>}
                                             </div>
                                         </div>

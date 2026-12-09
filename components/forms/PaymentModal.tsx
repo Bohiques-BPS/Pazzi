@@ -8,6 +8,7 @@ import { parseAmount, round2, computeBalance, evaluatePayment, coversBalance } f
 import { getPrintFormat, setPrintFormat, type PrintFormat } from '../../services/receiptPrinter';
 import { toast } from 'react-hot-toast';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 const publicLink = (token: string) => `${window.location.origin}/pay/${token}`;
 
@@ -344,15 +345,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, tot
                     <div className="grid grid-cols-2 gap-3">
                         <div className="flex items-center justify-between gap-4 bg-primary/10 dark:bg-primary/20 border-2 border-primary/30 rounded-xl px-6 py-5">
                             <span className="text-2xl sm:text-3xl font-semibold text-primary dark:text-accent">{t('cmpx.payment.total_to_charge')}</span>
-                            <span className="text-5xl sm:text-6xl font-extrabold text-primary dark:text-accent tabular-nums leading-none">${completed.total.toFixed(2)}</span>
+                            <span className="text-5xl sm:text-6xl font-extrabold text-primary dark:text-accent tabular-nums leading-none">${formatNumber(completed.total)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-4 bg-primary/10 dark:bg-primary/20 border-2 border-primary/30 rounded-xl px-6 py-5">
                             <span className="text-2xl sm:text-3xl font-semibold text-primary dark:text-accent">{t('cmpx.payment.total_received')}</span>
-                            <span className="text-5xl sm:text-6xl font-extrabold text-primary dark:text-accent tabular-nums leading-none">${completed.received.toFixed(2)}</span>
+                            <span className="text-5xl sm:text-6xl font-extrabold text-primary dark:text-accent tabular-nums leading-none">${formatNumber(completed.received)}</span>
                         </div>
                         <div className="col-span-2 flex items-center justify-between gap-4 bg-green-50 dark:bg-green-900/30 border-2 border-green-200 dark:border-green-800 rounded-xl px-6 py-8">
                             <span className="text-3xl sm:text-4xl font-semibold text-green-700 dark:text-green-300">{t('cmpx.payment.change_due')}</span>
-                            <span className="text-7xl sm:text-8xl font-extrabold text-green-600 dark:text-green-400 tabular-nums leading-none">${completed.change.toFixed(2)}</span>
+                            <span className="text-7xl sm:text-8xl font-extrabold text-green-600 dark:text-green-400 tabular-nums leading-none">${formatNumber(completed.change)}</span>
                         </div>
                     </div>
                 </div>
@@ -474,7 +475,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, tot
                                         disabled={athGenerating || balance <= 0}
                                         className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold py-2 rounded-md"
                                     >
-                                        {athGenerating ? t('cmpx.payment.generating') : t('cmpx.payment.generate_qr', { amount: Math.max(0, balance).toFixed(2) })}
+                                        {athGenerating ? t('cmpx.payment.generating') : t('cmpx.payment.generate_qr', { amount: formatNumber(Math.max(0, balance)) })}
                                     </button>
                                 ) : athPaidMsg ? (
                                     <p className="text-center text-sm font-semibold text-green-700 dark:text-green-300 py-3">{athPaidMsg}</p>
@@ -561,19 +562,19 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, tot
                     <div className="grid grid-cols-2 gap-3">
                         <div className="flex items-center justify-between gap-4 bg-primary/10 dark:bg-primary/20 border-2 border-primary/30 rounded-xl px-6 py-5">
                             <span className="text-2xl sm:text-3xl font-semibold text-primary dark:text-accent">{t('cmpx.payment.total_to_charge')}</span>
-                            <span className="text-5xl sm:text-6xl font-extrabold text-primary dark:text-accent tabular-nums leading-none">${totalAmount.toFixed(2)}</span>
+                            <span className="text-5xl sm:text-6xl font-extrabold text-primary dark:text-accent tabular-nums leading-none">${formatNumber(totalAmount)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-4 bg-primary/10 dark:bg-primary/20 border-2 border-primary/30 rounded-xl px-6 py-5">
                             <span className="text-2xl sm:text-3xl font-semibold text-primary dark:text-accent">{t('cmpx.payment.total_received')}</span>
-                            <span className="text-5xl sm:text-6xl font-extrabold text-primary dark:text-accent tabular-nums leading-none">${liveReceived.toFixed(2)}</span>
+                            <span className="text-5xl sm:text-6xl font-extrabold text-primary dark:text-accent tabular-nums leading-none">${formatNumber(liveReceived)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-4 bg-red-50 dark:bg-red-900/30 border-2 border-red-200 dark:border-red-800 rounded-xl px-6 py-5">
                             <span className="text-2xl sm:text-3xl font-semibold text-red-700 dark:text-red-300">{t('cmpx.payment.pending_balance')}</span>
-                            <span className="text-5xl sm:text-6xl font-extrabold text-red-600 dark:text-red-400 tabular-nums leading-none">${livePending.toFixed(2)}</span>
+                            <span className="text-5xl sm:text-6xl font-extrabold text-red-600 dark:text-red-400 tabular-nums leading-none">${formatNumber(livePending)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-4 bg-green-50 dark:bg-green-900/30 border-2 border-green-200 dark:border-green-800 rounded-xl px-6 py-5">
                             <span className="text-2xl sm:text-3xl font-semibold text-green-700 dark:text-green-300">{t('cmpx.payment.change_due')}</span>
-                            <span className="text-5xl sm:text-6xl font-extrabold text-green-600 dark:text-green-400 tabular-nums leading-none">${liveChange.toFixed(2)}</span>
+                            <span className="text-5xl sm:text-6xl font-extrabold text-green-600 dark:text-green-400 tabular-nums leading-none">${formatNumber(liveChange)}</span>
                         </div>
                     </div>
 
@@ -588,7 +589,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, tot
                                     <div key={i} className="flex items-center justify-between gap-3 bg-neutral-100 dark:bg-neutral-700 rounded-xl px-5 py-4">
                                         <span className="text-lg sm:text-xl font-medium text-neutral-700 dark:text-neutral-200 truncate">{p.method}{p.reference ? ` (${p.reference})` : ''}</span>
                                         <div className="flex items-center gap-3 flex-shrink-0">
-                                            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums text-neutral-800 dark:text-neutral-100">${p.amount.toFixed(2)}</span>
+                                            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums text-neutral-800 dark:text-neutral-100">${formatNumber(p.amount)}</span>
                                             <button onClick={() => handleRemovePayment(i)} className="text-red-500 hover:text-red-700 text-3xl leading-none" aria-label="Quitar pago">&times;</button>
                                         </div>
                                     </div>

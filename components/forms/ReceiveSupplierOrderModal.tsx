@@ -18,6 +18,7 @@ import { toast } from '../../hooks/useToast';
 import { ExclamationTriangleIcon, DocumentArrowUpIcon } from '../icons';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import type { SupplierOrder } from '../../types';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface ReceiveSupplierOrderModalProps {
     isOpen: boolean;
@@ -38,7 +39,7 @@ const SCAN_STATUS_STYLE: Record<SupplierScanStatus, { cls: string; key: string }
     over: { cls: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300', key: 'cmpx.receiveorder.scan.st_over' },
 };
 
-const money = (n: number) => `$${n.toFixed(2)}`;
+const money = (n: number) => `$${formatNumber(n)}`;
 
 /** Trae el stock actual de varios productos (de a pocos, para no saturar el backend). */
 async function fetchStocks(productIds: string[]): Promise<Record<string, { stockByBranch: StockRow[]; lastCost?: number }>> {
@@ -301,7 +302,7 @@ export const ReceiveSupplierOrderModal: React.FC<ReceiveSupplierOrderModalProps>
                     </div>
                     <div className="flex justify-between font-semibold">
                         <span>{t('cmpx.receiveorder.total_cost')}</span>
-                        <span>${current.totalCost.toFixed(2)}</span>
+                        <span>${formatNumber(current.totalCost)}</span>
                     </div>
                 </div>
 
@@ -512,7 +513,7 @@ export const ReceiveSupplierOrderModal: React.FC<ReceiveSupplierOrderModalProps>
                                             )}
                                         </td>
                                         <td className="p-2 text-right">
-                                            ${item.unitCost.toFixed(2)}
+                                            ${formatNumber(item.unitCost)}
                                             {sc?.costChanged && sc.documentUnitCost !== null && (
                                                 <div className="text-xs font-medium text-amber-700 dark:text-amber-400" title={t('cmpx.receiveorder.scan.doc_cost_hint')}>
                                                     {t('cmpx.receiveorder.scan.doc_cost', { cost: money(sc.documentUnitCost) })}

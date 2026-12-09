@@ -7,6 +7,7 @@ import { parseAmount, round2, computeBalance, evaluatePayment, coversBalance, su
 import { getPrintFormat, setPrintFormat, type PrintFormat } from '../../services/receiptPrinter';
 import { toast } from 'react-hot-toast';
 import type { PaymentMethodOption } from './PaymentModal';
+import { formatNumber } from '../../utils/numberFormat';
 
 /**
  * Pago de la caja MODERNA (evaluación UX). Misma lógica de cobro que PaymentModal (pago dividido,
@@ -21,7 +22,7 @@ import type { PaymentMethodOption } from './PaymentModal';
  */
 
 const publicLink = (token: string) => `${window.location.origin}/pay/${token}`;
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 interface Payment { method: string; amount: number; reference?: string }
 
@@ -332,7 +333,7 @@ export const ModernPaymentModal: React.FC<ModernPaymentModalProps> = ({
                                 <div className="flex flex-wrap gap-2 items-center">
                                     <button type="button" onClick={() => setAmountInput(balance.toFixed(2))} className="h-11 px-4 rounded-lg border-2 border-primary text-primary font-semibold hover:bg-primary/5">Exacto {money(balance)}</button>
                                     {suggestions.map(v => (
-                                        <button key={v} type="button" onClick={() => setAmountInput(v.toFixed(2))} className="h-11 px-4 rounded-lg border border-neutral-300 dark:border-neutral-600 font-semibold hover:border-primary">${v % 1 ? v.toFixed(2) : v}</button>
+                                        <button key={v} type="button" onClick={() => setAmountInput(v.toFixed(2))} className="h-11 px-4 rounded-lg border border-neutral-300 dark:border-neutral-600 font-semibold hover:border-primary">${v % 1 ? formatNumber(v) : formatNumber(v, 0)}</button>
                                     ))}
                                     <span className="text-sm text-neutral-500 dark:text-neutral-400">o escriba el monto</span>
                                 </div>

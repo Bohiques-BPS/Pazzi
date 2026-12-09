@@ -3,6 +3,7 @@ import { Modal } from '../Modal';
 import { authService } from '../../services/auth';
 import { ApiError } from '../../services/api';
 import { PasswordInput } from '../ui/PasswordInput';
+import { formatNumber } from '../../utils/numberFormat';
 
 /**
  * Descuento de la caja MODERNA (evaluación UX). Sirve para una línea y para toda la orden:
@@ -20,7 +21,7 @@ export interface DiscountValue {
     authorizedBy?: string | null;
 }
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
 export const ModernDiscountModal: React.FC<{

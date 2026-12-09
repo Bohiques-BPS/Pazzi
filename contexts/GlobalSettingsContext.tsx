@@ -4,6 +4,7 @@ import { GlobalSettings, DEFAULT_RECEIPT_CONFIG, DEFAULT_PAYMENT_METHODS, DEFAUL
 import { api } from '../services/api';
 import { setDefaultTaxRates } from '../utils/taxBreakdown';
 import { installDateFormat, setDateFormat } from '../utils/dateFormat';
+import { setNumberFormat } from '../utils/numberFormat';
 
 // Las fechas sin formato explícito (toLocaleDateString()) siguen el formato elegido por el gerente.
 installDateFormat();
@@ -7388,6 +7389,8 @@ export const GlobalSettingsProvider: React.FC<{ children: React.ReactNode }> = (
     // Formato de fecha de toda la web. setDateFormat corre ANTES de pintar (en el render) para que la
     // primera pantalla ya salga con el formato correcto.
     setDateFormat(settings.dateFormat, settings.language, (settings as any).timeFormat);
+    // Separador de miles y decimales de toda la web (1,234.56 / 1.234,56 / …).
+    setNumberFormat(settings.numberFormat);
 
     const loadSettings = useCallback(async () => {
         try {

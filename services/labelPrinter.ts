@@ -6,6 +6,7 @@
  * impresión por el navegador (driver del sistema). Configuración POR DISPOSITIVO (localStorage).
  */
 import { ensureConnected, listPrinters } from './cashDrawer';
+import { formatNumber } from '../utils/numberFormat';
 
 export { listPrinters };
 
@@ -87,7 +88,7 @@ async function barcodeSvg(value: string): Promise<string> {
 async function buildLabelHtml(product: any, cfg: LabelConfig, value: string): Promise<string> {
     const svg = await barcodeSvg(value);
     const name = cfg.showName && product?.name ? `<div class="name">${esc(product.name).slice(0, 48)}</div>` : '';
-    const price = cfg.showPrice && product?.unitPrice != null ? `<div class="price">$${(Number(product.unitPrice) || 0).toFixed(2)}</div>` : '';
+    const price = cfg.showPrice && product?.unitPrice != null ? `<div class="price">$${formatNumber((Number(product.unitPrice) || 0))}</div>` : '';
     const code = `<div class="code">${esc(value)}</div>`;
     return `<!doctype html><html><head><meta charset="utf-8"><style>
         @page { size: ${cfg.widthMm}mm ${cfg.heightMm}mm; margin: 0; }

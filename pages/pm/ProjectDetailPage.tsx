@@ -32,6 +32,7 @@ import { ApiError, API_URL } from '../../services/api';
 import { ProjectInvoicesTab } from '../../components/pm/ProjectInvoicesTab';
 import { ClientProjectsPanel } from '../../components/pm/ClientProjectsPanel';
 import { ProjectJoinRequestsPanel } from '../../components/pm/ProjectJoinRequestsPanel';
+import { formatNumber } from '../../utils/numberFormat';
 
 
 type ActiveTab = 'details' | 'chat' | 'tasks' | 'seguimiento' | 'historico';
@@ -738,7 +739,7 @@ const ProjectForm: React.FC<{ project: Project | null, onSuccess: (newProject: P
                         </div>
                         <div className="mt-2 flex justify-end"><button type="button" onClick={handleAddCustomProduct} className={BUTTON_SECONDARY_SM_CLASSES + " !text-xs"}>{t('project.resources.add_custom_btn')}</button></div>
                         {formData.customProducts && formData.customProducts.length > 0 && (
-                             <ul className="list-disc list-inside mt-2 space-y-0.5 max-h-20 overflow-y-auto text-xs">{formData.customProducts.map(cp => (<li key={cp.id} className="flex justify-between items-center"><span>{cp.name} (x{cp.quantity}) {cp.unitPrice ? `@ $${cp.unitPrice.toFixed(2)}` : ''}</span><button type="button" onClick={() => handleRemoveCustomProduct(cp.id)} className="text-red-500 hover:text-red-700 p-0.5" aria-label={t('pm2x.common.remove_name', { name: cp.name })}><TrashIconMini/></button></li>))}</ul>
+                             <ul className="list-disc list-inside mt-2 space-y-0.5 max-h-20 overflow-y-auto text-xs">{formData.customProducts.map(cp => (<li key={cp.id} className="flex justify-between items-center"><span>{cp.name} (x{cp.quantity}) {cp.unitPrice ? `@ $${formatNumber(cp.unitPrice)}` : ''}</span><button type="button" onClick={() => handleRemoveCustomProduct(cp.id)} className="text-red-500 hover:text-red-700 p-0.5" aria-label={t('pm2x.common.remove_name', { name: cp.name })}><TrashIconMini/></button></li>))}</ul>
                         )}
                     </fieldset>
 

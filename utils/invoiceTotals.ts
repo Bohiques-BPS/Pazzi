@@ -1,3 +1,4 @@
+import { formatNumber } from './numberFormat';
 /**
  * Totales de una factura con descuentos (por línea y a toda la factura). Misma lógica que el
  * backend (pazi-be/utils/invoiceTotals.ts).
@@ -76,5 +77,5 @@ export function invoiceDisplayTotals(inv: { items?: any[]; subtotal: number; dis
 /** Texto corto del descuento de una línea: "10%" o "$5.00". */
 export function discountLabel(value?: number | null, type?: DiscountType | null): string {
     const v = Number(value) || 0;
-    return type === 'amount' ? `$${v.toFixed(2)}` : `${v}%`;
+    return type === 'amount' ? `$${formatNumber(v)}` : `${v}%`;
 }

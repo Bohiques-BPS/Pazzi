@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useData } from '../../contexts/DataContext';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface SearchResult {
   id: string;
@@ -25,7 +26,7 @@ export const GlobalSearch: React.FC<{ isOpen: boolean; onClose: () => void }> = 
 
     const all: SearchResult[] = [
       ...clients.map(c => ({ id: c.id, label: `${c.name} ${c.lastName}`, description: c.email || '', path: '/pm/clients', type: 'client' as const })),
-      ...products.map(p => ({ id: p.id, label: p.name, description: `$${p.unitPrice?.toFixed(2) || '0.00'}`, path: '/pm/products', type: 'product' as const })),
+      ...products.map(p => ({ id: p.id, label: p.name, description: `${formatNumber(p.unitPrice)}`, path: '/pm/products', type: 'product' as const })),
       ...projects.map(p => ({ id: p.id, label: p.name || t('cmpx.common.no_name'), description: p.status || '', path: '/pm/projects', type: 'project' as const })),
       ...employees.map(e => ({ id: e.id, label: `${e.name} ${e.lastName}`, description: e.email || '', path: '/pm/employees', type: 'employee' as const })),
       ...suppliers.map(s => ({ id: s.id, label: s.name, description: s.email || '', path: '/ecommerce/suppliers', type: 'supplier' as const })),

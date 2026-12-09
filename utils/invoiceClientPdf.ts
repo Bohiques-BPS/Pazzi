@@ -6,6 +6,7 @@ import { loadImageAsDataUrl, dataUrlFormat } from './imageData';
 import { splitTax } from './taxBreakdown';
 import { lineDiscount, invoiceDisplayTotals, discountLabel } from './invoiceTotals';
 import { logoScaleOf } from './logoScale';
+import { formatNumber } from './numberFormat';
 
 /** Datos del negocio para el encabezado (de settings.receiptConfig). */
 export interface InvoicePdfBusiness {
@@ -34,7 +35,7 @@ export interface InvoicePdfBusiness {
     };
 }
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 /**
  * Construye el PDF de una factura 100% en el navegador (jsPDF). No depende del backend, por lo que

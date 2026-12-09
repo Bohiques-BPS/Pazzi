@@ -23,6 +23,7 @@ import { toast } from '../../hooks/useToast';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { PermissionGate } from '../../components/PermissionGate';
+import { formatNumber } from '../../utils/numberFormat';
 
 type Tab = 'stock' | 'logs';
 
@@ -216,8 +217,8 @@ export const POSInventoryPage: React.FC = () => {
             ),
             className: 'text-center',
         },
-        { header: t('posx.inventory.colUnitCost'), accessor: (i) => `$${(i.costPrice ?? 0).toFixed(2)}`, className: 'text-right' },
-        { header: t('posx.inventory.colInventoryValue'), accessor: (i) => `$${i.inventoryValue.toFixed(2)}`, className: 'text-right' },
+        { header: t('posx.inventory.colUnitCost'), accessor: (i) => `$${formatNumber((i.costPrice ?? 0))}`, className: 'text-right' },
+        { header: t('posx.inventory.colInventoryValue'), accessor: (i) => `$${formatNumber(i.inventoryValue)}`, className: 'text-right' },
     ], [t]);
 
     const logColumns: TableColumn<InventoryLog>[] = useMemo(() => [
@@ -368,7 +369,7 @@ export const POSInventoryPage: React.FC = () => {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
                     <SummaryCard title={t('posx.inventory.products')} value={stockSummary.totalProducts.toString()} />
                     <SummaryCard title={t('posx.inventory.totalUnits')} value={stockSummary.totalUnits.toString()} />
-                    <SummaryCard title={t('posx.inventory.colInventoryValue')} value={`$${stockSummary.totalValue.toFixed(2)}`} />
+                    <SummaryCard title={t('posx.inventory.colInventoryValue')} value={`${formatNumber(stockSummary.totalValue)}`} />
                     <SummaryCard title={t('posx.inventory.lowStock')} value={stockSummary.lowStockCount.toString()} highlight={stockSummary.lowStockCount > 0} />
                 </div>
             )}

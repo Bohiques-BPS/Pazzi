@@ -16,6 +16,7 @@ import { clientsService } from '../../services/clients';
 import { estimatesService } from '../../services/estimates';
 import { productsService } from '../../services/products';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface EstimateFormModalProps {
     isOpen: boolean;
@@ -261,11 +262,11 @@ export const EstimateFormModal: React.FC<EstimateFormModalProps> = ({ isOpen, on
                                 <div key={item.id} className="flex items-center justify-between p-1.5 bg-neutral-50 dark:bg-neutral-700/60 rounded">
                                     <div className="flex-grow overflow-hidden pr-2">
                                         <p className="text-sm font-medium truncate">{item.name}</p>
-                                        <p className="text-xs text-neutral-500 dark:text-neutral-400">${item.unitPrice.toFixed(2)} c/u</p>
+                                        <p className="text-xs text-neutral-500 dark:text-neutral-400">${formatNumber(item.unitPrice)} c/u</p>
                                     </div>
                                     <div className="flex items-center flex-shrink-0">
                                         <input type="number" value={item.quantity} onChange={e => handleUpdateQuantity(item.id, e.target.value)} className="w-12 text-center text-sm border-neutral-300 dark:border-neutral-600 rounded p-0.5 bg-white dark:bg-neutral-700"/>
-                                        <p className="w-20 text-right text-sm font-semibold mx-2">${(item.unitPrice * item.quantity).toFixed(2)}</p>
+                                        <p className="w-20 text-right text-sm font-semibold mx-2">${formatNumber((item.unitPrice * item.quantity))}</p>
                                         <button type="button" onClick={() => handleRemoveItem(item.id)} className="text-red-500 hover:text-red-700 p-1" title={t('posx.estimateform.remove')}><TrashIconMini/></button>
                                     </div>
                                 </div>
@@ -292,9 +293,9 @@ export const EstimateFormModal: React.FC<EstimateFormModalProps> = ({ isOpen, on
                     </div>
                     
                     <div className="flex-shrink-0 pt-4 border-t dark:border-neutral-700 space-y-2">
-                        <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('pos.subtotal')}:</span> <span>${subtotal.toFixed(2)}</span></div>
-                        <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('pos.tax')} (aprox.):</span> <span>${totalIVU.toFixed(2)}</span></div>
-                        <div className="flex justify-between text-xl font-bold text-primary"><span className="dark:text-accent">{t('pos.total')}:</span> <span>${grandTotal.toFixed(2)}</span></div>
+                        <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('pos.subtotal')}:</span> <span>${formatNumber(subtotal)}</span></div>
+                        <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('pos.tax')} (aprox.):</span> <span>${formatNumber(totalIVU)}</span></div>
+                        <div className="flex justify-between text-xl font-bold text-primary"><span className="dark:text-accent">{t('pos.total')}:</span> <span>${formatNumber(grandTotal)}</span></div>
                         <div className="flex justify-end space-x-2 pt-2">
                             <button type="button" onClick={onClose} className={BUTTON_SECONDARY_SM_CLASSES}>{t('common.cancel')}</button>
                             <button type="submit" className={BUTTON_PRIMARY_SM_CLASSES}>{t('common.save')}</button>

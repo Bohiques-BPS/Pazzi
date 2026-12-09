@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CartItem } from '../../types';
 import { CubeIcon } from '../icons';
+import { formatNumber } from '../../utils/numberFormat';
 
 const netUnit = (it: CartItem) => {
     const d = it.discount;
@@ -37,7 +38,7 @@ export const BundleCartHeader: React.FC<Props> = ({ cart, bundleKey, missing, on
                     <span translate="no">Paquete · {lines[0].bundleName || 'Paquete'}</span>
                 </div>
                 <div className="text-[11px] text-violet-700/80 dark:text-violet-300/80">
-                    <span translate="no">{lines.length} {lines.length === 1 ? 'producto' : 'productos'} · ${total.toFixed(2)}</span>
+                    <span translate="no">{lines.length} {lines.length === 1 ? 'producto' : 'productos'} · ${formatNumber(total)}</span>
                 </div>
             </div>
             {missing > 0 && (

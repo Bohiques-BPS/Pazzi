@@ -5,6 +5,7 @@ import { MagnifyingGlassIcon } from '../icons';
 import logo from '../../assets/logo.png';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from 'react-hot-toast';
+import { formatNumber } from '../../utils/numberFormat';
 
 /** Producto cuyo CÓDIGO coincide exacto con lo escaneado/escrito (barras, SKU, proveedor, cadena). */
 const exactCodeMatch = (list: Product[], raw: string): Product | null => {
@@ -377,7 +378,7 @@ export const ProductAutocomplete: React.FC<ProductAutocompleteProps> = ({
                                         : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200';
                                     return <span className={`text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap flex-shrink-0 tabular-nums ${cls}`}>{st <= 0 ? 'Agotado' : `Disp. ${st}`}</span>;
                                 })()}
-                                <p className="text-sm font-semibold text-primary dark:text-accent flex-shrink-0">${product.unitPrice.toFixed(2)}</p>
+                                <p className="text-sm font-semibold text-primary dark:text-accent flex-shrink-0">${formatNumber(product.unitPrice)}</p>
                             </li>
                         ))
                     ) : (

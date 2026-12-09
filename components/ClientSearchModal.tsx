@@ -6,6 +6,7 @@ import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES } from '../constants';
 import { clientsService } from '../services/clients';
 import { useTranslation } from '../contexts/GlobalSettingsContext';
 import { ClientAccountModal } from './ui/ClientAccountModal';
+import { formatNumber } from '../utils/numberFormat';
 
 interface ClientSearchModalProps {
     isOpen: boolean;
@@ -19,7 +20,7 @@ interface ClientSearchModalProps {
     cajaId?: string | null;
 }
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 export const ClientSearchModal: React.FC<ClientSearchModalProps> = ({
     isOpen,

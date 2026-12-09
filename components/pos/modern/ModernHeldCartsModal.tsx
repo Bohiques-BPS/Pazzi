@@ -3,6 +3,7 @@ import { Modal, ConfirmationModal } from '../../Modal';
 import type { HeldCart } from '../../../types';
 import { MagnifyingGlassIcon, TrashIconMini } from '../../icons';
 import { toast } from 'react-hot-toast';
+import { formatNumber } from '../../../utils/numberFormat';
 
 /**
  * Ventas en espera (caja MODERNA): poner la venta actual en espera (solo si hay artículos) y
@@ -10,7 +11,7 @@ import { toast } from 'react-hot-toast';
  * buscador por nombre o monto, y pide confirmación antes de borrar.
  */
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const minutesSince = (iso: string, now: number) => Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
 const ago = (m: number) => (m < 1 ? 'ahora' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
 

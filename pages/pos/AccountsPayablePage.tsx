@@ -18,6 +18,7 @@ import {
 import { uploadImage } from '../../services/upload';
 import { toast } from '../../hooks/useToast';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 /** URL dentro del texto de una nota de pago (el comprobante subido). */
 const URL_RE = /https?:\/\/[^\s]+/;
@@ -116,7 +117,7 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ isOpen, onClose
             return;
         }
         if (amount > remainingBalance + 0.001) {
-            toast.error(t('posx.payable.amountExceedsBalance', { amount: amount.toFixed(2), balance: remainingBalance.toFixed(2) }));
+            toast.error(t('posx.payable.amountExceedsBalance', { amount: formatNumber(amount), balance: formatNumber(remainingBalance) }));
             return;
         }
         setSubmitting(true);
@@ -147,9 +148,9 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ isOpen, onClose
             <form onSubmit={handleSubmitPayment} className="space-y-4">
                 <p className="text-sm text-neutral-600 dark:text-neutral-300">
                     {t('posx.payable.orderTo')} {getSupplierById(order.supplierId)?.name || order.supplier?.name || order.supplierId} <br/>
-                    {t('posx.payable.orderTotal')} ${order.totalCost.toFixed(2)} <br/>
-                    {t('posx.payable.paidSoFar')} ${(order.amountPaid || 0).toFixed(2)} <br/>
-                    <strong className="text-primary">{t('posx.payable.pendingBalance')} ${remainingBalance.toFixed(2)}</strong>
+                    {t('posx.payable.orderTotal')} ${formatNumber(order.totalCost)} <br/>
+                    {t('posx.payable.paidSoFar')} ${formatNumber((order.amountPaid || 0))} <br/>
+                    <strong className="text-primary">{t('posx.payable.pendingBalance')} ${formatNumber(remainingBalance)}</strong>
                 </p>
                 <div>
                     <label htmlFor="paymentAmount" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('posx.payable.amountToPay')}</label>
@@ -498,9 +499,9 @@ export const AccountsPayablePage: React.FC = () => {
                                         {colChooser.visible('id') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{order.id.substring(0, 8).toUpperCase()}</td>}
                                         {colChooser.visible('supplier') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{getSupplierById(order.supplierId)?.name || order.supplier?.name || 'N/A'}</td>}
                                         {colChooser.visible('orderDate') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{orderDay ? orderDay.toLocaleDateString() : '—'}</td>}
-                                        {colChooser.visible('totalCost') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${order.totalCost.toFixed(2)}</td>}
-                                        {colChooser.visible('amountPaid') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${order.amountPaid.toFixed(2)}</td>}
-                                        {colChooser.visible('balance') && <td className="px-4 py-2 whitespace-nowrap text-base"><span className="font-semibold text-red-600 dark:text-red-400">${order.balance.toFixed(2)}</span></td>}
+                                        {colChooser.visible('totalCost') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${formatNumber(order.totalCost)}</td>}
+                                        {colChooser.visible('amountPaid') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${formatNumber(order.amountPaid)}</td>}
+                                        {colChooser.visible('balance') && <td className="px-4 py-2 whitespace-nowrap text-base"><span className="font-semibold text-red-600 dark:text-red-400">${formatNumber(order.balance)}</span></td>}
                                         {colChooser.visible('paymentStatus') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{displaySupplierPaymentStatus(order.paymentStatus)}</td>}
                                         <td className="px-4 py-2 whitespace-nowrap text-base font-medium">
                                             <div className="flex space-x-1">
@@ -540,7 +541,7 @@ export const AccountsPayablePage: React.FC = () => {
                                                         {paymentNotesParsed.map((payment) => (
                                                             <tr key={payment.key} className="border-t dark:border-neutral-700 text-sm">
                                                                 <td className="px-3 py-1.5 whitespace-nowrap">{payment.date || '—'}</td>
-                                                                <td className="px-3 py-1.5 text-right font-medium">{payment.amount != null ? `$${payment.amount.toFixed(2)}` : '—'}</td>
+                                                                <td className="px-3 py-1.5 text-right font-medium">{payment.amount != null ? `$${formatNumber(payment.amount)}` : '—'}</td>
                                                                 <td className="px-3 py-1.5 break-words">{payment.detail || '—'}</td>
                                                                 <td className="px-3 py-1.5 text-center">
                                                                     {payment.attachment ? (

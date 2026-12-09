@@ -9,6 +9,7 @@ import { publicStoreService } from '../../services/publicStore';
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { usePublicT } from '../../hooks/usePublicTranslation';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface CheckoutLocationState {
     cart: CartItem[];
@@ -208,14 +209,14 @@ export const CheckoutPage: React.FC = () => {
                                     <p className="text-neutral-600 dark:text-neutral-300 font-medium">{item.name} (x{item.quantity})</p>
                                     <p className="text-xs text-neutral-500 dark:text-neutral-400">SKU: {item.skus?.[0] || 'N/A'}</p>
                                 </div>
-                                <p className="text-neutral-700 dark:text-neutral-200 font-medium">${(item.unitPrice * item.quantity).toFixed(2)}</p>
+                                <p className="text-neutral-700 dark:text-neutral-200 font-medium">${formatNumber((item.unitPrice * item.quantity))}</p>
                             </div>
                         ))}
                     </div>
                     <div className="border-t border-neutral-200 dark:border-neutral-700 pt-4">
                         <div className="flex justify-between text-lg font-semibold text-neutral-800 dark:text-neutral-100">
                             <span>{t('checkout.total')}</span>
-                            <span style={{color: storePrimaryColor}}>${cartTotal.toFixed(2)}</span>
+                            <span style={{color: storePrimaryColor}}>${formatNumber(cartTotal)}</span>
                         </div>
                     </div>
                      <RouterLink 
@@ -291,7 +292,7 @@ export const CheckoutPage: React.FC = () => {
                             style={{backgroundColor: storePrimaryColor}}
                             disabled={isLoading}
                         >
-                            {isLoading ? t('checkout.processing') : t('checkout.pay', { amount: `$${cartTotal.toFixed(2)}` })}
+                            {isLoading ? t('checkout.processing') : t('checkout.pay', { amount: `$${formatNumber(cartTotal)}` })}
                         </button>
                     </form>
                 </section>

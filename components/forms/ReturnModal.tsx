@@ -9,6 +9,7 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { PasswordInput } from '../ui/PasswordInput';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { formatNumber } from '../../utils/numberFormat';
 
 type ReturnItemPayload = CartItem & { customRefundAmount?: number; returnToStock: boolean };
 export type RefundPart = { method: string; amount: number };
@@ -318,7 +319,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
         const parts = finalRefunds();
         const partsSum = r2(parts.reduce((a, r) => a + r.amount, 0));
         if (Math.abs(partsSum - totalRefundAmount) > 0.01) {
-            setError(`Falta asignar $${r2(totalRefundAmount - partsSum).toFixed(2)} del reembolso a un método.`);
+            setError(`Falta asignar ${formatNumber(r2(totalRefundAmount - partsSum))} del reembolso a un método.`);
             return;
         }
 
@@ -392,7 +393,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
                                             <div className="font-semibold">#{(sale as any).saleNumber ?? sale.id.slice(-6).toUpperCase()}</div>
                                             <div className="text-xs text-neutral-500 dark:text-neutral-400 truncate">{who} · {new Date(sale.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · {sale.items.reduce((a, it) => a + it.quantity, 0)} art.</div>
                                         </div>
-                                        <span className="font-bold tabular-nums">${sale.totalAmount.toFixed(2)}</span>
+                                        <span className="font-bold tabular-nums">${formatNumber(sale.totalAmount)}</span>
                                         <button type="button" onClick={() => { setError(''); handleSelectSale(sale); }} className="h-10 px-3.5 rounded-lg text-sm font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90">Seleccionar</button>
                                     </li>
                                 );
@@ -415,7 +416,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
                                     >
                                         <p className="font-medium text-sm">{t('cmpx.return.sale_num_prefix')}{sale.id.slice(-6).toUpperCase()}</p>
                                         <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                                            {new Date(sale.date).toLocaleString()} - ${sale.totalAmount.toFixed(2)}
+                                            {new Date(sale.date).toLocaleString()} - ${formatNumber(sale.totalAmount)}
                                             {saleClient && ` - ${saleClient.name} ${saleClient.lastName}`}
                                         </p>
                                     </button>
@@ -431,7 +432,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
                             <p><strong>{t('cmpx.return.sale_found')}</strong> {foundSale.id}</p>
                             <p><strong>{t('cmpx.return.date_label')}</strong> {new Date(foundSale.date).toLocaleString()}</p>
                             <p><strong>{t('cmpx.return.client_label')}</strong> {client ? `${client.name} ${client.lastName}` : t('cmpx.return.walkin_client')}</p>
-                            <p><strong>{t('cmpx.return.original_total')}</strong> ${foundSale.totalAmount.toFixed(2)}</p>
+                            <p><strong>{t('cmpx.return.original_total')}</strong> ${formatNumber(foundSale.totalAmount)}</p>
                         </div>
                         
                         <div>
@@ -457,7 +458,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
                                                 />
                                                 <div className="flex-grow">
                                                     <p className="font-medium text-sm">{item.name}</p>
-                                                    <p className="text-xs text-neutral-500">{t('cmpx.return.purchased', { qty: item.quantity, price: item.unitPrice.toFixed(2) })}</p>
+                                                    <p className="text-xs text-neutral-500">{t('cmpx.return.purchased', { qty: item.quantity, price: formatNumber(item.unitPrice) })}</p>
                                                 </div>
                                             </div>
                                             {isSelected && details && (
@@ -486,11 +487,11 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
                             <div className="text-right">
                                 {refundTax > 0 && (
                                     <div className="text-sm text-neutral-500 dark:text-neutral-400 tabular-nums">
-                                        Subtotal ${refundPreTax.toFixed(2)} · IVU ${refundTax.toFixed(2)}
+                                        Subtotal ${formatNumber(refundPreTax)} · IVU ${formatNumber(refundTax)}
                                     </div>
                                 )}
                                 <div className="text-xl font-bold text-red-600 dark:text-red-400">
-                                    {t('cmpx.return.total_refund', { amount: totalRefundAmount.toFixed(2) })}
+                                    {t('cmpx.return.total_refund', { amount: formatNumber(totalRefundAmount) })}
                                 </div>
                             </div>
                         </div>
@@ -532,7 +533,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
                                         className="px-3 py-1.5 text-sm font-semibold rounded-md border border-red-300 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30">Limpiar</button>
                                 </div>
                                 {customerChange > 0 && (
-                                    <p className="text-sm font-medium text-amber-700 dark:text-amber-400 mt-2">Entrega ${typed.toFixed(2)} en billetes: el cliente le devuelve ${customerChange.toFixed(2)} de cambio.</p>
+                                    <p className="text-sm font-medium text-amber-700 dark:text-amber-400 mt-2">Entrega ${formatNumber(typed)} en billetes: el cliente le devuelve ${formatNumber(customerChange)} de cambio.</p>
                                 )}
                             </div>
                             {refunds.length > 0 && (
@@ -540,7 +541,7 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
                                     {refunds.map(r => (
                                         <li key={r.method} className="flex items-center justify-between py-1.5">
                                             <span className="font-medium">{r.method}</span>
-                                            <span className="flex items-center gap-3 tabular-nums">${r.amount.toFixed(2)}
+                                            <span className="flex items-center gap-3 tabular-nums">${formatNumber(r.amount)}
                                                 <button type="button" onClick={() => setRefunds(prev => prev.filter(x => x.method !== r.method))} className="text-red-500 hover:text-red-700" aria-label={`Quitar ${r.method}`}><TrashIconMini className="w-4 h-4" /></button>
                                             </span>
                                         </li>
@@ -548,8 +549,8 @@ export const ReturnModal: React.FC<ReturnModalProps> = ({ isOpen, onClose, onPro
                                 </ul>
                             )}
                             <div className="grid grid-cols-2 gap-2 text-sm">
-                                <div className="rounded-md bg-neutral-50 dark:bg-neutral-900 px-3 py-2 flex justify-between"><span>Asignado</span><span className="font-bold tabular-nums">${refunded.toFixed(2)}</span></div>
-                                <div className={`rounded-md px-3 py-2 flex justify-between ${pending > 0 ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300'}`}><span>Por asignar</span><span className="font-bold tabular-nums">${pending.toFixed(2)}</span></div>
+                                <div className="rounded-md bg-neutral-50 dark:bg-neutral-900 px-3 py-2 flex justify-between"><span>Asignado</span><span className="font-bold tabular-nums">${formatNumber(refunded)}</span></div>
+                                <div className={`rounded-md px-3 py-2 flex justify-between ${pending > 0 ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300'}`}><span>Por asignar</span><span className="font-bold tabular-nums">${formatNumber(pending)}</span></div>
                             </div>
                             {refunds.length === 0 && <p className="text-xs text-neutral-500">Si no agrega nada, todo el reembolso va a {refundMethod}. Para dividirlo, escriba el monto de cada método y pulse Agregar.</p>}
                         </div>

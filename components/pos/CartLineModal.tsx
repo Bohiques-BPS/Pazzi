@@ -3,6 +3,7 @@ import { Modal } from '../Modal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { TagIcon, TrashIconMini } from '../icons';
 import type { CartItem } from '../../types';
+import { formatNumber } from '../../utils/numberFormat';
 
 interface CartLineModalProps {
     /** Item vivo del carrito (o null si cerrado). */
@@ -69,7 +70,7 @@ export const CartLineModal: React.FC<CartLineModalProps> = ({ item, onClose, onQ
                     </div>
                     {item.priceOverride && (
                         <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                            Precio original ${item.priceOverride.originalPrice.toFixed(2)} · autorizó {item.priceOverride.authorizedBy}
+                            Precio original ${formatNumber(item.priceOverride.originalPrice)} · autorizó {item.priceOverride.authorizedBy}
                         </p>
                     )}
                 </div>

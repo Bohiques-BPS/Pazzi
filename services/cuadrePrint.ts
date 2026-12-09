@@ -5,6 +5,7 @@
  */
 import { escpos, getReceiptPrinterConfig, isReceiptPrinterEnabled, printRawViaQz } from './receiptPrinter';
 import { getWebUsbConfig, isWebUsbEnabled, printRawViaWebUsb } from './webusbPrinter';
+import { formatNumber } from '../utils/numberFormat';
 
 export interface CuadreRowPrint {
     label: string;
@@ -30,7 +31,7 @@ export interface CuadrePrintData {
     notes?: string;
 }
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const signed = (n: number) => `${n >= 0 ? '+' : '-'}${money(Math.abs(n))}`;
 const r2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));

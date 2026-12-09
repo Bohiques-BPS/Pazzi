@@ -11,6 +11,7 @@ import { deliveryAddress } from '../../services/deliveries';
 import { toast } from '../../hooks/useToast';
 import { CameraIcon, TagIcon, TruckIcon, XMarkIcon } from '../../components/icons';
 import { useCashierController, renderCashierGate, CashierModals } from './POSCashierPage';
+import { formatNumber } from '../../utils/numberFormat';
 
 /**
  * Caja moderna (evaluación UX, nov 2026). Misma lógica que la clásica (useCashierController):
@@ -35,7 +36,7 @@ const METHOD_KEYS: { type: string; key: string; label: string }[] = [
 /** Nombre que se muestra del método ("Crédito C." se entiende mejor como "Cuenta del cliente"). */
 const methodLabel = (m: { type?: string; name: string }) => (m.type === 'credit' ? 'Cuenta del cliente' : m.name);
 
-const money = (n: number) => `$${(Number(n) || 0).toFixed(2)}`;
+const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const lineUnit = (it: CartItem) => it.discount
     ? (it.discount.type === 'percentage' ? it.unitPrice * (1 - it.discount.value / 100) : it.unitPrice - it.discount.value)
     : it.unitPrice;
