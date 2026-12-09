@@ -810,7 +810,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
                                     {/* Clase de impuesto (Administración › Configuración › Impuestos). */}
                                     <label className="block text-sm font-medium">Clase de impuesto (IVU)</label>
                                     {settings.taxExempt && (
-                                        <p className="mb-1 text-xs text-amber-700 dark:text-amber-400">El negocio está configurado para no cobrar impuestos: esta clase no se aplica mientras siga así.</p>
+                                        <p className="mb-1 text-xs text-amber-700 dark:text-amber-400">Los impuestos están desactivados en Administración (negocio exento): esta clase no se aplica mientras sigan así.</p>
                                     )}
                                     {(() => {
                                         const classes = getTaxClasses(settings);
