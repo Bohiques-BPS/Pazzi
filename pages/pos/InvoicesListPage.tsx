@@ -29,6 +29,7 @@ import { invoicePdfBlobUrl, downloadInvoicePdf, openInvoicePdf, type InvoicePdfB
 import { clientDocName } from '../../utils/clientName';
 import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
 import { computeInvoiceTotals, lineDiscount, type DiscountType } from '../../utils/invoiceTotals';
+import { InvoicePeriodBar, InvoicesSummaryCards, periodRange, type InvoicePeriod } from '../../components/pos/InvoicesSummary';
 
 /** Descuento escrito: % entre 0 y 100; monto entre 0 y `max` (lo que vale la línea o la factura). */
 const clampDisc = (raw: string, type: DiscountType | undefined, max: number): string => {
@@ -82,8 +83,17 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
     // Filtros de la lista de facturas.
     const [search, setSearch] = useState('');
     const [statusF, setStatusF] = useState<'all' | 'pending' | 'partial' | 'paid' | 'cancelled'>('all');
-    const [dateFrom, setDateFrom] = useState('');
-    const [dateTo, setDateTo] = useState('');
+    // Período del encabezado (filtra resumen y tabla). Se recuerda en este equipo.
+    const [period, setPeriodState] = useState<InvoicePeriod>(() => {
+        const v = localStorage.getItem('invoices.period') as InvoicePeriod | null;
+        return v && ['month', 'prevMonth', 'quarter', 'year', 'all', 'custom'].includes(v) ? v : 'month';
+    });
+    const [dateFrom, setDateFrom] = useState(() => periodRange(period).from);
+    const [dateTo, setDateTo] = useState(() => periodRange(period).to);
+    const setPeriod = (p: InvoicePeriod) => {
+        setPeriodState(p); localStorage.setItem('invoices.period', p);
+        if (p !== 'custom') { const rg = periodRange(p); setDateFrom(rg.from); setDateTo(rg.to); }
+    };
     const [minAmount, setMinAmount] = useState('');
     const [maxAmount, setMaxAmount] = useState('');
     const [onlyBalance, setOnlyBalance] = useState(false);
@@ -587,8 +597,9 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
         const min = parseFloat(minAmount); const max = parseFloat(maxAmount);
-        const from = dateFrom ? new Date(dateFrom + 'T00:00:00').getTime() : null;
-        const to = dateTo ? new Date(dateTo + 'T23:59:59').getTime() : null;
+        // Al ver eliminadas no hay barra de período: no se filtra por fecha.
+        const from = !showDeleted && dateFrom ? new Date(dateFrom + 'T00:00:00').getTime() : null;
+        const to = !showDeleted && dateTo ? new Date(dateTo + 'T23:59:59').getTime() : null;
         return items.filter(inv => {
             if (statusF !== 'all' && inv.status !== statusF) return false;
             if (cashierF !== 'all' && (inv.cashierName || '') !== cashierF) return false;
@@ -608,9 +619,11 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
             }
             return true;
         }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    }, [items, search, statusF, cashierF, typeF, projectF, dateFrom, dateTo, minAmount, maxAmount, onlyBalance]);
-    const hasActiveFilters = !!(statusF !== 'all' || cashierF !== 'all' || typeF !== 'all' || projectF !== 'all' || dateFrom || dateTo || minAmount || maxAmount || onlyBalance);
-    const clearFilters = () => { setStatusF('all'); setCashierF('all'); setTypeF('all'); setProjectF('all'); setDateFrom(''); setDateTo(''); setMinAmount(''); setMaxAmount(''); setOnlyBalance(false); };
+    }, [items, search, statusF, cashierF, typeF, projectF, dateFrom, dateTo, minAmount, maxAmount, onlyBalance, showDeleted]);
+    // Las fechas las maneja el período del encabezado (no cuentan como "más filtros").
+    const hasActiveFilters = !!(statusF !== 'all' || cashierF !== 'all' || typeF !== 'all' || projectF !== 'all' || minAmount || maxAmount || onlyBalance);
+    const clearFilters = () => { setStatusF('all'); setCashierF('all'); setTypeF('all'); setProjectF('all'); setMinAmount(''); setMaxAmount(''); setOnlyBalance(false); };
+    const activeItems = useMemo(() => items.filter(i => !i.deletedAt), [items]);
     const cashierOptions = useMemo(() => [...new Set(items.map(i => i.cashierName).filter(Boolean))] as string[], [items]);
     const typeOptions = useMemo(() => [...new Set(items.map(i => i.type).filter(Boolean))] as string[], [items]);
     // Proyectos presentes en las facturas cargadas (para el filtro).
@@ -1160,6 +1173,16 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
             )}
 
             {!isEditor && (<>
+            {/* Encabezado: período + resumen del estado de la facturación */}
+            {!showDeleted && (<>
+                <InvoicePeriodBar period={period} onPeriod={setPeriod} from={dateFrom} to={dateTo}
+                    onFrom={v => { setDateFrom(v); if (period !== 'custom') { setPeriodState('custom'); localStorage.setItem('invoices.period', 'custom'); } }}
+                    onTo={v => { setDateTo(v); if (period !== 'custom') { setPeriodState('custom'); localStorage.setItem('invoices.period', 'custom'); } }} />
+                {!loading && activeItems.length > 0 && (
+                    <InvoicesSummaryCards items={activeItems} from={dateFrom} to={dateTo}
+                        onPick={w => { if (w === 'all') { setStatusF('all'); setOnlyBalance(false); } else if (w === 'paid') { setOnlyBalance(false); setStatusF('paid'); } else { setStatusF('all'); setOnlyBalance(true); } }} />
+                )}
+            </>)}
             {/* Barra de filtros */}
             {!loading && items.length > 0 && (
                 <div className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg p-3 mb-3 space-y-3">
@@ -1218,8 +1241,6 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                                     {projectOptions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                                 </select>
                             </div>
-                            <div><label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">{t('posx.invoices.filter.date_from')}</label><input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className={`${INPUT_SM_CLASSES} w-full`} /></div>
-                            <div><label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">{t('posx.invoices.filter.date_to')}</label><input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className={`${INPUT_SM_CLASSES} w-full`} /></div>
                             <div><label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">{t('posx.invoices.filter.min')}</label><input type="number" value={minAmount} onChange={e => setMinAmount(e.target.value)} placeholder="0" className={`${INPUT_SM_CLASSES} w-full`} /></div>
                             <div><label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">{t('posx.invoices.filter.max')}</label><input type="number" value={maxAmount} onChange={e => setMaxAmount(e.target.value)} placeholder="∞" className={`${INPUT_SM_CLASSES} w-full`} /></div>
                             <label className="flex items-end gap-2 text-sm text-neutral-700 dark:text-neutral-200 pb-1"><input type="checkbox" checked={onlyBalance} onChange={e => setOnlyBalance(e.target.checked)} className="h-4 w-4" />{t('posx.invoices.filter.only_balance')}</label>
