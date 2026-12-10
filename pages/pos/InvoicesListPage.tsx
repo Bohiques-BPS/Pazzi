@@ -810,14 +810,14 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                                         ).slice(0, 30);
                                         if (matches.length === 0) return null;
                                         return (
-                                            <ul className="absolute z-30 w-full mt-1 bg-white dark:bg-neutral-700 border border-neutral-200 dark:border-neutral-600 rounded-md shadow-lg max-h-56 overflow-y-auto">
+                                            <ul className="absolute z-30 left-0 min-w-full w-[40rem] max-w-[calc(100vw-3rem)] mt-1 bg-white dark:bg-neutral-700 border border-neutral-200 dark:border-neutral-600 rounded-md shadow-lg max-h-80 overflow-y-auto">
                                                 {matches.map(p => (
                                                     <li
                                                         key={p.id}
                                                         onMouseDown={() => { setLine(i, { name: p.name, unit: (p as any).saleUnit || undefined, unitPrice: String(p.unitPrice ?? ''), taxRate: prodRate(p), ...((!l.description || !l.description.trim()) && plainDesc((p as any).description) ? { description: plainDesc((p as any).description) } : {}) }); setOpenLine(null); }}
-                                                        className="px-3 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-600 cursor-pointer text-sm flex justify-between gap-2"
+                                                        className="px-3 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-600 cursor-pointer text-sm flex justify-between items-start gap-3 border-b last:border-b-0 border-neutral-100 dark:border-neutral-600" title={p.name}
                                                     >
-                                                        <span className="truncate">{p.name}</span>
+                                                        <span className="min-w-0 break-words leading-snug">{p.name}</span>
                                                         <span className="text-neutral-400 whitespace-nowrap">{money(p.unitPrice || 0)}</span>
                                                     </li>
                                                 ))}
