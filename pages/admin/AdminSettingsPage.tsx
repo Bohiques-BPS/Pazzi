@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useGlobalSettings, useTranslation } from '../../contexts/GlobalSettingsContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { inputFormStyle } from '../../constants';
-import { ClockIcon, Cog6ToothIcon, ExclamationTriangleIcon } from '../../components/icons';
+import { ClockIcon, ExclamationTriangleIcon } from '../../components/icons';
 import { toast } from '../../hooks/useToast';
 import { timezoneOptions } from '../../utils/timezones';
 import { DATE_FORMATS } from '../../utils/dateFormat';
@@ -40,23 +41,42 @@ export const AdminSettingsPage: React.FC = () => {
 
     const timezones = timezoneOptions(settings.timezone);
 
+    // Una pestaña por sección (se recuerda en la URL: ?sec=impuestos).
+    const SECTIONS = [
+        { id: 'region', label: 'Región y formatos' },
+        { id: 'impuestos', label: 'Impuestos (IVU)' },
+        { id: 'unidades', label: 'Unidades de medida' },
+        { id: 'ponche', label: 'Ponche y propinas' },
+        { id: 'lealtad', label: 'Programa de lealtad' },
+        { id: 'recordatorios', label: 'Recordatorios de cobro' },
+        { id: 'emergencia', label: 'Modo Emergencia' },
+    ] as const;
+    const [searchParams, setSearchParams] = useSearchParams();
+    const rawSec = searchParams.get('sec') || '';
+    const sec = (SECTIONS.some(x => x.id === rawSec) ? rawSec : 'region') as typeof SECTIONS[number]['id'];
+    const goSec = (id: string) => { const n = new URLSearchParams(searchParams); n.set('sec', id); setSearchParams(n, { replace: true }); };
+
     if (!isManager) {
         return <p className="p-6 text-neutral-500 dark:text-neutral-400">Solo el gerente puede cambiar la configuración del negocio.</p>;
     }
 
     return (
         <div className="w-full p-2 sm:p-4">
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-neutral-800 dark:text-neutral-100 flex items-center">
-                    <Cog6ToothIcon className="w-8 h-8 mr-3 text-primary" />
-                    Configuración del negocio
-                </h1>
-                <p className="text-neutral-500 dark:text-neutral-400 mt-1">Aplica a toda la tienda: el gerente y todos sus empleados la heredan.</p>
+            <div className="flex flex-wrap gap-2 mb-5" role="tablist" aria-label="Secciones de la configuración del negocio">
+                {SECTIONS.map(x => (
+                    <button key={x.id} type="button" role="tab" aria-selected={sec === x.id} onClick={() => goSec(x.id)}
+                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${sec === x.id
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-300 dark:border-neutral-600 hover:border-primary hover:text-primary'}`}>
+                        {x.label}
+                    </button>
+                ))}
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-2 xl:grid-flow-dense gap-6 items-start">
+            <div className="grid grid-cols-1 gap-6">
                 {/* Preferencias regionales del negocio */}
-                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md xl:col-span-2">
+                {sec === 'region' && (
+                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         <ClockIcon className="w-5 h-5 mr-2 text-blue-500" />
                         {t('config.regional')}
@@ -145,11 +165,19 @@ export const AdminSettingsPage: React.FC = () => {
                             </p>
                         </div>
 
-                        <MeasurementUnitsSettings />
                     </div>
                 </section>
+                )}
+
+                {/* Unidades de medida */}
+                {sec === 'unidades' && (
+                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
+                    <MeasurementUnitsSettings />
+                </section>
+                )}
 
                 {/* Modo Emergencia (huracán) */}
+                {sec === 'emergencia' && (
                 <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         <ExclamationTriangleIcon className="w-5 h-5 mr-2 text-amber-500" />
@@ -177,8 +205,10 @@ export const AdminSettingsPage: React.FC = () => {
                         Marca qué productos aplican para la exención desde <strong>Productos → editar producto → “Aplicar Exención de Impuestos en Modo Emergencia”</strong>.
                     </p>
                 </section>
+                )}
 
                 {/* Programa de lealtad */}
+                {sec === 'lealtad' && (
                 <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         ⭐ <span className="ml-2">Programa de Lealtad</span>
@@ -208,8 +238,10 @@ export const AdminSettingsPage: React.FC = () => {
                         </>
                     )}
                 </section>
+                )}
 
                 {/* Ponche y propinas */}
+                {sec === 'ponche' && (
                 <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         <ClockIcon className="w-6 h-6 mr-2 text-primary" /> <span>Ponche y propinas</span>
@@ -224,9 +256,11 @@ export const AdminSettingsPage: React.FC = () => {
                         </span>
                     </label>
                 </section>
+                )}
 
                 {/* Impuestos (IVU) */}
-                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md xl:col-span-2">
+                {sec === 'impuestos' && (
+                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         🧾 <span className="ml-2">Impuestos (IVU)</span>
                     </h2>
@@ -283,8 +317,10 @@ export const AdminSettingsPage: React.FC = () => {
                     <TaxRatesSettings />
                     </div>
                 </section>
+                )}
 
                 {/* Recordatorios de cobro (clientes con crédito vencido) */}
+                {sec === 'recordatorios' && (
                 <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         📨 <span className="ml-2">Recordatorios de cobro</span>
@@ -320,6 +356,7 @@ export const AdminSettingsPage: React.FC = () => {
                         Se envía un correo al cliente con el detalle de sus facturas a crédito vencidas y el saldo total. El envío corre automáticamente en segundo plano. <strong>WhatsApp</strong> requiere conectar un proveedor de mensajería (pendiente).
                     </p>
                 </section>
+                )}
             </div>
         </div>
     );
