@@ -132,6 +132,11 @@ export const EmployeesListPage: React.FC = () => {
         setResending(emp.id);
         try {
             const res = await authService.resendInvitation(emp.id);
+            if ((res as any).linkedExistingAccount) {
+                toast.success(t('pm2x.employee.linked_existing'));
+                loadEmployees();
+                return;
+            }
             toast.success(res.emailSent
                 ? t('pm2x.employee.invite_sent', { date: new Date(res.expiresAt).toLocaleString() })
                 : t('pm2x.employee.link_generated'));

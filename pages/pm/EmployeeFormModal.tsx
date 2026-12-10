@@ -399,7 +399,10 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({ isOpen, on
             const activationLink = (saved as any)?.activationLink as string | undefined;
             const emailSent = (saved as any)?.emailSent as boolean | undefined;
             // Se acaba de habilitar el acceso (al crear, o al editar un empleado que no tenía cuenta).
-            if (!linkedUser && enableLogin) {
+            if ((saved as any)?.linkedExistingAccount) {
+                // Ya tenía cuenta (colaborador de otro negocio): solo se le agregó este negocio.
+                toast.success(t('pm2x.employee.linked_existing'));
+            } else if (!linkedUser && enableLogin) {
                 const base = employee ? t('pm2x.employee.access_enabled') : t('pm2x.employee.created');
                 toast.success(emailSent
                     ? `${base}${t('pm2x.employee.invite_email_sent_suffix')}`
