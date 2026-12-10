@@ -23,6 +23,7 @@ import { TaskRecurrenceFields } from './TaskRecurrenceFields';
 import type { TaskRecurrence } from '../../utils/taskRecurrence';
 import { withProjectMembers } from '../../utils/projectMembers';
 import { TaskCreateModal, type TaskPrefill } from './TaskCreateModal';
+import { DateTimeInput } from '../ui/TimePicker';
 
 interface TaskDetailModalProps {
     task: Task;
@@ -880,12 +881,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
                     </label>
                     {reminderOn && (
                         <div className="mt-2">
-                            <input
-                                type="datetime-local"
-                                value={remindAt}
-                                onChange={e => setRemindAt(e.target.value)}
-                                className={inputFormStyle}
-                            />
+                            <DateTimeInput value={remindAt} onChange={setRemindAt} />
                             <p className="text-xs text-neutral-500 mt-1">
                                 Se enviará un aviso (campana y correo) a los responsables de la tarea en ese momento. Si no hay responsables, se te enviará a ti.
                             </p>

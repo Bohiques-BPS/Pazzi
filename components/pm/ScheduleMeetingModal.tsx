@@ -5,6 +5,7 @@ import { projectMeetingsService, googleCalendarLink } from '../../services/proje
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSES } from '../../constants';
+import { TimeSelect } from '../ui/TimePicker';
 
 interface Props {
     isOpen: boolean;
@@ -97,8 +98,8 @@ export const ScheduleMeetingModal: React.FC<Props> = ({ isOpen, onClose, initial
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div><label className="block text-xs text-neutral-500 mb-1">Fecha</label><input type="date" value={date} onClick={openPicker} onChange={e => setDate(e.target.value)} className={`${INPUT_SM_CLASSES} w-full`} /></div>
-                    <div><label className="block text-xs text-neutral-500 mb-1">Hora inicio</label><input type="time" value={startTime} onClick={openPicker} onChange={e => setStartTime(e.target.value)} className={`${INPUT_SM_CLASSES} w-full`} /></div>
-                    <div><label className="block text-xs text-neutral-500 mb-1">Hora fin</label><input type="time" value={endTime} onClick={openPicker} onChange={e => setEndTime(e.target.value)} className={`${INPUT_SM_CLASSES} w-full`} /></div>
+                    <div><label className="block text-xs text-neutral-500 mb-1">Hora inicio</label><TimeSelect size="sm" value={startTime} onChange={setStartTime} /></div>
+                    <div><label className="block text-xs text-neutral-500 mb-1">Hora fin</label><TimeSelect size="sm" value={endTime} onChange={setEndTime} /></div>
                 </div>
                 <div>
                     <label className="block text-xs text-neutral-500 mb-1">Participantes</label>

@@ -5,6 +5,7 @@ import { tasksService, type ScheduleCheckResult, type ScheduleClash, type Schedu
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import type { Task } from '../../types';
+import { DateTimeInput } from '../ui/TimePicker';
 
 /**
  * Horario de una tarea (inicio/fin) y aviso de choques con lo que ya tiene el colaborador.
@@ -62,11 +63,11 @@ export const TaskScheduleFields: React.FC<{
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="min-w-0">
                     <label className={labelClassName}>Empieza <span className="text-neutral-400 font-normal">(opcional)</span></label>
-                    <input type="datetime-local" value={start} onChange={e => setStart(e.target.value)} className={inputFormStyle} />
+                    <DateTimeInput value={start} onChange={setStart} />
                 </div>
                 <div className="min-w-0">
                     <label className={labelClassName}>Termina</label>
-                    <input type="datetime-local" value={end} min={start || undefined} onChange={e => onChange(start, e.target.value)} className={inputFormStyle} />
+                    <DateTimeInput value={end} onChange={v => onChange(start, v)} defaultTime={start ? start.slice(11, 16) : '10:00'} />
                 </div>
             </div>
             {invalid && <p className="text-xs text-red-600 dark:text-red-400 mt-1">La hora de fin debe ser después de la de inicio.</p>}

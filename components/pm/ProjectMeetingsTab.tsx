@@ -11,6 +11,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { Modal } from '../Modal';
 import { extractDocxText, isDocx } from '../../utils/docx';
 import { DeleteIcon, CalendarDaysIcon, PlusIcon, ClipboardDocumentListIcon, EditIcon } from '../icons';
+import { TimeSelect } from '../ui/TimePicker';
 
 interface Props { projectId: string; }
 
@@ -275,8 +276,8 @@ export const ProjectMeetingsTab: React.FC<Props> = ({ projectId }) => {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div><label className="block text-xs text-neutral-500 mb-1">Fecha</label><input type="date" value={date} onClick={openPicker} onChange={e => setDate(e.target.value)} className={`${INPUT_SM_CLASSES} w-full`} /></div>
-                        <div><label className="block text-xs text-neutral-500 mb-1">Hora inicio</label><input type="time" value={startTime} onClick={openPicker} onChange={e => setStartTime(e.target.value)} className={`${INPUT_SM_CLASSES} w-full`} /></div>
-                        <div><label className="block text-xs text-neutral-500 mb-1">Hora fin</label><input type="time" value={endTime} onClick={openPicker} onChange={e => setEndTime(e.target.value)} className={`${INPUT_SM_CLASSES} w-full`} /></div>
+                        <div><label className="block text-xs text-neutral-500 mb-1">Hora inicio</label><TimeSelect size="sm" value={startTime} onChange={setStartTime} /></div>
+                        <div><label className="block text-xs text-neutral-500 mb-1">Hora fin</label><TimeSelect size="sm" value={endTime} onChange={setEndTime} /></div>
                     </div>
                     <div>
                         <label className="block text-xs text-neutral-500 mb-1">Empleados en la reunión</label>

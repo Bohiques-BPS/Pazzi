@@ -21,6 +21,7 @@ import { CrmFilesPanel } from '../ui/CrmFilesPanel';
 import { LeadMergePanel } from './LeadMergePanel';
 import { LeadConversationTab } from './LeadConversationTab';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { DateTimeInput } from '../ui/TimePicker';
 
 interface Props {
   lead: Lead;
@@ -584,7 +585,7 @@ export const LeadDetailModal: React.FC<Props> = ({ lead: initialLead, pipelines,
                       rows={2}
                       className={inputFormStyle + ' !h-auto order-first basis-full resize-y min-h-[3.5rem]'}
                     />
-                    <input type="datetime-local" value={actDue} onChange={e => setActDue(e.target.value)} title={t('leads.detail.schedule_hint')} className={inputFormStyle + ' !w-auto'} />
+                    <DateTimeInput value={actDue} onChange={setActDue} title={t('leads.detail.schedule_hint')} />
                     <button onClick={handleAddActivity} disabled={addingAct} className={`${BUTTON_SECONDARY_SM_CLASSES} disabled:opacity-50`}>{actDue ? t('leads.detail.schedule') : t('leads.detail.log')}</button>
                   </div>
                 )}

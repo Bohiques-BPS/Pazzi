@@ -14,6 +14,7 @@ import {
   DocumentTextIcon, ClipboardDocumentListIcon, ExclamationTriangleIcon,
 } from '../../components/icons';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSES } from '../../constants';
+import { DateTimeInput } from '../../components/ui/TimePicker';
 
 type Scope = 'mine' | 'all';
 type SectionKey = 'overdue' | 'today' | 'week' | 'upcoming';
@@ -142,13 +143,8 @@ const RescheduleMenu: React.FC<{ item: LeadAgendaItem; disabled?: boolean; onPic
           <div className="border-t border-neutral-200 dark:border-neutral-700 mt-1 pt-2 px-2 pb-1">
             <label className="block text-xs text-neutral-500 dark:text-neutral-400 mb-1">{t('leads.agenda.preset.custom')}</label>
             <div className="flex gap-1.5">
-              <input
-                type="datetime-local"
-                value={custom}
-                onChange={e => setCustom(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') applyCustom(); }}
-                className={`${INPUT_SM_CLASSES} flex-1 min-w-0`}
-              />
+              <DateTimeInput size="sm" value={custom} onChange={setCustom} className="flex-1 min-w-0"
+                onKeyDown={e => { if (e.key === 'Enter') applyCustom(); }} />
               <button type="button" onClick={applyCustom} className={`${ROW_PRIMARY_BTN} !h-9`}>
                 {t('leads.agenda.apply')}
               </button>

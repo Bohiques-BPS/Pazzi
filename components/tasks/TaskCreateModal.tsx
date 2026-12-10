@@ -15,6 +15,7 @@ import { TaskScheduleFields, useScheduleGuard, applyScheduleMoves, resolveSchedu
 import { TaskRecurrenceFields } from './TaskRecurrenceFields';
 import type { TaskRecurrence } from '../../utils/taskRecurrence';
 import { withProjectMembers } from '../../utils/projectMembers';
+import { DateTimeInput } from '../ui/TimePicker';
 
 const PRIORITY_OPTIONS: { value: Task['priority']; labelKey: string }[] = [
     { value: null, labelKey: 'cmpx.task.prio.none' },
@@ -290,7 +291,7 @@ export const TaskCreateModal: React.FC<Props> = ({ status, projectId, defaultSec
                         <input type="checkbox" checked={reminderOn} onChange={e => toggleReminder(e.target.checked)} className="h-4 w-4" />
                         🔔 Recordarme esta tarea
                     </label>
-                    {reminderOn && <input type="datetime-local" value={remindAt} onChange={e => setRemindAt(e.target.value)} className={inputFormStyle + ' mt-2'} />}
+                    {reminderOn && <DateTimeInput value={remindAt} onChange={setRemindAt} className="mt-2" />}
                 </div>
 
                 <div>

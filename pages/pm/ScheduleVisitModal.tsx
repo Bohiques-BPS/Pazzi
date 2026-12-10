@@ -11,6 +11,7 @@ import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { ExclamationTriangleIcon } from '../../components/icons';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { TimeSelect } from '../../components/ui/TimePicker';
 
 interface ScheduleVisitModalProps {
     isOpen: boolean;
@@ -165,11 +166,11 @@ export const ScheduleVisitModal: React.FC<ScheduleVisitModalProps> = ({ isOpen, 
                     </div>
                     <div>
                         <label htmlFor="startTime" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('project.schedule.start_time')}</label>
-                        <input type="time" name="startTime" id="startTime" value={formData.startTime} onChange={handleChange} className={inputFormStyle} required />
+                        <TimeSelect id="startTime" required value={formData.startTime} onChange={v => handleChange({ target: { name: 'startTime', value: v } } as any)} />
                     </div>
                     <div>
                         <label htmlFor="endTime" className="block text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('project.schedule.end_time')}</label>
-                        <input type="time" name="endTime" id="endTime" value={formData.endTime} onChange={handleChange} className={inputFormStyle} required />
+                        <TimeSelect id="endTime" required value={formData.endTime} onChange={v => handleChange({ target: { name: 'endTime', value: v } } as any)} />
                     </div>
                 </div>
                 <fieldset className="border dark:border-neutral-600 p-3 rounded">

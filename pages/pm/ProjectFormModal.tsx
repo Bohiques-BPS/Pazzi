@@ -21,6 +21,7 @@ import { chatService, type ChatMessageRecord } from '../../services/chat';
 import { getSocket, joinProjectRoom } from '../../services/socket';
 import { ApiError } from '../../services/api';
 import { formatNumber } from '../../utils/numberFormat';
+import { TimeSelect } from '../../components/ui/TimePicker';
 
 interface ProjectFormModalProps {
     isOpen: boolean;
@@ -577,7 +578,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({isOpen, onClo
                                     </div>
                                     <div>
                                         <label htmlFor="visitTime" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300">{t('project.schedule.visit_time')}</label>
-                                        <input type="time" name="visitTime" id="visitTime" value={formData.visitTime || ''} onChange={handleChange} className={inputFormStyle}/>
+                                        <TimeSelect id="visitTime" value={formData.visitTime || ''} onChange={v => handleChange({ target: { name: 'visitTime', value: v } } as any)} />
                                     </div>
                                 </div>
                             </div>
@@ -618,11 +619,11 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({isOpen, onClo
                                             </div>
                                             <div>
                                                 <label htmlFor="rangeStartTime" className="block text-xs font-medium">{t('project.schedule.start_time')}</label>
-                                                <input type="time" name="startTime" id="rangeStartTime" value={currentWorkDayRange.startTime} onChange={handleWorkDayRangeChange} className={inputFormStyle} />
+                                                <TimeSelect id="rangeStartTime" value={currentWorkDayRange.startTime} onChange={v => handleWorkDayRangeChange({ target: { name: 'startTime', value: v } } as any)} />
                                             </div>
                                             <div>
                                                 <label htmlFor="rangeEndTime" className="block text-xs font-medium">{t('project.schedule.end_time')}</label>
-                                                <input type="time" name="endTime" id="rangeEndTime" value={currentWorkDayRange.endTime} onChange={handleWorkDayRangeChange} className={inputFormStyle} />
+                                                <TimeSelect id="rangeEndTime" value={currentWorkDayRange.endTime} onChange={v => handleWorkDayRangeChange({ target: { name: 'endTime', value: v } } as any)} />
                                             </div>
                                         </div>
                                         <button type="button" onClick={handleAddWorkDayTimeRange} className={`${BUTTON_SECONDARY_SM_CLASSES} w-full`}><PlusIcon className="w-4 h-4 mr-1" />{t('project.schedule.add_range')}</button>

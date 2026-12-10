@@ -33,6 +33,7 @@ import { ProjectInvoicesTab } from '../../components/pm/ProjectInvoicesTab';
 import { ClientProjectsPanel } from '../../components/pm/ClientProjectsPanel';
 import { ProjectJoinRequestsPanel } from '../../components/pm/ProjectJoinRequestsPanel';
 import { formatNumber } from '../../utils/numberFormat';
+import { TimeSelect } from '../../components/ui/TimePicker';
 
 
 type ActiveTab = 'details' | 'chat' | 'tasks' | 'seguimiento' | 'historico';
@@ -681,7 +682,7 @@ const ProjectForm: React.FC<{ project: Project | null, onSuccess: (newProject: P
                             </div>
                             <div>
                                 <label htmlFor="visitTime" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300">{t('project.schedule.visit_time')}</label>
-                                <input type="time" name="visitTime" id="visitTime" value={formData.visitTime || ''} onChange={handleChange} className={inputFormStyle}/>
+                                <TimeSelect id="visitTime" value={formData.visitTime || ''} onChange={v => handleChange({ target: { name: 'visitTime', value: v } } as any)} />
                             </div>
                         </div>
                     </div>
@@ -704,7 +705,7 @@ const ProjectForm: React.FC<{ project: Project | null, onSuccess: (newProject: P
                                 <WorkDayList items={formData.workDays.map(day => ({ key: day, date: day, onRemove: () => handleRemoveSingleWorkDay(day) }))} />
                             </div>
                         )}
-                        {formData.workMode === 'daysAndTimes' && <div className="space-y-2"><div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end"><div className="md:col-span-2"><label htmlFor="rangeDate" className="block text-xs font-medium">{t('project.schedule.date')}</label><input type="date" name="date" id="rangeDate" value={currentWorkDayRange.date} onChange={handleWorkDayRangeChange} className={inputFormStyle} /></div><div><label htmlFor="rangeStartTime" className="block text-xs font-medium">{t('project.schedule.start_time')}</label><input type="time" name="startTime" id="rangeStartTime" value={currentWorkDayRange.startTime} onChange={handleWorkDayRangeChange} className={inputFormStyle} /></div><div><label htmlFor="rangeEndTime" className="block text-xs font-medium">{t('project.schedule.end_time')}</label><input type="time" name="endTime" id="rangeEndTime" value={currentWorkDayRange.endTime} onChange={handleWorkDayRangeChange} className={inputFormStyle} /></div></div><button type="button" onClick={handleAddWorkDayTimeRange} className={`${BUTTON_SECONDARY_SM_CLASSES} w-full`}><PlusIcon className="w-4 h-4 mr-1" />{t('project.schedule.add_range')}</button><WorkDayList items={formData.workDayTimeRanges.map((range, index) => ({ key: `${range.date}-${index}`, date: range.date, detail: `${range.startTime} – ${range.endTime}`, onRemove: () => handleRemoveWorkDayTimeRange(index) }))} /></div>}
+                        {formData.workMode === 'daysAndTimes' && <div className="space-y-2"><div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end"><div className="md:col-span-2"><label htmlFor="rangeDate" className="block text-xs font-medium">{t('project.schedule.date')}</label><input type="date" name="date" id="rangeDate" value={currentWorkDayRange.date} onChange={handleWorkDayRangeChange} className={inputFormStyle} /></div><div><label htmlFor="rangeStartTime" className="block text-xs font-medium">{t('project.schedule.start_time')}</label><TimeSelect id="rangeStartTime" value={currentWorkDayRange.startTime} onChange={v => handleWorkDayRangeChange({ target: { name: 'startTime', value: v } } as any)} /></div><div><label htmlFor="rangeEndTime" className="block text-xs font-medium">{t('project.schedule.end_time')}</label><TimeSelect id="rangeEndTime" value={currentWorkDayRange.endTime} onChange={v => handleWorkDayRangeChange({ target: { name: 'endTime', value: v } } as any)} /></div></div><button type="button" onClick={handleAddWorkDayTimeRange} className={`${BUTTON_SECONDARY_SM_CLASSES} w-full`}><PlusIcon className="w-4 h-4 mr-1" />{t('project.schedule.add_range')}</button><WorkDayList items={formData.workDayTimeRanges.map((range, index) => ({ key: `${range.date}-${index}`, date: range.date, detail: `${range.startTime} – ${range.endTime}`, onRemove: () => handleRemoveWorkDayTimeRange(index) }))} /></div>}
                         {formData.workMode === 'dateRange' && <div className="grid grid-cols-1 md:grid-cols-2 gap-3"><div><label htmlFor="workStartDate" className="block text-xs font-medium">{t('project.schedule.range_start')}</label><input type="date" name="workStartDate" id="workStartDate" value={formData.workStartDate || ''} onChange={handleChange} className={inputFormStyle} /></div><div><label htmlFor="workEndDate" className="block text-xs font-medium">{t('project.schedule.range_end')}</label><input type="date" name="workEndDate" id="workEndDate" value={formData.workEndDate || ''} onChange={handleChange} className={inputFormStyle} /></div></div>}
                     </div>
                  </fieldset>

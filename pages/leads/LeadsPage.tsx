@@ -24,6 +24,7 @@ import {
   DeleteIcon, ArrowUturnLeftIcon, ChevronLeftIcon, ChartBarIcon, UserIcon, TagIcon, ArrowPathIcon, ClockIcon,
   CalendarDaysIcon, ExclamationTriangleIcon,
 } from '../../components/icons';
+import { DateTimeInput } from '../../components/ui/TimePicker';
 
 /** Etiqueta de campo de formulario (mismo estilo que el resto de modales de la app). */
 const FIELD_LABEL_CLS = 'block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1';
@@ -1169,7 +1170,7 @@ const CreateLeadModal: React.FC<{
           ) : (
             <>
               <div>{lbl(t('leads.common.expected_close'))}<input type="date" value={f.expectedCloseAt} onChange={e => set('expectedCloseAt', e.target.value)} className={inputFormStyle} /></div>
-              <div className="sm:col-span-2">{lbl(t('leads.common.next_action'))}<input type="datetime-local" value={f.nextActionAt} onChange={e => set('nextActionAt', e.target.value)} className={inputFormStyle} /></div>
+              <div className="sm:col-span-2">{lbl(t('leads.common.next_action'))}<DateTimeInput value={f.nextActionAt} onChange={v => set('nextActionAt', v)} /></div>
             </>
           )}
           {tags.length > 0 && (
