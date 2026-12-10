@@ -200,6 +200,8 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({ isOpen, on
     // Rol de permisos (centralizado). Los permisos vienen 100% del rol.
     const [roles, setRoles] = useState<Role[]>([]);
     const [permissionRoleId, setPermissionRoleId] = useState<string>('');
+    // Acceso suspendido solo en este negocio (la cuenta sigue activa en otros).
+    const [accessDisabled, setAccessDisabled] = useState(false);
     const [showRoleModal, setShowRoleModal] = useState(false);
 
     // Cargar catálogo de permisos cuando se abre el modal
@@ -225,6 +227,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({ isOpen, on
             const linked = empAny.user ?? null;
             setLinkedUser(linked);
             setPermissionRoleId((linked as any)?.permissionRoleId || '');
+            setAccessDisabled(!!(empAny as any).accessDisabled);
             setFormData({
                 name: employee.name,
                 lastName: employee.lastName,
@@ -379,6 +382,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({ isOpen, on
                 ...(linkedUser ? {} : { enableLogin: !!enableLogin }),
                 // Si hay user vinculado o estamos creando con login → mandar rol + snapshot de permisos
                 ...(enableLogin || linkedUser ? { permissionRoleId: permissionRoleId || null, permissions: rolePerms } : {}),
+                ...(linkedUser ? { accessDisabled } : {}),
             };
 
             const saved = employee
@@ -711,6 +715,18 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({ isOpen, on
                                     </button>
                                 )}
                             </div>
+                        )}
+
+                        {linkedUser && (
+                            <label className={`flex items-start gap-2 p-3 rounded-md border cursor-pointer ${accessDisabled ? 'border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-900/20' : 'border-neutral-200 dark:border-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-700/50'}`}>
+                                <input type="checkbox" checked={accessDisabled} onChange={e => setAccessDisabled(e.target.checked)} className="mt-0.5" />
+                                <div>
+                                    <div className="text-sm font-medium">Suspender su acceso a este negocio</div>
+                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                                        No podrá entrar al sistema de este negocio ni se le asignará trabajo aquí. Sus datos e historial se conservan y se puede reactivar cuando quiera.
+                                    </p>
+                                </div>
+                            </label>
                         )}
 
                         {!linkedUser && (

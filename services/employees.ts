@@ -24,6 +24,8 @@ export interface EmployeePayload {
   enableLogin?: boolean;
   /** Permisos a otorgar al User vinculado (ignored si enableLogin=false). */
   permissions?: EmployeePermissions;
+  /** Acceso suspendido solo en este negocio. */
+  accessDisabled?: boolean;
 }
 
 export interface EmployeeRecord extends EmployeePayload {
