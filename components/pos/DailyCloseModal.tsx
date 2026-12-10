@@ -5,7 +5,7 @@ import { timeclockService } from '../../services/timeclock';
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { LoadingSkeleton } from '../ui/LoadingSkeleton';
-import { printCuadre, printCuadreOnClose, type CuadrePrintData } from '../../services/cuadrePrint';
+import { cashWithdrawal, printCuadre, printCuadreOnClose, type CuadrePrintData } from '../../services/cuadrePrint';
 import { useGlobalSettings } from '../../contexts/GlobalSettingsContext';
 import { formatNumber } from '../../utils/numberFormat';
 
@@ -228,7 +228,7 @@ export const DailyCloseModal: React.FC<DailyCloseModalProps> = ({
             cajaName, date: cuadreDate, cashier: cajero, sessionId: session?.id,
             rows: rows.map(r => ({ label: r.label, expected: r.expected, counted: r.countable ? (r.cash ? cashCounted : num(counted[r.key])) : null })),
             totalSales: totals.totalSales, salesCount: totals.salesCount, returnsCount: totals.returnsCount,
-            cash: { openingFloat: totals.openingFloat, cashSales: totals.cashSales, cashIn: totals.cashIn, payouts: totals.payouts, cashRefunds: totals.cashRefunds, expectedCash: totals.expectedCash },
+            cash: { openingFloat: totals.openingFloat, cashSales: totals.cashSales, cashIn: totals.cashIn, payouts: totals.payouts, cashRefunds: totals.cashRefunds, expectedCash: totals.expectedCash, countedCash: cashEntered ? cashCounted : null },
             denominations: denomMode ? DENOMINATIONS.map(d => { const qty = denomInt(denomCounts[String(d.v)]); return { label: d.label, qty, subtotal: Math.round(d.v * qty * 100) / 100 }; }) : undefined,
             notes,
         };
@@ -374,7 +374,17 @@ export const DailyCloseModal: React.FC<DailyCloseModalProps> = ({
                                 <Line label={modern ? '− Desembolsos' : '− Payouts'} value={money(totals.payouts)} />
                                 <Line label="− Devoluciones" value={money(totals.cashRefunds)} />
                                 <Line label="= Efectivo esperado" value={money(totals.expectedCash)} strong />
-                                <Line label="A retirar (sin fondo)" value={money(Math.round((totals.expectedCash - totals.openingFloat) * 100) / 100)} strong />
+                                {(() => {
+                                    const wd = cashWithdrawal(totals.openingFloat, totals.expectedCash, cashEntered ? cashCounted : null);
+                                    return <>
+                                        <Line label="A retirar (sin fondo)" value={money(wd.toWithdraw)} strong />
+                                        {wd.floatShort > 0 && (
+                                            <span className="col-span-full flex justify-between rounded bg-red-50 dark:bg-red-900/30 px-2 py-1 font-semibold text-red-700 dark:text-red-300">
+                                                <span>Descuadre: en la gaveta hay menos que el fondo inicial</span><span className="tabular-nums">-{money(wd.floatShort)}</span>
+                                            </span>
+                                        )}
+                                    </>;
+                                })()}
                             </div>
                         </div>
 

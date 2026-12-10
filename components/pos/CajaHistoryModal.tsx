@@ -3,7 +3,7 @@ import { Modal } from '../Modal';
 import { cajasService, type CajaSession, type SessionTotals } from '../../services/cajas';
 import { ApiError } from '../../services/api';
 import { LoadingSkeleton } from '../ui/LoadingSkeleton';
-import { printCuadre } from '../../services/cuadrePrint';
+import { cashWithdrawal, printCuadre } from '../../services/cuadrePrint';
 import { useGlobalSettings } from '../../contexts/GlobalSettingsContext';
 import { formatNumber } from '../../utils/numberFormat';
 
@@ -83,7 +83,7 @@ export const CajaHistoryModal: React.FC<CajaHistoryModalProps> = ({ isOpen, onCl
             cajaName, date: s.closedAt || s.openedAt, cashier: cajero(detail.session), sessionId: s.id, closed: !!s.closedAt,
             rows: rows.map(r => ({ label: r.label, expected: r.expected, counted: !r.cash && credit(r.label) ? null : r.counted })),
             totalSales: t.totalSales, salesCount: t.salesCount, returnsCount: t.returnsCount,
-            cash: { openingFloat: t.openingFloat, cashSales: t.cashSales, cashIn: t.cashIn, payouts: t.payouts, cashRefunds: t.cashRefunds, expectedCash: t.expectedCash },
+            cash: { openingFloat: t.openingFloat, cashSales: t.cashSales, cashIn: t.cashIn, payouts: t.payouts, cashRefunds: t.cashRefunds, expectedCash: t.expectedCash, countedCash: s.closedAt && s.countedCash != null ? Number(s.countedCash) : null },
             notes: s.closingNotes || '',
         }).catch(e => setError(e?.message || 'No se pudo imprimir el cuadre.'));
     };
@@ -179,7 +179,18 @@ export const CajaHistoryModal: React.FC<CajaHistoryModalProps> = ({ isOpen, onCl
                                         <span className="flex justify-between"><span>− Payouts</span><span>{money(detail.totals.payouts)}</span></span>
                                         <span className="flex justify-between"><span>− Devoluciones</span><span>{money(detail.totals.cashRefunds)}</span></span>
                                         <span className="flex justify-between font-semibold text-neutral-800 dark:text-neutral-100"><span>= Efectivo esperado</span><span>{money(detail.totals.expectedCash)}</span></span>
-                                        <span className="flex justify-between font-semibold text-neutral-800 dark:text-neutral-100"><span>A retirar (sin fondo)</span><span>{money(Math.round((detail.totals.expectedCash - detail.totals.openingFloat) * 100) / 100)}</span></span>
+                                        {(() => {
+                                            const ds = detail.session as any;
+                                            const wd = cashWithdrawal(detail.totals.openingFloat, detail.totals.expectedCash, ds.closedAt && ds.countedCash != null ? Number(ds.countedCash) : null);
+                                            return <>
+                                                <span className="flex justify-between font-semibold text-neutral-800 dark:text-neutral-100"><span>A retirar (sin fondo)</span><span>{money(wd.toWithdraw)}</span></span>
+                                                {wd.floatShort > 0 && (
+                                                    <span className="col-span-full flex justify-between rounded bg-red-50 dark:bg-red-900/30 px-2 py-1 font-semibold text-red-700 dark:text-red-300">
+                                                        <span>Descuadre: en la gaveta había menos que el fondo inicial</span><span className="tabular-nums">-{money(wd.floatShort)}</span>
+                                                    </span>
+                                                )}
+                                            </>;
+                                        })()}
                                     </div>
                                 </div>
 

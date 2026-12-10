@@ -26,12 +26,25 @@ export interface CuadrePrintData {
     totalSales: number;
     salesCount: number;
     returnsCount: number;
-    cash: { openingFloat: number; cashSales: number; cashIn: number; payouts: number; cashRefunds: number; expectedCash: number };
+    cash: { openingFloat: number; cashSales: number; cashIn: number; payouts: number; cashRefunds: number; expectedCash: number;
+        /** Efectivo contado en la gaveta al cierre (si se conoce). */
+        countedCash?: number | null };
     denominations?: { label: string; qty: number; subtotal: number }[];
     notes?: string;
 }
 
 const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
+
+/**
+ * Lo que se saca de la gaveta al cierre: el efectivo CONTADO (o el esperado si aún no se contó)
+ * menos el fondo inicial, que se queda para el siguiente turno. Si en la gaveta hay MENOS que el
+ * fondo, no hay nada que retirar y el faltante del fondo se marca como descuadre.
+ */
+export function cashWithdrawal(openingFloat: number, expectedCash: number, countedCash?: number | null) {
+    const base = countedCash != null && Number.isFinite(Number(countedCash)) ? Number(countedCash) : Number(expectedCash) || 0;
+    const diff = Math.round((base - (Number(openingFloat) || 0)) * 100) / 100;
+    return { toWithdraw: Math.max(0, diff), floatShort: Math.max(0, -diff), basedOnCount: countedCash != null };
+}
 const signed = (n: number) => `${n >= 0 ? '+' : '-'}${money(Math.abs(n))}`;
 const r2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
@@ -79,7 +92,10 @@ export function buildCuadreEscPos(d: CuadrePrintData, width = 48): string {
     o += two('  - Devoluciones', money(d.cash.cashRefunds), w);
     o += BOLD_ON + two('  = Esperado', money(d.cash.expectedCash), w) + BOLD_OFF;
     // Lo que se saca de la gaveta (el fondo inicial se queda para el siguiente turno).
-    o += BOLD_ON + two('  A retirar (sin fondo)', money(Math.round((d.cash.expectedCash - d.cash.openingFloat) * 100) / 100), w) + BOLD_OFF;
+    const wd = cashWithdrawal(d.cash.openingFloat, d.cash.expectedCash, d.cash.countedCash);
+    if (wd.basedOnCount) o += two('  Contado en gaveta', money(d.cash.countedCash as number), w);
+    o += BOLD_ON + two('  A retirar (sin fondo)', money(wd.toWithdraw), w) + BOLD_OFF;
+    if (wd.floatShort > 0) o += BOLD_ON + two('  DESCUADRE: falta del fondo', '-' + money(wd.floatShort), w) + BOLD_OFF;
 
     if (d.denominations && d.denominations.some(x => x.qty > 0)) {
         o += rule(w) + BOLD_ON + leftLine('Conteo por denominacion') + BOLD_OFF;
@@ -103,6 +119,7 @@ export function buildCuadreHtml(d: CuadrePrintData): string {
     const countable = d.rows.filter(r => r.counted != null);
     const totExp = r2(countable.reduce((s, r) => s + r.expected, 0));
     const totCnt = r2(countable.reduce((s, r) => s + (r.counted || 0), 0));
+    const wd = cashWithdrawal(d.cash.openingFloat, d.cash.expectedCash, d.cash.countedCash);
     const methods = d.rows.map(r => `
         <div style="font-weight:700;margin-top:4px;">${esc(r.label)}</div>
         ${row('  Sistema', money(r.expected))}
@@ -133,7 +150,9 @@ export function buildCuadreHtml(d: CuadrePrintData): string {
             ${row('- Payouts', money(d.cash.payouts))}
             ${row('- Devoluciones', money(d.cash.cashRefunds))}
             ${row('= Esperado', money(d.cash.expectedCash), true)}
-            ${row('A retirar (sin fondo)', money(Math.round((d.cash.expectedCash - d.cash.openingFloat) * 100) / 100), true)}
+            ${wd.basedOnCount ? row('Contado en gaveta', money(d.cash.countedCash as number)) : ''}
+            ${row('A retirar (sin fondo)', money(wd.toWithdraw), true)}
+            ${wd.floatShort > 0 ? `<div style="display:flex;justify-content:space-between;font-weight:700;border:1px solid #111;padding:2px 4px;margin-top:2px;"><span>DESCUADRE: falta del fondo</span><span>-${esc(money(wd.floatShort))}</span></div>` : ''}
             ${denoms}
             ${hr}
             ${row('Ventas del turno', money(d.totalSales))}
