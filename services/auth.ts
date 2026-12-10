@@ -26,6 +26,10 @@ export const authService = {
   login: (email: string, password: string) =>
     api.post<AuthResponse | TwoFactorChallenge>('/auth/login', { email, password }),
 
+  /** Colaborador en varios negocios: cambia el negocio activo (token nuevo). */
+  switchStore: (storeOwnerId: string) =>
+    api.post<{ user: User; token: string }>('/auth/switch-store', { storeOwnerId }),
+
   verifyTwoFactor: (challengeToken: string, code: string) =>
     api.post<AuthResponse>('/auth/2fa/verify', { challengeToken, code }),
 

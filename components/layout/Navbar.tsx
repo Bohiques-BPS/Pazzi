@@ -13,6 +13,7 @@ import { APP_MODULES_CONFIG } from '../../constants';
 import { API_URL, api } from '../../services/api';
 import { MenuIcon, UserCircleIcon, ChevronDownIcon, ChevronRightIcon, Cog6ToothIcon, ArrowLeftOnRectangleIcon, ListBulletIcon, BuildingStorefrontIcon, CalendarDaysIcon, ChatBubbleLeftRightIcon, Squares2X2Icon, BellIcon, ShoppingCartIcon as OrderIcon, WrenchScrewdriverIcon, ClockIcon, PlusIcon } from '../icons';
 import { AddAccountModal } from '../AddAccountModal';
+import { StorePickerModal } from '../StorePickerModal';
 import { TimeClockModal } from '../TimeClockModal';
 import { NavCommand } from './NavCommand';
 import { SidebarToggleIcon } from './SidebarToggleIcon';
@@ -91,6 +92,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onToggleCollaps
   useEffect(() => { setAvatarFailed(false); }, [avatarSrc]);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [showAddAccount, setShowAddAccount] = useState(false);
+  const [showStorePicker, setShowStorePicker] = useState(false);
   const [notificationDropdownOpen, setNotificationDropdownOpen] = useState(false);
   const [joinRequestTarget, setJoinRequestTarget] = useState<JoinRequestTarget | null>(null);
   // Modal de ponche de asistencia (4 fases del día).
@@ -389,6 +391,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onToggleCollaps
                         </button>
                     </div>
                 )}
+                {/* Colaborador en varios negocios: negocio activo + cambiar. */}
+                {(currentUser?.stores?.length || 0) > 1 && (
+                    <div className="border-b border-neutral-200 dark:border-neutral-600 pb-1 mb-1">
+                        <p className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-400">{t('store_picker.menu_label')}</p>
+                        <p translate="no" className="px-4 pb-1 text-sm font-medium text-neutral-800 dark:text-neutral-100 break-words">
+                            {currentUser?.stores?.find(s => s.id === currentUser?.activeStoreId)?.name || t('store_picker.unnamed')}
+                        </p>
+                        <button
+                            onClick={() => { setShowStorePicker(true); setUserDropdownOpen(false); }}
+                            className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-primary hover:bg-neutral-100 dark:hover:bg-neutral-600"
+                            role="menuitem"
+                        >
+                            <BuildingStorefrontIcon className="w-5 h-5" /> {t('store_picker.switch')}
+                        </button>
+                    </div>
+                )}
                 {currentUser?.role === UserRole.CLIENT_ECOMMERCE && (
                     <Link 
                         to="/my-orders" 
@@ -452,6 +470,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, onToggleCollaps
         </div>
       </div>
       <AddAccountModal isOpen={showAddAccount} onClose={() => setShowAddAccount(false)} />
+      {showStorePicker && <StorePickerModal isOpen onClose={() => setShowStorePicker(false)} />}
       <TimeClockModal isOpen={punchModalOpen} onClose={() => setPunchModalOpen(false)} />
       <JoinRequestDecisionModal target={joinRequestTarget} onClose={() => setJoinRequestTarget(null)} />
     </nav>

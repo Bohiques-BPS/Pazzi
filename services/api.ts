@@ -47,6 +47,19 @@ function emit(err: ApiError) {
   }
 }
 
+/** Negocio activo (sid) guardado en el token actual, si lo tiene. */
+function activeSidFromToken(): string | undefined {
+  try {
+    const tok = localStorage.getItem('pazzi_token');
+    if (!tok) return undefined;
+    const b64 = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const sid = JSON.parse(atob(b64))?.sid;
+    return typeof sid === 'string' ? sid : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function refreshAuthToken(): Promise<string | null> {
   const refreshToken = localStorage.getItem('pazzi_refresh_token');
   if (!refreshToken) return null;
@@ -55,7 +68,8 @@ async function refreshAuthToken(): Promise<string | null> {
     const res = await fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
+      // Conserva el negocio activo (colaborador en varios negocios); el servidor lo valida.
+      body: JSON.stringify({ refreshToken, sid: activeSidFromToken() }),
     });
 
     if (!res.ok) {

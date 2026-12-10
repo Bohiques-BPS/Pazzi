@@ -191,6 +191,9 @@ export interface AlertSettings {
 
 export interface User {
   id: string;
+  /** Colaborador en varios negocios: negocios donde trabaja y el activo (solo si son 2 o más). */
+  stores?: { id: string; name: string; logoUrl: string }[];
+  activeStoreId?: string;
   email: string;
   name: string;
   lastName: string;

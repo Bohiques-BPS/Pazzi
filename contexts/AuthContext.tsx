@@ -3,6 +3,7 @@ import { User, UserRole } from '../types';
 import { authService, type InvitationInfo } from '../services/auth';
 import { ApiError } from '../services/api';
 import { listAccounts, upsertAccount, removeAccount, activateAccount, activeAccountId, type AccountInfo } from '../utils/accounts';
+import { StorePickerModal, PICK_STORE_FLAG } from '../components/StorePickerModal';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -25,6 +26,8 @@ interface AuthContextType {
   addAccount: (email: string, password: string) => Promise<{ success: true } | { success: false; error: string; code?: string } | { success: false; twoFactorRequired: true; challengeToken: string }>;
   /** Cambia a una cuenta ya conectada (recarga la app). */
   switchAccount: (userId: string) => void;
+  /** Colaborador en varios negocios: cambia el negocio activo (recarga la app). */
+  switchStore: (storeOwnerId: string) => Promise<{ success: true } | { success: false; error: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -33,6 +36,12 @@ function persistSession(user: User, token: string, refreshToken: string) {
   localStorage.setItem('pazzi_token', token);
   localStorage.setItem('pazzi_refresh_token', refreshToken);
   localStorage.setItem('pazzi_user', JSON.stringify(user));
+}
+
+/** Recién entró y trabaja en varios negocios → al cargar se le pregunta a cuál entrar. */
+function markStorePick(user: User) {
+  if ((user.stores?.length || 0) > 1) sessionStorage.setItem(PICK_STORE_FLAG, '1');
+  else sessionStorage.removeItem(PICK_STORE_FLAG);
 }
 
 function clearSession() {
@@ -81,6 +90,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const { user, token, refreshToken } = r;
       persistSession(user, token, refreshToken);
       upsertAccount(user, token, refreshToken);
+      markStorePick(user);
       setCurrentUser(user);
       refreshAccounts();
       return { success: true as const };
@@ -98,6 +108,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const { user, token, refreshToken } = await authService.verifyTwoFactor(challengeToken, code);
       persistSession(user, token, refreshToken);
       upsertAccount(user, token, refreshToken);
+      markStorePick(user);
       setCurrentUser(user);
       refreshAccounts();
       return { success: true as const };
@@ -113,6 +124,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const { user, token, refreshToken } = await authService.verifyTwoFactor(challengeToken, code);
       upsertAccount(user, token, refreshToken);
       persistSession(user, token, refreshToken);
+      markStorePick(user);
       window.location.href = '/';
       return { success: true as const };
     } catch (err) {
@@ -133,6 +145,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       upsertAccount(user, token, refreshToken);
       // Activar la nueva cuenta y recargar limpio.
       persistSession(user, token, refreshToken);
+      markStorePick(user);
       window.location.href = '/';
       return { success: true as const };
     } catch (err) {
@@ -148,6 +161,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (userId === activeAccountId()) return;
     if (activateAccount(userId)) {
       window.location.href = '/';
+    }
+  }, []);
+
+  /** Cambia el negocio activo: token nuevo (misma sesión de refresco) y recarga limpia. */
+  const switchStore = useCallback(async (storeOwnerId: string) => {
+    try {
+      const { user, token } = await authService.switchStore(storeOwnerId);
+      const refreshToken = localStorage.getItem('pazzi_refresh_token') || '';
+      persistSession(user, token, refreshToken);
+      if (refreshToken) upsertAccount(user, token, refreshToken);
+      window.location.href = '/';
+      return { success: true as const };
+    } catch (err) {
+      return { success: false as const, error: err instanceof ApiError ? err.message : 'Error de conexión con el servidor' };
     }
   }, []);
 
@@ -257,8 +284,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [currentUser]);
 
   return (
-    <AuthContext.Provider value={{ currentUser, loading, login, completeTwoFactor, completeTwoFactorAddAccount, register, logout, getInvitation, activate, updateUserPassword, updateUserEmail, toggleUserEmergencyOrderMode, updateUserAlertSettings, accounts, activeAccountId: activeAccountId(), addAccount, switchAccount }}>
+    <AuthContext.Provider value={{ currentUser, loading, login, completeTwoFactor, completeTwoFactorAddAccount, register, logout, getInvitation, activate, updateUserPassword, updateUserEmail, toggleUserEmergencyOrderMode, updateUserAlertSettings, accounts, activeAccountId: activeAccountId(), addAccount, switchAccount, switchStore }}>
       {children}
+      {/* Colaborador en varios negocios: elegir a cuál entrar justo después de iniciar sesión. */}
+      <StorePickerModal />
     </AuthContext.Provider>
   );
 };
