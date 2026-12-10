@@ -83,8 +83,8 @@ export const ProfilePage: React.FC = () => {
     };
 
     return (
-        <div className="max-w-3xl mx-auto space-y-6">
-            <h1 className="text-2xl font-semibold text-neutral-700 dark:text-neutral-200">Mi perfil</h1>
+        <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+            <h1 className="xl:col-span-2 text-2xl font-semibold text-neutral-700 dark:text-neutral-200">Mi perfil</h1>
 
             <section className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg p-6">
                 <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">

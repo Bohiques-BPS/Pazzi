@@ -1,1 +1,0 @@
-import{b as a}from"./index-ChZFhMgK.js";const n={listPaged:(i=1,t=20)=>a.get("/notifications",{page:i,pageSize:t}),markRead:i=>a.put(`/notifications/${i}/read`,{}),markAllRead:()=>a.put("/notifications/read-all",{})};export{n};

@@ -45,7 +45,7 @@ export const AdminSettingsPage: React.FC = () => {
     }
 
     return (
-        <div className="max-w-3xl mx-auto p-4">
+        <div className="w-full p-2 sm:p-4">
             <div className="mb-8">
                 <h1 className="text-3xl font-bold text-neutral-800 dark:text-neutral-100 flex items-center">
                     <Cog6ToothIcon className="w-8 h-8 mr-3 text-primary" />
@@ -54,9 +54,9 @@ export const AdminSettingsPage: React.FC = () => {
                 <p className="text-neutral-500 dark:text-neutral-400 mt-1">Aplica a toda la tienda: el gerente y todos sus empleados la heredan.</p>
             </div>
 
-            <div className="grid grid-cols-1 gap-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 xl:grid-flow-dense gap-6 items-start">
                 {/* Preferencias regionales del negocio */}
-                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
+                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md xl:col-span-2">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         <ClockIcon className="w-5 h-5 mr-2 text-blue-500" />
                         {t('config.regional')}
@@ -79,7 +79,7 @@ export const AdminSettingsPage: React.FC = () => {
 
                         <div>
                             <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">{t('config.date_format')}</label>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2">
                                 {DATE_FORMATS.map(f => (
                                     <button
                                         key={f.key}
@@ -226,7 +226,7 @@ export const AdminSettingsPage: React.FC = () => {
                 </section>
 
                 {/* Impuestos (IVU) */}
-                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md">
+                <section className="bg-white dark:bg-neutral-800 p-6 rounded-lg shadow-md xl:col-span-2">
                     <h2 className="text-xl font-semibold text-neutral-700 dark:text-neutral-200 mb-4 flex items-center border-b pb-2 dark:border-neutral-700">
                         🧾 <span className="ml-2">Impuestos (IVU)</span>
                     </h2>

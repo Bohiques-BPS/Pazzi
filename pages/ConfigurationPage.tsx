@@ -19,7 +19,7 @@ export const ConfigurationPage: React.FC = () => {
     };
 
     return (
-        <div className="max-w-3xl mx-auto p-4">
+        <div className="w-full p-2 sm:p-4">
             <div className="mb-8">
                 <h1 className="text-3xl font-bold text-neutral-800 dark:text-neutral-100 flex items-center">
                     <WrenchScrewdriverIcon className="w-8 h-8 mr-3 text-primary" />
@@ -28,9 +28,9 @@ export const ConfigurationPage: React.FC = () => {
                 <p className="text-neutral-500 dark:text-neutral-400 mt-1">{t('config.subtitle')}</p>
             </div>
 
-            <div className="grid grid-cols-1 gap-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
                 {isManager && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3">
+                    <div className="xl:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3">
                         <p className="text-sm text-neutral-700 dark:text-neutral-200">
                             Zona horaria, formatos de fecha y números, IVU, lealtad, recordatorios y Modo Emergencia aplican a todo el negocio: están en <strong>Administración › Configuración</strong>.
                         </p>
