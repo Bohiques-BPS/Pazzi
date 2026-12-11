@@ -12,6 +12,7 @@ import { toast } from '../../hooks/useToast';
 import { CameraIcon, TagIcon, TruckIcon, XMarkIcon } from '../../components/icons';
 import { useCashierController, renderCashierGate, CashierModals } from './POSCashierPage';
 import { formatNumber } from '../../utils/numberFormat';
+import { thumbUrl } from '../../utils/imageThumb';
 
 /**
  * Caja moderna (evaluación UX, nov 2026). Misma lógica que la clásica (useCashierController):
@@ -356,7 +357,7 @@ export const ModernCashierPage: React.FC = () => {
                                         className={`group h-[176px] rounded-xl overflow-hidden bg-white dark:bg-neutral-900 ring-1 ring-inset ring-neutral-200 dark:ring-neutral-800 hover:ring-2 hover:ring-primary shadow-sm hover:shadow-md transition text-left flex flex-col ${out ? 'opacity-70' : ''}`}>
                                         <div className="relative h-[92px] flex-shrink-0 overflow-hidden">
                                             {p.imageUrl ? (
-                                                <img src={p.imageUrl} alt="" className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform" loading="lazy" />
+                                                <img src={thumbUrl(p.imageUrl, 200)} loading="lazy" decoding="async" alt="" className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform" />
                                             ) : (
                                                 <div className="w-full h-full flex flex-col items-center justify-center gap-0.5" style={{ backgroundColor: `${colorFor(cat || p.name)}1F`, color: colorFor(cat || p.name) }}>
                                                     <span className="text-[22px] font-bold tracking-wide leading-none">{initials(p.name)}</span>

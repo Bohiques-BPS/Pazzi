@@ -13,6 +13,7 @@ import { productsService } from '../../services/products';
 import { ApiError } from '../../services/api';
 import { StockAdjustmentModal } from '../../components/forms/StockAdjustmentModal';
 import { formatNumber } from '../../utils/numberFormat';
+import { thumbUrl } from '../../utils/imageThumb';
 
 export const ClientProductsPage: React.FC = () => {
     const { currentUser } = useAuth();
@@ -103,7 +104,7 @@ export const ClientProductsPage: React.FC = () => {
     const totalCardPages = Math.ceil(filteredClientProducts.length / ITEMS_PER_PAGE_CARD_VIEW);
 
     const tableColumns: TableColumn<Product>[] = [
-        { header: 'Imagen', accessor: (p) => p.imageUrl ? <img src={p.imageUrl} alt={p.name} className="w-10 h-10 object-cover rounded"/> : 'N/A' },
+        { header: 'Imagen', accessor: (p) => p.imageUrl ? <img src={thumbUrl(p.imageUrl, 40)} loading="lazy" decoding="async" alt={p.name} className="w-10 h-10 object-cover rounded"/> : 'N/A' },
         { header: 'Nombre', accessor: 'name' },
         { header: 'SKUs', accessor: (p) => p.skus?.join(', ') || 'N/A' },
         { header: 'Categoría', accessor: 'category' },

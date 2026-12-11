@@ -5,6 +5,7 @@ import { ChatBubbleLeftRightIcon, CalendarDaysIcon, ExclamationTriangleIcon, Arr
 import { describeRecurrence } from '../../utils/taskRecurrence';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { taskScheduleLabel } from './TaskSchedule';
+import { thumbUrl } from '../../utils/imageThumb';
 
 interface ChecklistSummary { total: number; done: number; }
 
@@ -49,7 +50,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, commentCount, assigned
             {/* Portada (banner) */}
             {coverUrl && (
                 <div className="relative">
-                    <img src={coverUrl} alt={attachments[0]?.name || 'imagen'} className="w-full h-28 object-cover" />
+                    <img src={thumbUrl(coverUrl, 320)} loading="lazy" decoding="async" alt={attachments[0]?.name || 'imagen'} className="w-full h-28 object-cover" />
                     {attachments.length > 1 && (
                         <span className="absolute top-1.5 right-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/55 text-white flex items-center gap-0.5">
                             🖼️ {attachments.length}
@@ -157,7 +158,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, commentCount, assigned
                                 <img
                                     key={emp.id}
                                     className="h-5 w-5 rounded-full ring-2 ring-white dark:ring-slate-700 object-cover"
-                                    src={emp.profilePictureUrl}
+                                    src={thumbUrl(emp.profilePictureUrl, 20)} loading="lazy" decoding="async"
                                     alt={emp.name}
                                     title={`${emp.name} ${emp.lastName}`}
                                 />

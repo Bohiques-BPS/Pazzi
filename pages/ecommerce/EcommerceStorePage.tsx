@@ -12,6 +12,7 @@ import { toast } from '../../hooks/useToast';
 import { usePublicT } from '../../hooks/usePublicTranslation';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatNumber } from '../../utils/numberFormat';
+import { thumbUrl } from '../../utils/imageThumb';
 
 // Hash estable a partir del id, para "ratings"/"vendidos" consistentes por producto.
 const hashId = (id: string): number => {
@@ -49,7 +50,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
         return (
             <div className="bg-white dark:bg-neutral-800 rounded-lg overflow-hidden flex flex-col shadow-sm hover:shadow-lg transition-shadow border border-neutral-100 dark:border-neutral-700">
                 <div className="relative">
-                    <img src={img} alt={product.name} className="w-full aspect-square object-cover" />
+                    <img src={thumbUrl(img, 400)} loading="lazy" decoding="async" alt={product.name} className="w-full aspect-square object-cover" />
                     <span className="absolute top-1.5 left-1.5 text-[10px] font-extrabold text-white px-1.5 py-0.5 rounded" style={{ backgroundColor: '#f43f5e' }}>-{off}%</span>
                 </div>
                 <div className="p-2 flex flex-col flex-grow">
@@ -77,7 +78,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
         return (
             <div className="bg-white dark:bg-neutral-800 rounded-md overflow-hidden flex flex-col border border-neutral-200 dark:border-neutral-700 hover:shadow-md transition-shadow">
                 <div className="p-2 bg-white">
-                    <img src={img} alt={product.name} className="w-full aspect-square object-contain" />
+                    <img src={thumbUrl(img, 400)} loading="lazy" decoding="async" alt={product.name} className="w-full aspect-square object-contain" />
                 </div>
                 <div className="p-2.5 flex flex-col flex-grow">
                     <h3 className="text-xs text-neutral-700 dark:text-neutral-200 line-clamp-2 leading-tight mb-1 hover:underline cursor-default" title={product.name}>{product.name}</h3>
@@ -102,7 +103,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
         return (
             <div className="group bg-white dark:bg-neutral-800 flex flex-col text-center">
                 <div className="overflow-hidden">
-                    <img src={img} alt={product.name} className="w-full aspect-[3/4] object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <img src={thumbUrl(img, 400)} loading="lazy" decoding="async" alt={product.name} className="w-full aspect-[3/4] object-cover transition-transform duration-500 group-hover:scale-105" />
                 </div>
                 <div className="pt-4 pb-2 px-2 flex flex-col flex-grow">
                     <h3 className="text-sm font-medium tracking-wide uppercase text-neutral-800 dark:text-neutral-100 mb-1" title={product.name}>{product.name}</h3>
@@ -123,7 +124,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
     if (template === 'Minimalista') {
         return (
             <div className="flex flex-col">
-                <img src={img} alt={product.name} className="w-full aspect-square object-cover mb-4" />
+                <img src={thumbUrl(img, 400)} loading="lazy" decoding="async" alt={product.name} className="w-full aspect-square object-cover mb-4" />
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                         <h3 className="text-sm text-neutral-800 dark:text-neutral-100 truncate" title={product.name}>{product.name}</h3>
@@ -142,7 +143,7 @@ const ProductStoreCard: React.FC<CardProps> = ({ product, onAddToCart, storePrim
     // ── Moderno / Clásico (default): tarjeta con descripción y botón sólido ──
     return (
         <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-md overflow-hidden flex flex-col transition-all duration-300 hover:shadow-xl dark:hover:shadow-primary/20">
-            <img src={img} alt={product.name} className="w-full h-48 object-cover" />
+            <img src={thumbUrl(img, 400)} loading="lazy" decoding="async" alt={product.name} className="w-full h-48 object-cover" />
             <div className="p-4 flex flex-col flex-grow">
                 <h3 className="text-lg font-semibold text-neutral-800 dark:text-neutral-100 mb-1 truncate" title={product.name}>{product.name}</h3>
                 <p className="text-sm text-neutral-600 dark:text-neutral-300 mb-2 line-clamp-2 flex-grow">{product.description || t('store.no_description')}</p>
@@ -461,7 +462,7 @@ export const EcommerceStorePage: React.FC = () => {
                         <p className="text-center text-neutral-500 dark:text-neutral-400 py-10">{searchTerm ? t('store.no_products_search') : t('store.no_products')}</p>
                     ) : filteredProducts.map(product => (
                         <div key={product.id} className="flex flex-col sm:flex-row gap-4 bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg p-4 items-start">
-                            <img src={product.imageUrl || 'https://via.placeholder.com/120'} alt={product.name} className="w-24 h-24 object-cover rounded-md flex-shrink-0" />
+                            <img src={thumbUrl(product.imageUrl || 'https://via.placeholder.com/120', 96)} loading="lazy" decoding="async" alt={product.name} className="w-24 h-24 object-cover rounded-md flex-shrink-0" />
                             <div className="flex-1 min-w-0">
                                 <h3 className="font-semibold text-neutral-800 dark:text-neutral-100">{product.name}</h3>
                                 <p className="text-lg font-bold mt-1" style={{ color: storePrimaryColor }}>{t('store.from') || 'Desde'} ${formatNumber(product.unitPrice)}</p>
@@ -534,7 +535,7 @@ export const EcommerceStorePage: React.FC = () => {
                     <div className="flex-grow overflow-y-auto p-4 space-y-3">
                         {cart.map(item => (
                             <div key={item.id} className="flex items-center justify-between p-2 bg-neutral-50 dark:bg-neutral-700/50 rounded-md">
-                                <img src={item.imageUrl || 'https://picsum.photos/seed/cartitem/50/50'} alt={item.name} className="w-12 h-12 object-cover rounded mr-3"/>
+                                <img src={thumbUrl(item.imageUrl || 'https://picsum.photos/seed/cartitem/50/50', 48)} loading="lazy" decoding="async" alt={item.name} className="w-12 h-12 object-cover rounded mr-3"/>
                                 <div className="flex-grow">
                                     <p className="text-sm font-medium text-neutral-700 dark:text-neutral-200 truncate">{item.name}</p>
                                     <p className="text-xs text-neutral-500 dark:text-neutral-400">${formatNumber(item.unitPrice)} x {item.quantity}</p>

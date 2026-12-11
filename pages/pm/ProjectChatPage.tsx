@@ -15,6 +15,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { ApiError, API_URL } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
+import { thumbUrl } from '../../utils/imageThumb';
 
 // Con socket en tiempo real, el polling es solo respaldo lento (por si el socket se cae).
 const POLLING_INTERVAL_MS = 20000;
@@ -503,7 +504,7 @@ export const ProjectChatPage: React.FC = () => {
                             {/* Avatar uniforme: círculo fijo; el logo se ajusta sin deformarse. Sin logo → iniciales. */}
                             {project.imageUrl
                                 ? <span className="w-11 h-11 rounded-full bg-white border border-neutral-200 dark:border-neutral-600 overflow-hidden flex items-center justify-center flex-shrink-0">
-                                    <img src={project.imageUrl} alt="" className="w-full h-full object-contain p-1" />
+                                    <img src={thumbUrl(project.imageUrl, 48)} loading="lazy" decoding="async" alt="" className="w-full h-full object-contain p-1" />
                                   </span>
                                 : <span className={`w-11 h-11 rounded-full ${avatarColor(project.name)} text-white flex items-center justify-center text-sm font-semibold flex-shrink-0`}>{initials(project.name)}</span>}
                             <span className="flex-1 min-w-0">
@@ -550,7 +551,7 @@ export const ProjectChatPage: React.FC = () => {
                             >
                                 {selectedProject.imageUrl
                                     ? <span className="w-11 h-11 rounded-full bg-white border border-neutral-200 dark:border-neutral-600 overflow-hidden flex items-center justify-center flex-shrink-0">
-                                        <img src={selectedProject.imageUrl} alt="" className="w-full h-full object-contain p-1" />
+                                        <img src={thumbUrl(selectedProject.imageUrl, 64)} loading="lazy" decoding="async" alt="" className="w-full h-full object-contain p-1" />
                                       </span>
                                     : <span className={`w-11 h-11 rounded-full ${avatarColor(selectedProject.name)} text-white flex items-center justify-center text-sm font-semibold flex-shrink-0`}>{initials(selectedProject.name)}</span>}
                                 <span className="min-w-0">
@@ -595,7 +596,7 @@ export const ProjectChatPage: React.FC = () => {
                                         <div className="flex flex-col items-center text-center px-4 pt-6 pb-5">
                                             {selectedProject.imageUrl
                                                 ? <span className="w-24 h-24 rounded-full bg-white border border-neutral-200 dark:border-neutral-600 overflow-hidden flex items-center justify-center">
-                                                    <img src={selectedProject.imageUrl} alt="" className="w-full h-full object-contain p-2" />
+                                                    <img src={thumbUrl(selectedProject.imageUrl, 64)} loading="lazy" decoding="async" alt="" className="w-full h-full object-contain p-2" />
                                                   </span>
                                                 : <span className={`w-24 h-24 rounded-full ${avatarColor(selectedProject.name)} text-white flex items-center justify-center text-3xl font-semibold`}>{initials(selectedProject.name)}</span>}
                                             <p className="mt-3 text-lg font-semibold text-neutral-800 dark:text-neutral-100">{selectedProject.name}</p>

@@ -7,6 +7,7 @@ import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { API_URL } from '../../services/api';
 import logo from '../../assets/logo.png';
 import { formatNumber } from '../../utils/numberFormat';
+import { thumbUrl } from '../../utils/imageThumb';
 
 interface ProductCardProps {
     product: Product;
@@ -102,7 +103,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onEdit, onReq
             {/* Imagen */}
             <div className="relative w-full h-44 bg-neutral-50 dark:bg-neutral-900 flex items-center justify-center overflow-hidden">
                 <img
-                    src={imgSrc}
+                    src={thumbUrl(imgSrc, 300)} loading="lazy" decoding="async"
                     alt={product.name}
                     className={product.imageUrl
                         ? 'w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]'

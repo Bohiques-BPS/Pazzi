@@ -6,6 +6,7 @@ import logo from '../../assets/logo.png';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from 'react-hot-toast';
 import { formatNumber } from '../../utils/numberFormat';
+import { thumbUrl } from '../../utils/imageThumb';
 
 /** Producto cuyo CÓDIGO coincide exacto con lo escaneado/escrito (barras, SKU, proveedor, cadena). */
 const exactCodeMatch = (list: Product[], raw: string): Product | null => {
@@ -357,7 +358,7 @@ export const ProductAutocomplete: React.FC<ProductAutocompleteProps> = ({
                                 aria-selected={activeIndex === index}
                             >
                                 <img 
-                                    src={product.imageUrl || logo} 
+                                    src={thumbUrl(product.imageUrl || logo, 40)} loading="lazy" decoding="async" 
                                     alt={product.name} 
                                     className="w-10 h-10 object-cover rounded flex-shrink-0"
                                 />

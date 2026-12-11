@@ -15,6 +15,7 @@ import { toast } from 'react-hot-toast';
 import { ImportModal, type ImportFieldDef, type ImportResult } from '../../components/ui/ImportModal';
 import { BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { stripHtml, slugToName } from '../../utils/wpImport';
+import { thumbUrl } from '../../utils/imageThumb';
 
 // Alias/transformaciones para exportaciones de WordPress (name, description, thumbnail, parent_slug).
 const CATEGORY_IMPORT_FIELDS: ImportFieldDef[] = [
@@ -104,10 +105,9 @@ export const CategoriesListPage: React.FC = () => {
                 <div className="w-10 h-10 rounded overflow-hidden bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center mx-auto">
                     {(category as any).imageUrl ? (
                         <img
-                            src={(category as any).imageUrl.startsWith('http')
+                            src={thumbUrl((category as any).imageUrl.startsWith('http')
                                 ? (category as any).imageUrl
-                                : `${API_URL.replace('/api', '')}${(category as any).imageUrl.startsWith('/') ? '' : '/'}${(category as any).imageUrl}`
-                            }
+                                : `${API_URL.replace('/api', '')}${(category as any).imageUrl.startsWith('/') ? '' : '/'}${(category as any).imageUrl}`, 40)} loading="lazy" decoding="async"
                             alt={category.name} 
                             className="w-full h-full object-cover" 
                         />

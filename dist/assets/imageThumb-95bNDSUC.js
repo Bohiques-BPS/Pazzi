@@ -1,0 +1,1 @@
+function i(t,s){if(!t)return t;const e=/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/.exec(t);if(!e)return t;const n=e[2],o=n.split("/")[0];if(/^[a-z]{1,3}_/.test(o)&&!/^v\d+$/.test(o))return t;const a=Math.min(2e3,Math.max(32,Math.round(s*2)));return`${e[1]}f_auto,q_auto,c_limit,w_${a}/${n}`}export{i as t};

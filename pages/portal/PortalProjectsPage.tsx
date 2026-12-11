@@ -4,6 +4,7 @@ import { usePortal } from './PortalLayout';
 import { portalService, type PortalProjectSummary } from '../../services/portal';
 import { day } from './portalUi';
 import { BriefcaseIcon, CalendarDaysIcon } from '../../components/icons';
+import { thumbUrl } from '../../utils/imageThumb';
 
 export const ProgressBar: React.FC<{ pct: number | null; done: number; total: number; compact?: boolean }> = ({ pct, done, total, compact }) => (
   <div>
@@ -47,7 +48,7 @@ export const PortalProjectsPage: React.FC = () => {
               {items.map(p => (
                 <Link key={p.id} to={`/portal/proyectos/${p.id}`} className="bg-white dark:bg-neutral-800 rounded-lg shadow hover:shadow-md transition-shadow overflow-hidden flex flex-col">
                   {p.imageUrl
-                    ? <img src={p.imageUrl} alt="" className="h-32 w-full object-cover" />
+                    ? <img src={thumbUrl(p.imageUrl, 400)} loading="lazy" decoding="async" alt="" className="h-32 w-full object-cover" />
                     : <div className="h-20 bg-primary/10 dark:bg-primary/20 flex items-center justify-center"><BriefcaseIcon className="w-8 h-8 text-primary" /></div>}
                   <div className="p-4 flex-1 flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-2">

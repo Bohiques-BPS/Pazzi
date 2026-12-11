@@ -78,6 +78,7 @@ import { EndShiftModal } from '../../components/ui/EndShiftModal';
 import { PayoutModal } from '../../components/forms/PayoutModal';
 import { DiscountAuthModal } from '../../components/forms/DiscountAuthModal';
 import { ReturnModal } from '../../components/forms/ReturnModal';
+import { thumbUrl } from '../../utils/imageThumb';
 import { OpenCajaModal } from '../../components/forms/OpenCajaModal';
 import { CajaFormModal } from '../../components/forms/CajaFormModal';
 import logo from '../../assets/logo.png';
@@ -3141,7 +3142,7 @@ export const POSCashierPage: React.FC = () => {
                                         >
                                             <div className="flex-shrink-0">
                                                 <img
-                                                    src={item.imageUrl || logo}
+                                                    src={thumbUrl(item.imageUrl || logo, 64)} loading="lazy" decoding="async"
                                                     alt={item.name}
                                                     className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded-md shadow-sm"
                                                 />

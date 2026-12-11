@@ -17,6 +17,7 @@ import { projectsService } from '../../services/projects';
 import { AiTaskAssistant } from '../../components/ai/AiTaskAssistant';
 import { usePermissions } from '../../hooks/usePermissions';
 import { formatNumber } from '../../utils/numberFormat';
+import { thumbUrl } from '../../utils/imageThumb';
 
 export const ProjectsListPage: React.FC = () => {
     const { t } = useTranslation();
@@ -183,7 +184,7 @@ export const ProjectsListPage: React.FC = () => {
         {
             header: '',
             accessor: (project) => project.imageUrl
-                ? <img src={project.imageUrl} alt="" className="w-12 h-8 rounded object-contain bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 flex-shrink-0" />
+                ? <img src={thumbUrl(project.imageUrl, 48)} loading="lazy" decoding="async" alt="" className="w-12 h-8 rounded object-contain bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 flex-shrink-0" />
                 : <span className="w-9 h-8 rounded bg-neutral-100 dark:bg-neutral-700 flex items-center justify-center text-sm flex-shrink-0">🗂️</span>,
         },
         { header: t('project.field.name'), sortValue: (project) => project.name, accessor: (project) => (

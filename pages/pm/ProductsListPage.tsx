@@ -25,6 +25,7 @@ import { API_URL } from '../../services/api';
 import logo from '../../assets/logo.png';
 import { toast } from 'react-hot-toast';
 import { printBarcodeLabel } from '../../services/labelPrinter';
+import { thumbUrl } from '../../utils/imageThumb';
 
 // Campos importables de producto + alias para el auto-mapeo heurístico de columnas.
 // categoryName / departmentName / supplierName se resuelven por NOMBRE en el backend
@@ -357,10 +358,9 @@ export const ProductsListPage: React.FC = () => {
                     <div className="w-10 h-10 rounded overflow-hidden bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center mx-auto">
                         {product.imageUrl ? (
                             <img 
-                                src={product.imageUrl.startsWith('http') 
+                                src={thumbUrl(product.imageUrl.startsWith('http') 
                                     ? product.imageUrl
-                                    : `${API_URL.replace('/api', '')}${product.imageUrl.startsWith('/') ? '' : '/'}${product.imageUrl}`
-                                } 
+                                    : `${API_URL.replace('/api', '')}${product.imageUrl.startsWith('/') ? '' : '/'}${product.imageUrl}`, 40)} loading="lazy" decoding="async" 
                                 alt={product.name}
                                 className="w-full h-full object-cover"
                                 onError={(e) => { const t = e.target as HTMLImageElement; if (!t.dataset.fallback) { t.dataset.fallback = '1'; t.src = logo; t.className = 'w-full h-full object-contain p-1 opacity-60'; } }}

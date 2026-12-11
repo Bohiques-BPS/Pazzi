@@ -4,6 +4,7 @@ import { Project, ProjectStatus, ProjectPriority, Employee } from '../../types';
 import { useData } from '../../contexts/DataContext';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { EllipsisVerticalIcon, CalendarDaysIcon, UserGroupIcon, ChatBubbleLeftRightIcon, ClipboardDocumentListIcon } from '../icons';
+import { thumbUrl } from '../../utils/imageThumb';
 
 interface ProjectCardProps {
     project: Project;
@@ -69,7 +70,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                 <div className="flex justify-between items-start gap-2">
                     <button onClick={() => onViewProject(project, 'details')} className="text-left min-w-0 flex-1 flex items-center gap-2.5">
                         {project.imageUrl
-                            ? <img src={project.imageUrl} alt={project.name} className="w-14 h-10 rounded-lg object-contain bg-white dark:bg-neutral-900 flex-shrink-0 border border-neutral-200 dark:border-neutral-700" />
+                            ? <img src={thumbUrl(project.imageUrl, 56)} loading="lazy" decoding="async" alt={project.name} className="w-14 h-10 rounded-lg object-contain bg-white dark:bg-neutral-900 flex-shrink-0 border border-neutral-200 dark:border-neutral-700" />
                             : <span className="w-10 h-10 rounded-lg bg-neutral-100 dark:bg-neutral-700 flex items-center justify-center text-lg flex-shrink-0">🗂️</span>}
                         <h3 className="text-base font-bold text-neutral-800 dark:text-neutral-100 group-hover:text-primary transition-colors line-clamp-2" title={project.name}>{project.name}</h3>
                     </button>
@@ -130,7 +131,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                         <div className="flex -space-x-2">
                             {assigned.slice(0, 4).map((e, i) => (
                                 e.profilePictureUrl
-                                    ? <img key={e.id} src={e.profilePictureUrl} alt={e.name} title={`${e.name} ${e.lastName || ''}`} className="w-7 h-7 rounded-full object-cover border-2 border-white dark:border-neutral-800" />
+                                    ? <img key={e.id} src={thumbUrl(e.profilePictureUrl, 28)} loading="lazy" decoding="async" alt={e.name} title={`${e.name} ${e.lastName || ''}`} className="w-7 h-7 rounded-full object-cover border-2 border-white dark:border-neutral-800" />
                                     : <span key={e.id} title={`${e.name} ${e.lastName || ''}`} className={`w-7 h-7 rounded-full ${avatarColors[i % avatarColors.length]} text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-neutral-800`}>{initials(e)}</span>
                             ))}
                             {assigned.length > 4 && <span className="w-7 h-7 rounded-full bg-neutral-200 dark:bg-neutral-600 text-neutral-600 dark:text-neutral-200 text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-neutral-800">+{assigned.length - 4}</span>}
