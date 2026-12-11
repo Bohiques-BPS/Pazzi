@@ -14,6 +14,7 @@ import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettings
 import { API_URL } from '../../services/api';
 import { toast } from 'react-hot-toast';
 import { clientsService } from '../../services/clients';
+import { htmlToText } from '../../utils/sanitizeHtml';
 
 interface ClientFormModalProps {
     isOpen: boolean;
@@ -26,9 +27,7 @@ interface ClientFormModalProps {
 /** Quita etiquetas HTML de un texto (para migrar direcciones viejas de texto enriquecido). */
 const stripHtml = (html: string): string => {
     if (!html) return '';
-    const tmp = document.createElement('div');
-    tmp.innerHTML = html;
-    return (tmp.textContent || tmp.innerText || '').replace(/\s+\n/g, '\n').trim();
+    return htmlToText(html).replace(/\s+\n/g, '\n').trim();
 };
 
 // Mock data for dropdowns based on screenshots

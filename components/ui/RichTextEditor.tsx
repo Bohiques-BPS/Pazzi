@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { linkifyElement } from '../../utils/linkify';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 interface RichTextEditorProps {
     value: string;
@@ -25,7 +26,7 @@ const Btn: React.FC<{ onMouseDown: (e: React.MouseEvent) => void; children: Reac
 );
 
 // Convierte "\n" literales (de importaciones) en saltos de línea reales.
-const normalizeHtml = (v: string) => (v || '').replace(/\\n/g, '<br>');
+const normalizeHtml = (v: string) => sanitizeHtml((v || '').replace(/\\n/g, '<br>'));
 
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeholder, disabled }) => {
     const { t } = useTranslation();

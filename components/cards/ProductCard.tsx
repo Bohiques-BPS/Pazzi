@@ -8,6 +8,7 @@ import { API_URL } from '../../services/api';
 import logo from '../../assets/logo.png';
 import { formatNumber } from '../../utils/numberFormat';
 import { thumbUrl } from '../../utils/imageThumb';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 interface ProductCardProps {
     product: Product;
@@ -168,7 +169,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onEdit, onReq
 
                 <h3 className="text-base font-semibold text-neutral-800 dark:text-neutral-100 line-clamp-2 leading-snug">{product.name}</h3>
 
-                <div className="text-sm text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2 min-h-[2.4rem]" dangerouslySetInnerHTML={{ __html: product.description || t('cmp.productcard.no_description') }}></div>
+                <div className="text-sm text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2 min-h-[2.4rem]" dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.description) || t('cmp.productcard.no_description') }}></div>
 
                 {/* Precio + píldora de stock */}
                 <div className="flex items-end justify-between gap-2 mt-3">

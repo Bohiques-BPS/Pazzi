@@ -24,6 +24,7 @@ import { printInvoicePaymentReceipt } from '../../utils/printInvoicePaymentRecei
 import { toast } from 'react-hot-toast';
 import { clientDocName } from '../../utils/clientName';
 import { formatNumber } from '../../utils/numberFormat';
+import { shrinkImage, fileTooBig } from '../../utils/imageFile';
 
 /** Comprobante de abono a crédito (para imprimir via ReceiptModal). */
 function buildAbonoReceipt(clientName: string, total: number, method: string, reference: string | undefined, cashierName?: string): ReceiptSale {
@@ -88,9 +89,14 @@ const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({ isOpen, onClose
 
     if (!isOpen || !sale) return null;
 
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const picked = event.target.files?.[0];
+        if (picked) {
+            // El comprobante viaja dentro del pago (base64): fotos reducidas y máximo 3 MB.
+            const tooBig = () => toast.error('El comprobante no puede pasar de 3 MB.');
+            if (fileTooBig(picked, 3)) { tooBig(); return; }
+            const file = await shrinkImage(picked);
+            if (file.size > 3 * 1024 * 1024) { tooBig(); return; }
             const reader = new FileReader();
             reader.onloadend = () => {
                 setAttachment(reader.result as string);
