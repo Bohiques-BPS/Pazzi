@@ -22,6 +22,7 @@ import { LeadMergePanel } from './LeadMergePanel';
 import { LeadConversationTab } from './LeadConversationTab';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { DateTimeInput } from '../ui/TimePicker';
+import { fileTooBig } from '../../utils/imageFile';
 
 interface Props {
   lead: Lead;
@@ -283,7 +284,7 @@ export const LeadDetailModal: React.FC<Props> = ({ lead: initialLead, pipelines,
   const handleNoteImage = async (files: File[]) => {
     const img = files.filter(f => f.type.startsWith('image/'))[0];
     if (!img) return;
-    if (img.size > 5 * 1024 * 1024) { toast.error(t('leads.detail.toast.image_too_large')); return; }
+    if (fileTooBig(img, 5)) { toast.error(t('leads.detail.toast.image_too_large')); return; }
     setUploadingNote(true);
     try { setNoteImage(await uploadImage(img)); } catch { toast.error(t('leads.detail.toast.image_upload_failed')); }
     finally { setUploadingNote(false); }

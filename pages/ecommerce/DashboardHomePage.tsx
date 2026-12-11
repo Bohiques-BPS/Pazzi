@@ -10,6 +10,7 @@ import { toast } from '../../hooks/useToast';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { StorePreview } from '../../components/ecommerce/StorePreview';
 import { setCurrencySymbol } from '../../hooks/useCurrency';
+import { fileTooBig } from '../../utils/imageFile';
 
 // ── Catálogo de templates disponibles ──
 const TEMPLATES: { id: ECommerceTemplate; name: string; desc: string; emoji: string }[] = [
@@ -56,7 +57,7 @@ const ImageUploadField: React.FC<{
         e.target.value = '';
         if (!file) return;
         if (!file.type.startsWith('image/')) { toast.error('El archivo debe ser una imagen.'); return; }
-        if (file.size > 5 * 1024 * 1024) { toast.error('La imagen no debe superar 5MB.'); return; }
+        if (fileTooBig(file, 5)) { toast.error('La imagen no debe superar 5MB.'); return; }
         setUploading(true);
         try {
             const url = await uploadImage(file);

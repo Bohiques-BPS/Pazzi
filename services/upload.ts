@@ -1,9 +1,10 @@
 import { API_URL } from './api';
+import { shrinkImage } from '../utils/imageFile';
 
 /** Sube una imagen al backend (Cloudinary) y devuelve su URL pública. */
 export async function uploadImage(file: File): Promise<string> {
     const fd = new FormData();
-    fd.append('file', file);
+    fd.append('file', await shrinkImage(file));
     const res = await fetch(`${API_URL}/upload`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${localStorage.getItem('pazzi_token')}` },
@@ -18,7 +19,7 @@ export async function uploadImage(file: File): Promise<string> {
 /** Sube cualquier archivo (PDF, Word, Excel, imagen…) y devuelve su URL pública. */
 export async function uploadFile(file: File): Promise<string> {
     const fd = new FormData();
-    fd.append('file', file);
+    fd.append('file', await shrinkImage(file));
     const res = await fetch(`${API_URL}/upload`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${localStorage.getItem('pazzi_token')}` },

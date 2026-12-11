@@ -34,6 +34,7 @@ import { ClientProjectsPanel } from '../../components/pm/ClientProjectsPanel';
 import { ProjectJoinRequestsPanel } from '../../components/pm/ProjectJoinRequestsPanel';
 import { formatNumber } from '../../utils/numberFormat';
 import { TimeSelect } from '../../components/ui/TimePicker';
+import { shrinkImage, fileTooBig } from '../../utils/imageFile';
 
 
 type ActiveTab = 'details' | 'chat' | 'tasks' | 'seguimiento' | 'historico';
@@ -414,7 +415,7 @@ const ProjectForm: React.FC<{ project: Project | null, onSuccess: (newProject: P
         const file = e.target.files?.[0];
         e.target.value = '';
         if (!file) return;
-        if (file.size > 5 * 1024 * 1024) { toast.error('La imagen es muy grande (máx. 5 MB).'); return; }
+        if (fileTooBig(file, 5)) { toast.error('La imagen es muy grande (máx. 5 MB).'); return; }
         setImageFile(file);
         const reader = new FileReader();
         reader.onloadend = () => setFormData(prev => ({ ...prev, imageUrl: reader.result as string }));
@@ -442,7 +443,7 @@ const ProjectForm: React.FC<{ project: Project | null, onSuccess: (newProject: P
             if (imageFile) {
                 try {
                     const up = new FormData();
-                    up.append('file', imageFile);
+                    up.append('file', await shrinkImage(imageFile));
                     const res = await fetch(`${API_URL}/upload`, {
                         method: 'POST',
                         headers: { Authorization: `Bearer ${localStorage.getItem('pazzi_token')}` },
@@ -914,11 +915,11 @@ const ProjectChatView: React.FC<{ project: Project }> = ({ project }) => {
         const isImage = file.type.startsWith('image/');
         const isVideo = file.type.startsWith('video/');
         const maxMb = isVideo ? 50 : 10;
-        if (file.size > maxMb * 1024 * 1024) { toast.error(`El archivo es muy grande (máx. ${maxMb} MB).`); return; }
+        if (fileTooBig(file, maxMb)) { toast.error(`El archivo es muy grande (máx. ${maxMb} MB).`); return; }
         setUploading(true);
         try {
             const fd = new FormData();
-            fd.append('file', file);
+            fd.append('file', await shrinkImage(file));
             const res = await fetch(`${API_URL}/upload`, { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('pazzi_token')}` }, body: fd });
             if (!res.ok) throw new Error('No se pudo subir el archivo.');
             const { url } = await res.json();

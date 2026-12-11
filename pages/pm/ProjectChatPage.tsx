@@ -16,6 +16,7 @@ import { ApiError, API_URL } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { thumbUrl } from '../../utils/imageThumb';
+import { shrinkImage, fileTooBig } from '../../utils/imageFile';
 
 // Con socket en tiempo real, el polling es solo respaldo lento (por si el socket se cae).
 const POLLING_INTERVAL_MS = 20000;
@@ -349,11 +350,11 @@ export const ProjectChatPage: React.FC = () => {
         const isVideo = file.type.startsWith('video/');
         // Límite razonable (Render/Cloudinary): 10 MB imágenes, 50 MB video.
         const maxMb = isVideo ? 50 : 10;
-        if (file.size > maxMb * 1024 * 1024) { toast.error(`El archivo es muy grande (máx. ${maxMb} MB).`); return; }
+        if (fileTooBig(file, maxMb)) { toast.error(`El archivo es muy grande (máx. ${maxMb} MB).`); return; }
         setUploading(true);
         try {
             const fd = new FormData();
-            fd.append('file', file);
+            fd.append('file', await shrinkImage(file));
             const res = await fetch(`${API_URL}/upload`, {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${localStorage.getItem('pazzi_token')}` },

@@ -24,6 +24,7 @@ import type { TaskRecurrence } from '../../utils/taskRecurrence';
 import { withProjectMembers } from '../../utils/projectMembers';
 import { TaskCreateModal, type TaskPrefill } from './TaskCreateModal';
 import { DateTimeInput } from '../ui/TimePicker';
+import { fileTooBig } from '../../utils/imageFile';
 
 interface TaskDetailModalProps {
     task: Task;
@@ -510,7 +511,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
         setUploadingImg(true);
         try {
             for (const file of images) {
-                if (file.size > 5 * 1024 * 1024) { toast.error(`"${file.name || 'imagen'}" supera 5 MB.`); continue; }
+                if (fileTooBig(file, 5)) { toast.error(`"${file.name || 'imagen'}" supera 5 MB.`); continue; }
                 const url = await uploadImage(file);
                 setAttachments(prev => [...prev, { url, name: file.name || 'imagen' }]);
             }
@@ -529,7 +530,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ task, onClose,
     const handleCommentImageFiles = async (files: File[]) => {
         const image = files.filter(f => f.type.startsWith('image/'))[0];
         if (!image) return;
-        if (image.size > 5 * 1024 * 1024) { toast.error('La imagen supera 5 MB.'); return; }
+        if (fileTooBig(image, 5)) { toast.error('La imagen supera 5 MB.'); return; }
         setUploadingCommentImg(true);
         try {
             const url = await uploadImage(image);

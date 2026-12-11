@@ -9,6 +9,7 @@ import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES 
 import { toast } from '../../hooks/useToast';
 import { CameraIcon, TrashIconMini } from '../icons';
 import { PhoneInput } from '../ui/PhoneInput';
+import { shrinkImage, fileTooBig } from '../../utils/imageFile';
 
 /**
  * Modal de bienvenida (una sola vez, para el MANAGER): invita a completar los datos de la empresa
@@ -95,12 +96,12 @@ export const BusinessOnboardingModal: React.FC = () => {
     };
 
     const handleLogoFile = async (file: File) => {
-        if (file.size > 1024 * 1024) { toast.error(t('cmp.onb.logo_too_big')); return; }
+        if (fileTooBig(file, 1)) { toast.error(t('cmp.onb.logo_too_big')); return; }
         setUploading(true);
         try {
             const token = localStorage.getItem('pazzi_token');
             const fd = new FormData();
-            fd.append('file', file);
+            fd.append('file', await shrinkImage(file));
             const res = await fetch(`${API_URL}/upload`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd });
             if (!res.ok) throw new Error();
             const data = await res.json();

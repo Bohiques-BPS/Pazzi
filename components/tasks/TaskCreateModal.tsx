@@ -16,6 +16,7 @@ import { TaskRecurrenceFields } from './TaskRecurrenceFields';
 import type { TaskRecurrence } from '../../utils/taskRecurrence';
 import { withProjectMembers } from '../../utils/projectMembers';
 import { DateTimeInput } from '../ui/TimePicker';
+import { fileTooBig } from '../../utils/imageFile';
 
 const PRIORITY_OPTIONS: { value: Task['priority']; labelKey: string }[] = [
     { value: null, labelKey: 'cmpx.task.prio.none' },
@@ -133,7 +134,7 @@ export const TaskCreateModal: React.FC<Props> = ({ status, projectId, defaultSec
         setUploading(true);
         try {
             for (const file of list) {
-                if (file.size > 5 * 1024 * 1024) { toast.error(`"${file.name || 'imagen'}" supera 5 MB.`); continue; }
+                if (fileTooBig(file, 5)) { toast.error(`"${file.name || 'imagen'}" supera 5 MB.`); continue; }
                 const url = await uploadImage(file);
                 setImages(prev => [...prev, { url, name: file.name || 'imagen' }]);
             }
