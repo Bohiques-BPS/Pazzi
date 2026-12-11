@@ -9,6 +9,7 @@ import { useGlobalSettings } from '../../../contexts/GlobalSettingsContext';
 import { printPayoutOnRecord } from '../../../utils/printPayoutVoucher';
 import { useData } from '../../../contexts/DataContext';
 import { formatNumber } from '../../../utils/numberFormat';
+import { shrinkImage, fileTooBig } from '../../../utils/imageFile';
 
 /**
  * Desembolso de efectivo (caja MODERNA). Mismo registro que la clásica (movimiento PAYOUT con PIN
@@ -56,9 +57,12 @@ export const ModernPayoutModal: React.FC<{
     const over = value > cashInDrawer + 0.001;
     const finalReason = reason === 'Otro' ? other.trim() : reason;
 
-    const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const f = e.target.files?.[0];
-        if (!f) return;
+    const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const picked = e.target.files?.[0];
+        if (!picked) return;
+        // Las fotos se reducen antes (lado mayor 2000 px); el límite de 3 MB aplica a lo que se envía.
+        if (fileTooBig(picked, 3)) { setError('La foto no puede pasar de 3 MB.'); return; }
+        const f = await shrinkImage(picked);
         if (f.size > 3 * 1024 * 1024) { setError('La foto no puede pasar de 3 MB.'); return; }
         const r = new FileReader();
         r.onloadend = () => { setAttachment(r.result as string); setAttachmentName(f.name); };

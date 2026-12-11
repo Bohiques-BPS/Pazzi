@@ -12,6 +12,7 @@ import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettings
 import { printPayoutOnRecord } from '../../utils/printPayoutVoucher';
 import { useData } from '../../contexts/DataContext';
 import { formatNumber } from '../../utils/numberFormat';
+import { shrinkImage, fileTooBig } from '../../utils/imageFile';
 
 interface PayoutModalProps {
     isOpen: boolean;
@@ -57,10 +58,14 @@ export const PayoutModal: React.FC<PayoutModalProps> = ({
         }
     }, [isOpen]);
 
-    const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        if (file.size > 3 * 1024 * 1024) { setError(t('cmpx.payout.err_file_size') || 'El archivo no puede superar 3 MB.'); return; }
+    const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const picked = e.target.files?.[0];
+        if (!picked) return;
+        // Las fotos se reducen antes (lado mayor 2000 px); el límite de 3 MB aplica a lo que se envía.
+        const tooBig = () => setError(t('cmpx.payout.err_file_size') || 'El archivo no puede superar 3 MB.');
+        if (fileTooBig(picked, 3)) { tooBig(); return; }
+        const file = await shrinkImage(picked);
+        if (file.size > 3 * 1024 * 1024) { tooBig(); return; }
         const reader = new FileReader();
         reader.onloadend = () => { setAttachment(reader.result as string); setAttachmentName(file.name); };
         reader.readAsDataURL(file);
