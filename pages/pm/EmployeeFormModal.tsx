@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { imageFileError, uploadErrorMessage, shrinkImage } from '../../utils/imageFile';
+import { imageFileError, uploadErrorMessage, shrinkImage, IMAGE_MAX_SIDE } from '../../utils/imageFile';
 import { toast } from 'react-hot-toast';
 import { Employee, EmployeeFormData, UserStatus, PermissionCategory, EmployeePermissions } from '../../types';
 import { useData } from '../../contexts/DataContext';
@@ -353,7 +353,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({ isOpen, on
             if (imageFile) {
                 const token = localStorage.getItem('pazzi_token');
                 const uploadFormData = new FormData();
-                uploadFormData.append('file', await shrinkImage(imageFile));
+                uploadFormData.append('file', await shrinkImage(imageFile, IMAGE_MAX_SIDE.small));
                 const uploadResponse = await fetch(`${API_URL}/upload`, {
                     method: 'POST',
                     headers: { Authorization: `Bearer ${token}` },

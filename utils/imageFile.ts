@@ -2,7 +2,7 @@
  * Imágenes que el usuario sube: validación antes de la vista previa y reducción en el navegador.
  *
  * Las fotos de celular pesan 4-12 MB. Antes de subirlas se reducen en el navegador (lado mayor
- * 2000 px, JPEG/WebP de buena calidad): la subida es más rápida y no choca con el límite del
+ * según el uso (ver IMAGE_MAX_SIDE), JPEG/WebP de buena calidad): la subida es más rápida y no choca con el límite del
  * servidor de imágenes. El servidor además las vuelve a limitar al guardarlas (Cloudinary).
  */
 
@@ -11,7 +11,22 @@ export const MAX_IMAGE_MB = 5;
 /** Tamaño máximo que se acepta al ELEGIR una foto que el navegador puede reducir (JPEG/PNG/WebP). */
 export const MAX_SOURCE_IMAGE_MB = 30;
 
-const MAX_SIDE = 2000;
+/**
+ * Lado mayor (px) con que se guarda cada tipo de imagen. Las listas usan miniaturas aparte
+ * (utils/imageThumb.ts); esto define la versión "grande" que se ve al abrirla.
+ */
+export const IMAGE_MAX_SIDE = {
+    /** Foto de perfil, logo, categoría, imagen del proyecto: se ven pequeñas. */
+    small: 800,
+    /** Productos: la tienda en línea y la ficha los muestran grandes. */
+    product: 1200,
+    /** Adjuntos (chat, tareas, notas, comprobantes): legible la letra de una factura fotografiada. */
+    attachment: 1600,
+    /** Banner de la tienda en línea: ocupa todo el ancho. */
+    banner: 2000,
+} as const;
+
+const MAX_SIDE = IMAGE_MAX_SIDE.attachment;
 /** Formatos que el navegador puede abrir y volver a guardar más livianos. */
 const SHRINKABLE = /^image\/(jpe?g|png|webp|bmp)$/i;
 
@@ -65,7 +80,7 @@ async function decode(file: File): Promise<{ source: CanvasImageSource; width: n
  * imagen reducible (GIF, SVG, HEIC, documentos…), si ya es liviana y pequeña, o si algo falla
  * (nunca impide la subida por esto).
  */
-export async function shrinkImage(file: File, maxSide = MAX_SIDE): Promise<File> {
+export async function shrinkImage(file: File, maxSide: number = MAX_SIDE): Promise<File> {
     if (!file || !SHRINKABLE.test(file.type || '')) return file;
     let decoded: Awaited<ReturnType<typeof decode>> | null = null;
     try {

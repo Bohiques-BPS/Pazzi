@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { imageFileError, uploadErrorMessage, shrinkImage } from '../../utils/imageFile';
+import { imageFileError, uploadErrorMessage, shrinkImage, IMAGE_MAX_SIDE } from '../../utils/imageFile';
 import { Product, ProductFormData, CustomSpecification, ProductPriceLevel, ProductVariation } from '../../types';
 import { useData } from '../../contexts/DataContext';
 import { Modal } from '../../components/Modal';
@@ -493,7 +493,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({ isOpen, onCl
             // Si se seleccionó un archivo nuevo, lo subimos al servidor
             if (imageFile) {
                 const uploadFormData = new FormData();
-                uploadFormData.append('file', await shrinkImage(imageFile)); 
+                uploadFormData.append('file', await shrinkImage(imageFile, IMAGE_MAX_SIDE.product)); 
 
                 const uploadResponse = await fetch(`${API_URL}/upload`, {
                     method: 'POST',

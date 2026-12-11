@@ -34,7 +34,7 @@ import { ClientProjectsPanel } from '../../components/pm/ClientProjectsPanel';
 import { ProjectJoinRequestsPanel } from '../../components/pm/ProjectJoinRequestsPanel';
 import { formatNumber } from '../../utils/numberFormat';
 import { TimeSelect } from '../../components/ui/TimePicker';
-import { shrinkImage, fileTooBig } from '../../utils/imageFile';
+import { shrinkImage, fileTooBig, IMAGE_MAX_SIDE } from '../../utils/imageFile';
 
 
 type ActiveTab = 'details' | 'chat' | 'tasks' | 'seguimiento' | 'historico';
@@ -443,7 +443,7 @@ const ProjectForm: React.FC<{ project: Project | null, onSuccess: (newProject: P
             if (imageFile) {
                 try {
                     const up = new FormData();
-                    up.append('file', await shrinkImage(imageFile));
+                    up.append('file', await shrinkImage(imageFile, IMAGE_MAX_SIDE.small));
                     const res = await fetch(`${API_URL}/upload`, {
                         method: 'POST',
                         headers: { Authorization: `Bearer ${localStorage.getItem('pazzi_token')}` },

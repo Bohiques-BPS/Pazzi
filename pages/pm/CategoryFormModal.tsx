@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { imageFileError, uploadErrorMessage, shrinkImage } from '../../utils/imageFile';
+import { imageFileError, uploadErrorMessage, shrinkImage, IMAGE_MAX_SIDE } from '../../utils/imageFile';
 import { Category, CategoryFormData } from '../../types'; // Adjusted path
 import { useData } from '../../contexts/DataContext'; // Adjusted path
 import { Modal } from '../../components/Modal'; // Adjusted path
@@ -76,7 +76,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({ isOpen, on
             // Si hay un archivo de imagen nuevo, lo subimos primero al servidor
             if (imageFile) {
                 const uploadFormData = new FormData();
-                uploadFormData.append('file', await shrinkImage(imageFile)); 
+                uploadFormData.append('file', await shrinkImage(imageFile, IMAGE_MAX_SIDE.small)); 
 
                 const uploadResponse = await fetch(`${API_URL}/upload`, {
                     method: 'POST',

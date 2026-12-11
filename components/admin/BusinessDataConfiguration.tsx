@@ -7,7 +7,7 @@ import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES } from '../../constants';
 import { toast } from '../../hooks/useToast';
 import { CameraIcon, TrashIconMini } from '../icons';
 import { PhoneInput } from '../ui/PhoneInput';
-import { shrinkImage, fileTooBig } from '../../utils/imageFile';
+import { shrinkImage, fileTooBig, IMAGE_MAX_SIDE } from '../../utils/imageFile';
 
 /**
  * Editor de "Datos del Negocio" (Administración): nombre, descripción, logo, teléfono y correo.
@@ -74,7 +74,7 @@ export const BusinessDataConfiguration: React.FC = () => {
         try {
             const token = localStorage.getItem('pazzi_token');
             const fd = new FormData();
-            fd.append('file', await shrinkImage(file));
+            fd.append('file', await shrinkImage(file, IMAGE_MAX_SIDE.small));
             const res = await fetch(`${API_URL}/upload`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd });
             if (!res.ok) throw new Error();
             const data = await res.json();
