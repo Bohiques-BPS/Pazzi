@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { INVOICE_TEMPLATES, SAMPLE_INVOICE_MODEL, renderInvoiceHtml } from '../../utils/invoiceTemplates';
+import { Modal } from '../../components/Modal';
 import { ScaledInvoice } from '../../components/pos/InvoiceDesignPreview';
 import { useGlobalSettings, useTranslation } from '../../contexts/GlobalSettingsContext';
 import { barcodeToSvg } from '../../utils/barcode';
@@ -53,6 +54,8 @@ export const ReceiptSettingsPage: React.FC = () => {
     const { settings, updateSettings } = useGlobalSettings();
     const [cfg, setCfgState] = useState<ReceiptConfig>({ ...DEFAULT_RECEIPT_CONFIG, ...settings.receiptConfig });
     const [saving, setSaving] = useState(false);
+    const [tplPickerOpen, setTplPickerOpen] = useState(false);
+    const [tplSearch, setTplSearch] = useState('');
     // Cambios sin guardar. Mientras no haya, el formulario sigue a lo guardado en la BD: al recargar
     // en esta página la configuración llega DESPUÉS de montar y antes se quedaba con los valores por defecto.
     const [dirty, setDirty] = useState(false);
@@ -213,28 +216,50 @@ export const ReceiptSettingsPage: React.FC = () => {
                             <section className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg p-4 space-y-3">
                                 <h3 className="font-semibold text-primary mb-1">📄 Diseño de la factura</h3>
                                 <p className="text-xs text-neutral-500 dark:text-neutral-400">Aplica al PDF de la factura (correo, descarga y factura del POS).</p>
-                                <div>
-                                    <label className="block text-xs text-neutral-500 mb-1">Plantilla</label>
-                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                        {INVOICE_TEMPLATES.map(tp => {
-                                            const active = (dz.template || 'modern') === tp.id;
-                                            const sampleBiz = {
-                                                name: dz.showBusiness !== false ? (cfg.businessName || 'Tu Negocio') : undefined,
-                                                lines: [cfg.address, cfg.phone].filter(Boolean) as string[],
-                                                logoUrl: dz.showLogo !== false ? cfg.logoUrl : null,
-                                            };
-                                            const sample = { ...SAMPLE_INVOICE_MODEL, title: dz.title || SAMPLE_INVOICE_MODEL.title, footer: dz.footerText != null ? dz.footerText : SAMPLE_INVOICE_MODEL.footer };
-                                            return (
-                                                <button key={tp.id} type="button" onClick={() => setDz({ template: tp.id })} title={tp.description}
-                                                    className={`text-left rounded-lg p-1.5 border-2 transition ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:border-neutral-300 dark:hover:border-neutral-600'}`}>
-                                                    <div className="pointer-events-none"><ScaledInvoice html={renderInvoiceHtml(sample, sampleBiz, { ...dz, template: tp.id })} /></div>
-                                                    <div className="mt-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-100">{tp.name}</div>
-                                                    <div className="text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">{tp.description}</div>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
+                                {(() => {
+                                    // Plantilla actual + botón que abre el selector (modal con búsqueda).
+                                    const current = INVOICE_TEMPLATES.find(x => x.id === (dz.template || 'modern')) || INVOICE_TEMPLATES[0];
+                                    const sampleBiz = {
+                                        name: dz.showBusiness !== false ? (cfg.businessName || 'Tu Negocio') : undefined,
+                                        lines: [cfg.address, cfg.phone].filter(Boolean) as string[],
+                                        logoUrl: dz.showLogo !== false ? cfg.logoUrl : null,
+                                    };
+                                    const sample = { ...SAMPLE_INVOICE_MODEL, title: dz.title || SAMPLE_INVOICE_MODEL.title, footer: dz.footerText != null ? dz.footerText : SAMPLE_INVOICE_MODEL.footer };
+                                    const q = tplSearch.trim().toLowerCase();
+                                    const list = INVOICE_TEMPLATES.filter(x => !q || x.name.toLowerCase().includes(q) || x.description.toLowerCase().includes(q));
+                                    return (
+                                        <div>
+                                            <label className="block text-xs text-neutral-500 mb-1">Plantilla</label>
+                                            <div className="flex items-center gap-3 p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 dark:bg-neutral-900">
+                                                <div className="w-16 shrink-0 pointer-events-none"><ScaledInvoice html={renderInvoiceHtml(sample, sampleBiz, { ...dz, template: current.id })} /></div>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">{current.name}</div>
+                                                    <div className="text-xs text-neutral-500 dark:text-neutral-400">{current.description}</div>
+                                                </div>
+                                                <button type="button" onClick={() => { setTplSearch(''); setTplPickerOpen(true); }} className={BUTTON_SECONDARY_SM_CLASSES}>Seleccionar plantilla</button>
+                                            </div>
+                                            <Modal isOpen={tplPickerOpen} onClose={() => setTplPickerOpen(false)} title="Seleccionar plantilla" size="5xl">
+                                                <div className="space-y-3">
+                                                    <input value={tplSearch} onChange={e => setTplSearch(e.target.value)} placeholder="Buscar plantilla…" className={`${INPUT_SM_CLASSES} w-full sm:w-72`} autoFocus />
+                                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                                                        {list.map(tp => {
+                                                            const active = current.id === tp.id;
+                                                            return (
+                                                                <button key={tp.id} type="button" onClick={() => { setDz({ template: tp.id }); setTplPickerOpen(false); }}
+                                                                    className={`text-left rounded-lg p-1.5 border-2 transition ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:border-neutral-300 dark:hover:border-neutral-600'}`}>
+                                                                    <div className="pointer-events-none"><ScaledInvoice html={renderInvoiceHtml(sample, sampleBiz, { ...dz, template: tp.id })} /></div>
+                                                                    <div className="mt-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-100">{tp.name}</div>
+                                                                    <div className="text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">{tp.description}</div>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                        {list.length === 0 && <div className="col-span-full text-center text-sm text-neutral-500 py-6">No hay plantillas con ese nombre.</div>}
+                                                    </div>
+                                                </div>
+                                            </Modal>
+                                        </div>
+                                    );
+                                })()}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
                                         <label className="block text-xs text-neutral-500 mb-1">Combinaciones rápidas</label>
