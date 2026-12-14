@@ -1,7 +1,7 @@
 import React from 'react';
 import { taxLines } from '../../utils/taxBreakdown';
 import { lineDiscount, discountLabel } from '../../utils/invoiceTotals';
-import { logoScaleOf } from '../../utils/logoScale';
+import { renderInvoiceHtml, type InvoiceDocModel, type InvoiceBizModel } from '../../utils/invoiceTemplates';
 import { formatNumber } from '../../utils/numberFormat';
 import { formatQty } from '../../utils/units';
 
@@ -40,117 +40,75 @@ interface Props {
     amountPaid?: number;
 }
 
-/** Vista aproximada de cómo quedará la factura con el diseño actual (no es el PDF final). */
+/** Vista previa de la factura con la plantilla y el diseño actuales (mismo motor que el PDF). */
 export const InvoiceDesignPreview: React.FC<Props> = ({ design, business, clientName, notes, items, subtotal, discount = 0, tax, total, amountPaid = 0 }) => {
-    const d = design || {};
-    const template = d.template || 'modern';
-    const header = d.headerColor || '#4CAF50';
-    const accent = d.accentColor || '#7E57C2';
-    const title = d.title || 'FACTURA';
-    const footer = d.footerText || '¡Gracias por su preferencia!';
+    const d: any = design || {};
     const L = (k: string, dflt: string) => (d.labels && d.labels[k]) || dflt;
     const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
-    const rows = items.filter(it => it.name.trim());
     const paid = Math.min(total, Math.max(0, amountPaid || 0));
+    const rows = items.filter(it => it.name.trim());
 
-    const isBanner = template === 'banner';
-    const isClassic = template === 'classic';
+    const model: InvoiceDocModel = {
+        title: d.title || 'FACTURA',
+        numberText: '#0000',
+        meta: [{ label: L('number', 'Número'), value: '#0000' }, { label: L('date', 'Fecha'), value: new Date().toLocaleDateString() }],
+        client: d.showClient !== false ? { heading: L('clientHeading', 'Datos del Cliente'), lines: [clientName || 'Sin cliente'] } : null,
+        columns: [L('colProduct', 'Producto'), L('colQty', 'Cant'), L('colPrice', 'Precio Unit.'), L('colTotal', 'Total')],
+        items: rows.map(it => {
+            const sub: InvoiceDocModel['items'][number]['sub'] = [];
+            if (d.showLineDescription && it.description) sub.push({ text: it.description });
+            if (lineDiscount(it) > 0) sub.push({ text: `Descuento ${discountLabel(it.discount, it.discountType)}`, tone: 'good' });
+            return { name: it.name, sub, qty: formatQty(it.quantity, (it as any).unit), price: money(it.unitPrice), total: money(it.quantity * it.unitPrice - lineDiscount(it)) };
+        }),
+        totals: [
+            { label: `${L('subtotal', 'Subtotal')}:`, value: money(subtotal) },
+            ...(discount > 0 ? [{ label: `${L('discount', 'Descuento')}:`, value: `-${money(discount)}`, kind: 'good' as const }] : []),
+            ...taxLines(tax, undefined, undefined, L('tax', 'IVU')).map(l => ({ label: `${l.label}:`, value: money(l.amount) })),
+            { label: `${L('total', 'Total')}:`, value: money(total), kind: 'total' as const },
+            ...(paid > 0 ? [
+                { label: `${L('paid', 'Pagado')}:`, value: money(paid), kind: 'muted' as const },
+                { label: `${L('balance', 'Saldo pendiente')}:`, value: money(Math.max(0, total - paid)), kind: 'balance' as const },
+            ] : []),
+        ],
+        note: d.showNotes !== false && notes ? { label: `${L('note', 'Nota')}:`, text: notes } : null,
+        footer: d.footerText != null ? d.footerText : '¡Gracias por su preferencia!',
+    };
+    const biz: InvoiceBizModel = {
+        name: d.showBusiness !== false ? (business.name || 'Tu Negocio') : undefined,
+        lines: [
+            d.showAddress !== false ? business.address : '',
+            d.showPhone !== false ? business.phone : '',
+            (d.showRnc !== false && business.rnc) ? `RNC/Reg: ${business.rnc}` : '',
+        ].filter(Boolean) as string[],
+        logoUrl: d.showLogo !== false ? business.logoUrl : null,
+    };
+    return <ScaledInvoice html={renderInvoiceHtml(model, biz, d)} maxWidth={640} />;
+};
 
-    const Logo = () => (d.showLogo !== false && business.logoUrl)
-        ? <img src={business.logoUrl} alt="logo" className="object-contain rounded bg-white/20 shrink-0" style={{ height: 48 * logoScaleOf(d), maxWidth: 96 * logoScaleOf(d) }} />
-        : null;
-
+/** Muestra la factura carta (216 mm) reducida al ancho disponible. */
+export const ScaledInvoice: React.FC<{ html: string; maxWidth?: number; className?: string }> = ({ html, maxWidth, className }) => {
+    const boxRef = React.useRef<HTMLDivElement>(null);
+    const innerRef = React.useRef<HTMLDivElement>(null);
+    const [scale, setScale] = React.useState(0.5);
+    const [h, setH] = React.useState(0);
+    React.useLayoutEffect(() => {
+        const box = boxRef.current, inner = innerRef.current;
+        if (!box || !inner) return;
+        const update = () => {
+            const page = inner.firstElementChild as HTMLElement | null;
+            const pw = page?.offsetWidth || 816;
+            const sc = Math.min(1, box.clientWidth / pw);
+            setScale(sc);
+            setH((page?.offsetHeight || 1056) * sc);
+        };
+        update();
+        const ro = new ResizeObserver(update);
+        ro.observe(box);
+        return () => ro.disconnect();
+    }, [html]);
     return (
-        <div className="pazzi-paper bg-white text-neutral-800 rounded-lg shadow-md border border-neutral-200 overflow-hidden text-[11px] leading-tight" style={{ width: '100%', maxWidth: 640 }}>
-            {/* Encabezado según plantilla */}
-            {isBanner ? (
-                <div style={{ background: header }} className="text-white p-4 flex items-center justify-between">
-                    <div className="min-w-0">
-                        <div className="text-lg font-extrabold tracking-wide truncate">{title}</div>
-                        {d.showBusiness !== false && <div className="text-xs opacity-90 truncate">{business.name || 'Tu Negocio'}</div>}
-                    </div>
-                    <Logo />
-                </div>
-            ) : isClassic ? (
-                <div className="p-4 border-b-2 flex items-start justify-between" style={{ borderColor: header }}>
-                    <div className="min-w-0">
-                        <div className="text-lg font-bold" style={{ color: '#111' }}>{title}</div>
-                        {(d.showBusiness !== false || d.showRnc !== false) && <div className="text-[11px] text-neutral-500 truncate">{d.showBusiness !== false ? (business.name || 'Tu Negocio') : ''}{(d.showRnc !== false && business.rnc) ? ` · RNC ${business.rnc}` : ''}</div>}
-                        {d.showAddress !== false && business.address && <div className="text-[10px] text-neutral-400 truncate">{business.address}</div>}
-                    </div>
-                    <Logo />
-                </div>
-            ) : (
-                // modern
-                <div className="p-4 flex items-start justify-between" style={{ background: header }}>
-                    <div className="text-white min-w-0">
-                        <div className="text-lg font-extrabold truncate">{title}</div>
-                        {d.showBusiness !== false && <div className="text-xs opacity-90 truncate">{business.name || 'Tu Negocio'}</div>}
-                        {d.showPhone !== false && business.phone && <div className="text-[10px] opacity-80 truncate">{business.phone}</div>}
-                    </div>
-                    <Logo />
-                </div>
-            )}
-
-            <div className="p-4 space-y-3">
-                {/* Cliente */}
-                {d.showClient !== false && (
-                    <div>
-                        <div className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: accent }}>{L('clientHeading', 'Datos del Cliente')}</div>
-                        <div className="text-[11px] text-neutral-600">{clientName || 'Sin cliente'}</div>
-                    </div>
-                )}
-
-                {/* Tabla de artículos */}
-                <div>
-                    <div className="grid grid-cols-12 gap-1 py-1 text-white text-[10px] font-semibold rounded" style={{ background: isClassic ? '#e5e7eb' : header, color: isClassic ? '#374151' : '#fff' }}>
-                        <div className="col-span-6 px-2">{L('colProduct', 'Producto')}</div>
-                        <div className="col-span-2 text-center">{L('colQty', 'Cant')}</div>
-                        <div className="col-span-2 text-right">{L('colPrice', 'Precio')}</div>
-                        <div className="col-span-2 text-right px-2">{L('colTotal', 'Total')}</div>
-                    </div>
-                    {rows.length === 0 ? (
-                        <div className="text-center text-neutral-300 py-3 text-[11px]">Agrega artículos para verlos aquí…</div>
-                    ) : rows.map((it, i) => (
-                        <div key={i} className="grid grid-cols-12 gap-1 py-1 border-b border-neutral-100">
-                            <div className="col-span-6 px-2">
-                                <div className="truncate">{it.name}</div>
-                                {(d as any).showLineDescription && (it as any).description && (
-                                    <div className="text-[10px] text-neutral-500 whitespace-pre-wrap">{(it as any).description}</div>
-                                )}
-                                {lineDiscount(it) > 0 && <div className="text-[10px] text-green-600">Descuento {discountLabel(it.discount, it.discountType)}</div>}
-                            </div>
-                            <div className="col-span-2 text-center">{formatQty(it.quantity, (it as any).unit)}</div>
-                            <div className="col-span-2 text-right">{money(it.unitPrice)}</div>
-                            <div className="col-span-2 text-right px-2">{money(it.quantity * it.unitPrice - lineDiscount(it))}</div>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Totales */}
-                <div className="ml-auto w-1/2 space-y-0.5 text-[11px]">
-                    <div className="flex justify-between"><span className="text-neutral-500">{L('subtotal', 'Subtotal')}</span><span>{money(subtotal)}</span></div>
-                    {discount > 0 && <div className="flex justify-between text-green-700"><span>{L('discount', 'Descuento')}</span><span>-{money(discount)}</span></div>}
-                    {taxLines(tax, undefined, undefined, L('tax', 'IVU')).map(l => (
-                        <div key={l.label} className="flex justify-between"><span className="text-neutral-500">{l.label}</span><span>{money(l.amount)}</span></div>
-                    ))}
-                    <div className="flex justify-between font-bold text-[13px] pt-1 mt-1 border-t" style={{ color: accent, borderColor: accent }}>
-                        <span>{L('total', 'Total')}</span><span>{money(total)}</span>
-                    </div>
-                    {paid > 0 && (
-                        <>
-                            <div className="flex justify-between text-green-700"><span>{L('paid', 'Pagado')}</span><span>-{money(paid)}</span></div>
-                            <div className="flex justify-between font-bold"><span>{L('balance', 'Saldo pendiente')}</span><span>{money(Math.max(0, total - paid))}</span></div>
-                        </>
-                    )}
-                </div>
-
-                {/* Notas */}
-                {d.showNotes !== false && notes && <div className="text-[10px] text-neutral-500 italic border-t border-neutral-100 pt-2">{notes}</div>}
-
-                {/* Pie */}
-                <div className="text-center text-[10px] pt-2" style={{ color: accent }}>{footer}</div>
-            </div>
+        <div ref={boxRef} translate="no" className={`pazzi-paper relative overflow-hidden bg-white rounded-lg shadow-md border border-neutral-200 ${className || ''}`} style={{ width: '100%', maxWidth, height: h || undefined }}>
+            <div ref={innerRef} style={{ transform: `scale(${scale})`, transformOrigin: '0 0', position: 'absolute', left: 0, top: 0 }} dangerouslySetInnerHTML={{ __html: html }} />
         </div>
     );
 };

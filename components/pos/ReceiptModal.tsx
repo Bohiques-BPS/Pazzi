@@ -1,11 +1,10 @@
 import React, { useMemo, useEffect, useState, useRef } from 'react';
-import { logoScaleOf } from '../../utils/logoScale';
 import { shortRef } from '../../utils/shortRef';
 import { Modal } from '../Modal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, BUTTON_CLOSE_SM_CLASSES } from '../../constants';
 import type { ReceiptConfig } from '../../types';
 import { barcodeToSvg } from '../../utils/barcode';
-import { loadImageAsDataUrl, dataUrlFormat } from '../../utils/imageData';
+import { loadImageAsDataUrl } from '../../utils/imageData';
 import { isReceiptPrinterEnabled, printReceiptViaQz, getPrintFormat } from '../../services/receiptPrinter';
 import { isWebUsbEnabled, printReceiptViaWebUsb } from '../../services/webusbPrinter';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
@@ -13,6 +12,7 @@ import { taxLines } from '../../utils/taxBreakdown';
 import { formatNumber } from '../../utils/numberFormat';
 import { formatQty } from '../../utils/units';
 import { plainText, receiptLineDesc } from '../../utils/receiptLineDesc';
+import { renderInvoiceHtml, renderInvoicePdf, type InvoiceDocModel, type InvoiceBizModel } from '../../utils/invoiceTemplates';
 
 export interface ReceiptSale {
     saleNumber: string;
@@ -53,109 +53,56 @@ const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 
 /** Construye el HTML autocontenido de la factura (para vista previa e impresión).
  *  `barcodeSvg` es opcional: el SVG del código de barras (Code128), generado async por el llamador. */
-/** Factura tamaño CARTA con el diseño configurable (mismo estilo que el PDF de correo). */
-function buildInvoiceLetterHTML(sale: ReceiptSale, cfg: ReceiptConfig): string {
+/** Contenido de la factura carta de una venta de la caja, para el motor de plantillas. */
+function saleDocModel(sale: ReceiptSale, cfg: ReceiptConfig): { model: InvoiceDocModel; bizModel: InvoiceBizModel; design: any } {
     const d: any = (cfg as any).invoiceDesign || {};
     const L = (k: string, dflt: string) => (d.labels && d.labels[k]) || dflt;
-    const headerColor = d.headerColor || '#4CAF50';
-    const accentColor = d.accentColor || '#7E57C2';
-    const title = sale.docLabel || d.title || 'FACTURA';
-    const footerText = d.footerText != null ? d.footerText : '¡Gracias por su preferencia!';
-    const showLogo = d.showLogo !== false;
     const showBusiness = d.showBusiness !== false;
-    const showClient = d.showClient !== false;
-    const showPay = d.showPaymentMethod !== false;
     const showNotes = d.showNotes !== false;
     const showLineDesc = !!d.showLineDescription;
+    const meta: InvoiceDocModel['meta'] = [
+        { label: L('number', 'Número'), value: sale.saleNumber ? `#${sale.saleNumber}` : '—' },
+        { label: L('date', 'Fecha'), value: new Date(sale.date).toLocaleDateString() },
+    ];
+    if (d.showPaymentMethod !== false && sale.payments && sale.payments.length) meta.push({ label: L('paymentMethod', 'Método de pago'), value: sale.payments.map(p => p.method).join(', ') });
+    const totals: InvoiceDocModel['totals'] = [{ label: `${L('subtotal', 'Subtotal')}:`, value: money(sale.subtotal) }];
+    if (sale.discount > 0) totals.push({ label: `${L('discount', 'Descuento')}:`, value: `-${money(sale.discount)}`, kind: 'good' });
+    for (const l of taxLines(sale.tax || 0, sale, undefined, L('tax', 'IVU'))) totals.push({ label: `${l.label}:`, value: money(l.amount) });
+    totals.push({ label: `${L('total', 'Total')}:`, value: money(sale.total), kind: 'total' });
+    if (sale.changeDue && sale.changeDue > 0) totals.push({ label: `${L('change', 'Cambio')}:`, value: money(sale.changeDue) });
+    const model: InvoiceDocModel = {
+        title: sale.docLabel || d.title || 'FACTURA',
+        numberText: sale.saleNumber ? `#${sale.saleNumber}` : undefined,
+        meta,
+        client: d.showClient !== false && sale.clientName ? { heading: L('clientHeading', 'Datos del Cliente'), lines: [sale.clientName] } : null,
+        columns: [L('colProduct', 'Producto'), L('colQty', 'Cant'), L('colPrice', 'Precio Unit.'), L('colTotal', 'Total')],
+        items: sale.items.map(it => {
+            const sub: InvoiceDocModel['items'][number]['sub'] = [];
+            const desc = plainText((it as any).description);
+            if (showLineDesc && desc) sub.push({ text: desc });
+            if (showNotes && it.note) sub.push({ text: String(it.note) });
+            return { name: it.name, sub, qty: formatQty(it.quantity, it.unit), price: money(it.unitPrice), total: money(it.quantity * it.unitPrice) };
+        }),
+        totals,
+        footer: d.footerText != null ? String(d.footerText) : '¡Gracias por su preferencia!',
+    };
+    const bizModel: InvoiceBizModel = {
+        name: showBusiness ? cfg.businessName : undefined,
+        lines: [
+            showBusiness && cfg.showAddress && cfg.address ? cfg.address : '',
+            showBusiness && cfg.showPhone && cfg.phone ? cfg.phone : '',
+            showBusiness && cfg.showEmail && cfg.email ? cfg.email : '',
+            showBusiness && cfg.showRnc && cfg.rnc ? `RNC/Reg: ${cfg.rnc}` : '',
+        ].filter(Boolean) as string[],
+        logoUrl: d.showLogo !== false ? cfg.logoUrl : null,
+    };
+    return { model, bizModel, design: d };
+}
 
-    const template = d.template || 'modern';
-    const bizLines = [
-        showBusiness && cfg.showAddress && cfg.address ? esc(cfg.address) : '',
-        showBusiness && cfg.showPhone && cfg.phone ? esc(cfg.phone) : '',
-        showBusiness && cfg.showEmail && cfg.email ? esc(cfg.email) : '',
-        showBusiness && cfg.showRnc && cfg.rnc ? `RNC/Reg: ${esc(cfg.rnc)}` : '',
-    ].filter(Boolean).join('<br/>');
-    const ls = logoScaleOf(d);
-    const logoImg = showLogo && cfg.logoUrl ? `<img src="${esc(cfg.logoUrl)}" style="max-width:${Math.round(150 * ls)}px;max-height:${Math.round(70 * ls)}px;object-fit:contain;"/>` : '';
-    const headerBlock = template === 'banner'
-        ? `<div style="background:${headerColor};color:#fff;margin:-16mm -14mm 14px;padding:14mm 14mm 10px;display:flex;justify-content:space-between;align-items:flex-start;">
-                <div>${logoImg ? `<img src="${esc(cfg.logoUrl)}" style="max-width:${Math.round(140 * ls)}px;max-height:${Math.round(60 * ls)}px;object-fit:contain;"/>` : ''}</div>
-                <div style="text-align:right;">
-                    ${cfg.businessName ? `<div style="font-size:17px;font-weight:800;">${esc(cfg.businessName)}</div>` : ''}
-                    <div style="font-size:12px;line-height:1.5;opacity:.92;">${bizLines}</div>
-                </div>
-           </div>
-           <div style="font-size:26px;font-weight:800;color:${accentColor};margin:0 0 12px;">${esc(title)}</div>`
-        : template === 'classic'
-        ? `<div style="text-align:center;margin-bottom:6px;">
-                ${logoImg}
-                ${cfg.businessName ? `<div style="font-size:17px;font-weight:700;margin-top:4px;">${esc(cfg.businessName)}</div>` : ''}
-                <div style="color:#555;font-size:12px;line-height:1.5;">${bizLines}</div>
-           </div>
-           <div style="text-align:center;font-size:22px;font-weight:800;letter-spacing:1px;border-bottom:2px solid #111;padding-bottom:6px;margin:8px 0 12px;">${esc(title).toUpperCase()}</div>`
-        : `<div style="display:flex;justify-content:space-between;align-items:flex-start;">
-                <div>${logoImg}</div>
-                <div style="text-align:right;">
-                    ${cfg.businessName ? `<div style="font-size:16px;font-weight:700;">${esc(cfg.businessName)}</div>` : ''}
-                    <div style="color:#555;font-size:12px;line-height:1.5;">${bizLines}</div>
-                </div>
-           </div>
-           <div style="font-size:28px;font-weight:800;color:${accentColor};margin:18px 0 12px;">${esc(title)}</div>`;
-    const thHeadStyle = template === 'classic' ? 'background:#e5e7eb;color:#111;' : `background:${headerColor};color:#fff;`;
-
-    const rows = sale.items.map(it => `
-        <tr>
-            <td style="padding:8px 6px;border-bottom:1px solid #eee;">
-                <div style="font-weight:600;">${esc(it.name)}</div>
-                ${showLineDesc && plainText((it as any).description) ? `<div style="color:#666;font-size:11px;margin-top:2px;">${esc(plainText((it as any).description))}</div>` : ''}
-                ${showNotes && it.note ? `<div style="color:#666;font-size:11px;margin-top:2px;">${esc(it.note)}</div>` : ''}
-            </td>
-            <td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:center;">${formatQty(it.quantity, it.unit)}</td>
-            <td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:right;">${money(it.unitPrice)}</td>
-            <td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:right;font-weight:600;">${money(it.quantity * it.unitPrice)}</td>
-        </tr>`).join('');
-
-    // IVU desglosado (Estatal / Municipal / Reducido) en vez de una sola línea.
-    const taxLine = taxLines(sale.tax || 0, sale, undefined, L('tax', 'IVU'))
-        .map(l => `<tr><td style="text-align:right;padding:2px 8px;color:#555;">${esc(l.label)}:</td><td style="text-align:right;padding:2px 0;width:110px;">${money(l.amount)}</td></tr>`).join('');
-    const changeLine = sale.changeDue && sale.changeDue > 0 ? `<tr><td style="text-align:right;padding:2px 8px;color:#555;">${esc(L('change', 'Cambio'))}:</td><td style="text-align:right;padding:2px 0;">${money(sale.changeDue)}</td></tr>` : '';
-
-    return `
-    <div style="width:210mm;min-height:auto;margin:0 auto;padding:16mm 14mm;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#222;box-sizing:border-box;font-size:13px;">
-        ${headerBlock}
-        <!-- Cliente + meta -->
-        <div style="display:flex;justify-content:space-between;gap:20px;margin-bottom:14px;">
-            <div style="max-width:50%;">
-                ${showClient && sale.clientName ? `<div style="font-weight:700;margin-bottom:2px;">${esc(L('clientHeading', 'Datos del Cliente'))}</div><div>${esc(sale.clientName)}</div>` : ''}
-            </div>
-            <div style="text-align:right;font-size:13px;">
-                <div><strong>${esc(L('number', 'Número'))}:</strong> ${sale.saleNumber ? '#' + esc(String(sale.saleNumber)) : '—'}</div>
-                <div><strong>${esc(L('date', 'Fecha'))}:</strong> ${esc(new Date(sale.date).toLocaleDateString())}</div>
-                ${showPay && sale.payments && sale.payments.length ? `<div><strong>${esc(L('paymentMethod', 'Método de pago'))}:</strong> ${esc(sale.payments.map(p => p.method).join(', '))}</div>` : ''}
-            </div>
-        </div>
-        <!-- Tabla -->
-        <table style="width:100%;border-collapse:collapse;margin-top:4px;">
-            <thead>
-                <tr style="${thHeadStyle}">
-                    <th style="padding:9px 6px;text-align:left;">${esc(L('colProduct', 'Producto'))}</th>
-                    <th style="padding:9px 6px;text-align:center;width:60px;">${esc(L('colQty', 'Cant'))}</th>
-                    <th style="padding:9px 6px;text-align:right;width:110px;">${esc(L('colPrice', 'Precio Unit.'))}</th>
-                    <th style="padding:9px 6px;text-align:right;width:110px;">${esc(L('colTotal', 'Total'))}</th>
-                </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-        </table>
-        <!-- Totales -->
-        <table style="margin-left:auto;margin-top:14px;border-collapse:collapse;">
-            <tr><td style="text-align:right;padding:2px 8px;color:#555;">${esc(L('subtotal', 'Subtotal'))}:</td><td style="text-align:right;padding:2px 0;width:110px;">${money(sale.subtotal)}</td></tr>
-            ${sale.discount > 0 ? `<tr><td style="text-align:right;padding:2px 8px;color:#555;">${esc(L('discount', 'Descuento'))}:</td><td style="text-align:right;padding:2px 0;">-${money(sale.discount)}</td></tr>` : ''}
-            ${taxLine}
-            <tr><td style="text-align:right;padding:6px 8px;font-size:18px;font-weight:800;color:${accentColor};">${esc(L('total', 'Total'))}:</td><td style="text-align:right;padding:6px 0;font-size:18px;font-weight:800;color:${accentColor};">${money(sale.total)}</td></tr>
-            ${changeLine}
-        </table>
-        ${footerText ? `<div style="text-align:center;color:#999;font-size:11px;margin-top:34px;">${esc(footerText)}</div>` : ''}
-    </div>`;
+/** Factura tamaño CARTA (vista previa e impresión) con la plantilla de Config. Factura. */
+function buildInvoiceLetterHTML(sale: ReceiptSale, cfg: ReceiptConfig): string {
+    const { model, bizModel, design } = saleDocModel(sale, cfg);
+    return renderInvoiceHtml(model, bizModel, design);
 }
 
 export function buildReceiptHTML(sale: ReceiptSale, cfg: ReceiptConfig, barcodeSvg?: string): string {
@@ -291,12 +238,6 @@ export function buildReceiptHTML(sale: ReceiptSale, cfg: ReceiptConfig, barcodeS
         </div>`;
 }
 
-const hexToRgb = (hex: string): [number, number, number] => {
-    const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
-    if (!m) return [76, 175, 80];
-    const n = parseInt(m[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
 
 /**
  * Genera el PDF del recibo/factura. Por defecto lo descarga (doc.save). Con `{ returnBlob: true }`
@@ -321,71 +262,15 @@ export async function generatePDF(sale: ReceiptSale, cfg: ReceiptConfig, opts?: 
     const M = isLetter ? 14 : 4;
     let y = 10;
 
-    // ── Factura CARTA: diseño moderno configurable (mismo estilo que el correo) ──
+    // ── Factura CARTA: la plantilla de Config. Factura (mismo motor que la vista previa) ──
     if (isLetter) {
         const { default: autoTable } = await import('jspdf-autotable');
-        const dz: any = (cfg as any).invoiceDesign || {};
-        const L = (k: string, dflt: string) => (dz.labels && dz.labels[k]) || dflt;
-        const headerRgb = hexToRgb(dz.headerColor || '#4CAF50');
-        const accentRgb = hexToRgb(dz.accentColor || '#7E57C2');
-        const showLogo = dz.showLogo !== false, showBusiness = dz.showBusiness !== false;
-        const showClient = dz.showClient !== false, showPay = dz.showPaymentMethod !== false, showNotes = dz.showNotes !== false;
-        const RM = W - M;
-        let yy = 16;
-        if (showLogo && cfg.logoUrl) {
-            const logoData = await loadImageAsDataUrl(cfg.logoUrl);
-            if (logoData) { try { doc.addImage(logoData, dataUrlFormat(logoData), M, yy, 34, 17); } catch { /* ignore */ } }
-        }
-        doc.setFont('helvetica', 'bold').setFontSize(14).setTextColor(20);
-        if (cfg.businessName) doc.text(cfg.businessName, RM, yy + 4, { align: 'right' });
-        doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(90);
-        let hy = yy + 9;
-        if (showBusiness) {
-            [cfg.showAddress && cfg.address, cfg.showPhone && cfg.phone, cfg.showEmail && cfg.email, cfg.showRnc && cfg.rnc ? `RNC/Reg: ${cfg.rnc}` : '']
-                .filter(Boolean).forEach(line => { doc.text(String(line), RM, hy, { align: 'right' }); hy += 4.5; });
-        }
-        yy = Math.max(yy + 20, hy) + 6;
-        doc.setFont('helvetica', 'bold').setFontSize(24).setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-        doc.text(dz.title || 'FACTURA', M, yy); yy += 8;
-        doc.setFontSize(10); doc.setTextColor(40);
-        const metaY = yy;
-        if (showClient && sale.clientName) {
-            doc.setFont('helvetica', 'bold').text(L('clientHeading', 'Datos del Cliente'), M, yy);
-            doc.setFont('helvetica', 'normal').text(sale.clientName, M, yy + 5);
-        }
-        doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(40);
-        doc.text(`${L('number', 'Número')}: ${sale.saleNumber ? '#' + sale.saleNumber : '—'}`, RM, metaY, { align: 'right' });
-        doc.text(`${L('date', 'Fecha')}: ${new Date(sale.date).toLocaleDateString()}`, RM, metaY + 5, { align: 'right' });
-        if (showPay && sale.payments?.length) doc.text(`${L('paymentMethod', 'Método de pago')}: ${sale.payments.map(p => p.method).join(', ')}`, RM, metaY + 10, { align: 'right' });
-        yy = metaY + 18;
-        autoTable(doc, {
-            startY: yy,
-            head: [[L('colProduct', 'Producto'), L('colQty', 'Cant'), L('colPrice', 'Precio Unit.'), L('colTotal', 'Total')]],
-            body: sale.items.map(it => [
-                it.name + (showNotes && it.note ? `\n${it.note}` : ''),
-                formatQty(it.quantity, it.unit), money(it.unitPrice), money(it.quantity * it.unitPrice),
-            ]),
-            theme: 'grid',
-            headStyles: { fillColor: headerRgb, textColor: 255, halign: 'center' },
-            columnStyles: { 0: { halign: 'left' }, 1: { halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
-            styles: { fontSize: 9, cellPadding: 2.5 },
-            margin: { left: M, right: M },
-        });
-        let ty = (doc as any).lastAutoTable.finalY + 8;
-        const totRow = (l: string, v: string, big = false) => {
-            doc.setFont('helvetica', big ? 'bold' : 'normal').setFontSize(big ? 14 : 10);
-            if (big) doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]); else doc.setTextColor(70);
-            doc.text(l, RM - 40, ty, { align: 'right' }); doc.text(v, RM, ty, { align: 'right' }); ty += big ? 8 : 6;
-        };
-        totRow(`${L('subtotal', 'Subtotal')}:`, money(sale.subtotal));
-        if (sale.discount > 0) totRow(`${L('discount', 'Descuento')}:`, `-${money(sale.discount)}`);
-        for (const l of taxLines(sale.tax || 0, sale, undefined, L('tax', 'IVU'))) totRow(`${l.label}:`, money(l.amount));
-        totRow(`${L('total', 'Total')}:`, money(sale.total), true);
-        if (sale.changeDue && sale.changeDue > 0) totRow(`${L('change', 'Cambio')}:`, money(sale.changeDue));
-        const footerText = dz.footerText != null ? dz.footerText : '¡Gracias por su preferencia!';
-        if (footerText) { doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(150); doc.text(footerText, W / 2, doc.internal.pageSize.getHeight() - 20, { align: 'center' }); }
-        if (opts?.returnBlob) return doc.output('blob');
-        doc.save(`factura-${sale.saleNumber}.pdf`);
+        const { model, bizModel, design } = saleDocModel(sale, cfg);
+        const pdf = new jsPDF({ unit: 'pt', format: 'letter' });
+        bizModel.logoUrl = bizModel.logoUrl ? await loadImageAsDataUrl(bizModel.logoUrl) : null;
+        renderInvoicePdf(pdf, autoTable as any, model, bizModel, design);
+        if (opts?.returnBlob) return pdf.output('blob');
+        pdf.save(`factura-${sale.saleNumber}.pdf`);
         return;
     }
     const center = (txt: string, size: number, bold = false) => {
@@ -483,7 +368,8 @@ export async function generatePDF(sale: ReceiptSale, cfg: ReceiptConfig, opts?: 
 export function printReceipt(html: string, paperSize: '80mm' | 'letter' = '80mm'): Promise<void> {
     const pageCss = paperSize === '80mm'
         ? '@page { size: 80mm auto; margin: 0; }'
-        : '@page { size: letter; margin: 12mm; }';
+        // La factura carta trae sus propios márgenes (y bandas de color a todo lo ancho).
+        : '@page { size: letter; margin: 0; }';
     const doc = `<!doctype html><html><head><meta charset="utf-8"><title>Factura</title>
 <style>
   ${pageCss}

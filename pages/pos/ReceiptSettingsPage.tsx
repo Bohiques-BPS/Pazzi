@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { INVOICE_TEMPLATES, SAMPLE_INVOICE_MODEL, renderInvoiceHtml } from '../../utils/invoiceTemplates';
+import { ScaledInvoice } from '../../components/pos/InvoiceDesignPreview';
 import { useGlobalSettings, useTranslation } from '../../contexts/GlobalSettingsContext';
 import { barcodeToSvg } from '../../utils/barcode';
 import { DEFAULT_RECEIPT_CONFIG, type ReceiptConfig } from '../../types';
@@ -211,15 +213,29 @@ export const ReceiptSettingsPage: React.FC = () => {
                             <section className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg p-4 space-y-3">
                                 <h3 className="font-semibold text-primary mb-1">📄 Diseño de la factura</h3>
                                 <p className="text-xs text-neutral-500 dark:text-neutral-400">Aplica al PDF de la factura (correo, descarga y factura del POS).</p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="block text-xs text-neutral-500 mb-1">Plantilla</label>
-                                        <select value={dz.template ?? 'modern'} onChange={e => setDz({ template: e.target.value })} className={`${INPUT_SM_CLASSES} w-full`}>
-                                            <option value="modern">Moderno (logo izq., título de color)</option>
-                                            <option value="banner">Banner (banda de color arriba)</option>
-                                            <option value="classic">Clásico (centrado, sobrio)</option>
-                                        </select>
+                                <div>
+                                    <label className="block text-xs text-neutral-500 mb-1">Plantilla</label>
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                        {INVOICE_TEMPLATES.map(tp => {
+                                            const active = (dz.template || 'modern') === tp.id;
+                                            const sampleBiz = {
+                                                name: dz.showBusiness !== false ? (cfg.businessName || 'Tu Negocio') : undefined,
+                                                lines: [cfg.address, cfg.phone].filter(Boolean) as string[],
+                                                logoUrl: dz.showLogo !== false ? cfg.logoUrl : null,
+                                            };
+                                            const sample = { ...SAMPLE_INVOICE_MODEL, title: dz.title || SAMPLE_INVOICE_MODEL.title, footer: dz.footerText != null ? dz.footerText : SAMPLE_INVOICE_MODEL.footer };
+                                            return (
+                                                <button key={tp.id} type="button" onClick={() => setDz({ template: tp.id })} title={tp.description}
+                                                    className={`text-left rounded-lg p-1.5 border-2 transition ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:border-neutral-300 dark:hover:border-neutral-600'}`}>
+                                                    <div className="pointer-events-none"><ScaledInvoice html={renderInvoiceHtml(sample, sampleBiz, { ...dz, template: tp.id })} /></div>
+                                                    <div className="mt-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-100">{tp.name}</div>
+                                                    <div className="text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">{tp.description}</div>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
                                         <label className="block text-xs text-neutral-500 mb-1">Combinaciones rápidas</label>
                                         <div className="flex flex-wrap gap-2 pt-1">

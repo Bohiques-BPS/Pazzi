@@ -329,6 +329,8 @@ export function invoicePdfBusinessFromSettings(settings: any): InvoicePdfBusines
     // Qué datos del negocio salen en la factura (Config. Factura). showBusiness/showLogo/showClient
     // vienen del diseño de factura; dirección/teléfono/correo/RNC usan los toggles del recibo.
     const design = {
+        template: id.template, headerColor: id.headerColor, accentColor: id.accentColor, title: id.title,
+        footerText: id.footerText, labels: id.labels, showPaymentMethod: id.showPaymentMethod, showNotes: id.showNotes,
         showLogo: id.showLogo, logoScale: id.logoScale, showBusiness: id.showBusiness, showClient: id.showClient,
         // Granulares: usa el toggle del diseño de factura; si no está definido, cae al del recibo.
         showAddress: id.showAddress ?? rc.showAddress, showPhone: id.showPhone ?? rc.showPhone,

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { INVOICE_TEMPLATES } from '../../utils/invoiceTemplates';
 import { shortRef } from '../../utils/shortRef';
 import { useSearchParams, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useData } from '../../contexts/DataContext';
@@ -1068,9 +1069,7 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                                             <label className="block text-xs text-neutral-500 mb-1">{t('posx.invoices.adv_template')}</label>
                                             <select value={design.template ?? ''} onChange={e => setD('template', e.target.value)} className={`${INPUT_SM_CLASSES} w-full`}>
                                                 <option value="">{t('posx.invoices.adv_default')} ({gDesign.template || 'modern'})</option>
-                                                <option value="modern">Moderno</option>
-                                                <option value="banner">Banner</option>
-                                                <option value="classic">Clásico</option>
+                                                {INVOICE_TEMPLATES.map(tp => <option key={tp.id} value={tp.id}>{tp.name}</option>)}
                                             </select>
                                         </div>
                                         <div>
