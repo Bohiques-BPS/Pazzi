@@ -1,5 +1,4 @@
 
-import { logoScaleOf } from '../../utils/logoScale';
 import { exemptAware } from '../../utils/invoiceTax';
 import React, { useState, useMemo, useEffect } from 'react';
 import { deleteWithUndo } from '../../utils/deleteWithUndo';
@@ -13,78 +12,24 @@ import { ConfirmationModal } from '../../components/Modal';
 import { PlusIcon, EditIcon, DeleteIcon, PrinterIcon, ShoppingCartIcon, PaperAirplaneIcon } from '../../components/icons';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { ClientNameLink } from '../../components/ui/EntityNameLink';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { loadImageAsDataUrl, dataUrlFormat } from '../../utils/imageData';
+import { downloadEstimatePdf } from '../../utils/estimatePdf';
 import { useECommerceSettings } from '../../contexts/ECommerceSettingsContext';
 import { useTranslation, useGlobalSettings } from '../../contexts/GlobalSettingsContext';
-import { splitTax } from '../../utils/taxBreakdown';
 import { estimatesService } from '../../services/estimates';
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
 import { PermissionGate } from '../../components/PermissionGate';
 import { formatNumber } from '../../utils/numberFormat';
 
-/** Hex → [r,g,b] para jsPDF. */
-const pdfHexToRgb = (hex: string): [number, number, number] => {
-    const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());
-    if (!m) return [13, 148, 136];
-    const n = parseInt(m[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-
 const generateEstimatePDF = async (estimate: Estimate, client: Client | undefined, getProductById: (id: string) => Product | undefined, storeSettings: any, taxCfg?: { enabled: boolean; stateRate?: number | null; municipalRate?: number | null }, receiptCfg?: any) => {
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const margin = 15;
-    let y = margin;
-
-    // Diseño unificado (mismo que la factura): datos reales del negocio + colores configurables.
-    const rc = receiptCfg || {};
-    const dz = rc.invoiceDesign || {};
-    const accent = pdfHexToRgb(dz.accentColor || storeSettings.primaryColor || '#7E57C2');
-    const headerRgb = pdfHexToRgb(dz.headerColor || '#4CAF50');
-    const bizName = rc.businessName || storeSettings.storeName || 'ppazi';
-    const RM = pageWidth - margin;
-
-    // Header: logo (data URI o URL remota descargada) + datos reales del negocio
-    if (dz.showLogo !== false && rc.logoUrl) {
-        const logoData = await loadImageAsDataUrl(rc.logoUrl);
-        if (logoData) { try { const ls = logoScaleOf(dz); const p = doc.getImageProperties(logoData); const r = (p.width && p.height) ? p.width / p.height : 2; let w = 34 * ls, h = w / r; if (h > 17 * ls) { h = 17 * ls; w = h * r; } doc.addImage(logoData, dataUrlFormat(logoData), margin, y, w, h); } catch { /* ignore */ } }
-    }
-    doc.setFontSize(14).setFont('helvetica', 'bold'); doc.setTextColor(20);
-    doc.text(bizName, RM, y + 4, { align: 'right' });
-    doc.setFontSize(9).setFont('helvetica', 'normal'); doc.setTextColor(90);
-    let hy = y + 9;
-    if (dz.showBusiness !== false) {
-        [rc.address, rc.phone, rc.email, rc.rnc ? `RNC/Reg: ${rc.rnc}` : '']
-            .filter(Boolean).forEach((line: string) => { doc.text(String(line), RM, hy, { align: 'right' }); hy += 4.5; });
-    }
-    y = Math.max(y + 20, hy) + 6;
-
-    doc.setFontSize(22).setFont('helvetica', 'bold'); doc.setTextColor(accent[0], accent[1], accent[2]);
-    doc.text('Estimación de Costos', margin, y);
-    y += 12;
-
-    doc.setFontSize(11).setFont('helvetica', 'normal'); doc.setTextColor(40);
-    if (client) doc.text(`Estimación para: ${client.name} ${client.lastName}`, margin, y);
-    doc.text(`Fecha: ${new Date(estimate.date).toLocaleDateString()}`, RM, y, { align: 'right' });
-    y += 8;
-
-    doc.setTextColor(90);
-    doc.text('Agradecemos la oportunidad de presentarle esta estimación para su consideración.', margin, y);
-    doc.setTextColor(0);
-    y += 8;
-
-    const tableHead = [['Cant.', 'Descripción', 'P. Unitario', 'Total']];
-    const tableBody = estimate.items.map(item => [
-        item.quantity.toString(),
-        getProductById(item.id)?.name || item.name,
-        `$${formatNumber(item.unitPrice)}`,
-        `$${formatNumber((item.unitPrice * item.quantity))}`
-    ]);
-
+    // Mismo diseño y plantilla que la factura (Config. Factura).
+    const items = estimate.items.map(item => ({
+        name: getProductById(item.id)?.name || item.name,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        unit: (item as any).unit,
+        description: (item as any).description,
+    }));
     const subtotal = estimate.items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
     // IVU calculado en vivo por ítem (tasa del producto o 11.5% por defecto) para que salga
     // correcto también en estimados guardados con el total viejo (sin IVU).
@@ -92,86 +37,13 @@ const generateEstimatePDF = async (estimate: Estimate, client: Client | undefine
         const rate = exemptAware(getProductById((item as any).productId || (item as any).id)?.ivuRate ?? 0.115);
         return sum + (item.unitPrice * item.quantity) * rate;
     }, 0);
-
-    autoTable(doc, {
-        head: tableHead,
-        body: tableBody,
-        startY: y,
-        theme: 'striped',
-        headStyles: { fillColor: headerRgb, textColor: 255 },
-        didDrawPage: (data) => {
-            y = data.cursor?.y || y;
-        }
+    await downloadEstimatePdf({
+        receiptConfig: receiptCfg, fallbackBusinessName: storeSettings?.storeName,
+        clientName: client ? `${client.name} ${client.lastName || ''}`.trim() : undefined,
+        number: estimate.id.slice(-6), date: estimate.date, expiryDate: estimate.expiryDate,
+        items, subtotal, tax: iva, taxBreakdown: taxCfg, notes: estimate.notes,
+        fileName: `Estimado_${estimate.id.slice(-6)}.pdf`,
     });
-
-    y = (doc as any).lastAutoTable.finalY + 10;
-
-    // Totals section
-    const totalsX = pageWidth - margin - 60;
-    doc.setFontSize(11);
-    doc.text("Subtotal:", totalsX, y, { align: 'left' });
-    doc.text(`$${formatNumber(subtotal)}`, pageWidth - margin, y, { align: 'right' });
-    y += 7;
-    if (taxCfg?.enabled) {
-        const sp = splitTax(iva, taxCfg.stateRate, taxCfg.municipalRate);
-        doc.text("IVU Estatal:", totalsX, y, { align: 'left' }); doc.text(`$${formatNumber(sp.state)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
-        doc.text("IVU Municipal:", totalsX, y, { align: 'left' }); doc.text(`$${formatNumber(sp.municipal)}`, pageWidth - margin, y, { align: 'right' }); y += 7;
-    } else {
-        doc.text("IVU:", totalsX, y, { align: 'left' });
-        doc.text(`$${formatNumber(iva)}`, pageWidth - margin, y, { align: 'right' });
-        y += 7;
-    }
-    doc.setFont("helvetica", "bold");
-    doc.text("TOTAL ESTIMADO:", totalsX, y, { align: 'left' });
-    doc.text(`$${formatNumber((subtotal + iva))}`, pageWidth - margin, y, { align: 'right' });
-    y += 15;
-    
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "normal");
-    doc.text("Términos:", margin, y); y += 5;
-    const terms = [
-        "- Esta estimación es válida por 30 días.",
-        "- Los precios no incluyen costos de instalación o envío a menos que se indique explícitamente.",
-        "- Los precios pueden variar según la disponibilidad de los productos."
-    ];
-    terms.forEach(term => {
-        doc.text(term, margin, y);
-        y += 4;
-    });
-
-    y += 5;
-    
-    const qrText = `Estimado ppazi\nID: ${estimate.id.slice(-6)}\nCliente: ${client?.name || 'N/A'}\nTotal: $${formatNumber((subtotal + iva))}`;
-    let qrCodeDataUrl = '';
-    if ((window as any).QRCode) {
-        try {
-            qrCodeDataUrl = await (window as any).QRCode.toDataURL(qrText);
-        } catch (err) {
-            console.error("Failed to generate QR code", err);
-        }
-    } else {
-        console.error("QRCode library is not loaded.");
-    }
-
-    const pageCount = (doc as any).internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        
-        if (qrCodeDataUrl) {
-            const qrSize = 20;
-            const qrX = margin;
-            const qrY = pageHeight - margin - qrSize - 5;
-            doc.addImage(qrCodeDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
-            doc.setFontSize(7);
-            doc.setTextColor(150);
-            doc.text("Escanear para detalles", qrX + qrSize / 2, qrY + qrSize + 3, { align: 'center' });
-        }
-        
-        doc.setFont("helvetica", "italic");
-        doc.text("¡Esperamos poder servirle!", pageWidth / 2, pageHeight - margin - 5, { align: 'center' });
-    }
-
-    doc.save(`Estimado_${estimate.id.slice(-6)}.pdf`);
 };
 
 
@@ -422,131 +294,17 @@ export const EstimatesListPage: React.FC = () => {
         }, 0);
         const totalAmount = subtotal + ivu;
     
-        // --- PDF Generation using jsPDF ---
-        const doc = new jsPDF();
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const pageHeight = doc.internal.pageSize.getHeight();
-        const margin = 15;
-        let y = margin;
-    
-        // Diseño unificado: datos reales del negocio + colores configurables.
-        const rc: any = (globalSettings as any).receiptConfig || {};
-        const dz: any = rc.invoiceDesign || {};
-        const accent = pdfHexToRgb(dz.accentColor || storeSettings.primaryColor || '#7E57C2');
-        const headerRgb2 = pdfHexToRgb(dz.headerColor || '#4CAF50');
-        const RM = pageWidth - margin;
-        if (dz.showLogo !== false && rc.logoUrl) {
-            const logoData = await loadImageAsDataUrl(rc.logoUrl);
-            if (logoData) { try { const ls = logoScaleOf(dz); const p = doc.getImageProperties(logoData); const r = (p.width && p.height) ? p.width / p.height : 2; let w = 34 * ls, h = w / r; if (h > 17 * ls) { h = 17 * ls; w = h * r; } doc.addImage(logoData, dataUrlFormat(logoData), margin, y, w, h); } catch { /* ignore */ } }
-        }
-        doc.setFontSize(14).setFont('helvetica', 'bold'); doc.setTextColor(20);
-        doc.text(rc.businessName || storeSettings.storeName || 'ppazi', RM, y + 4, { align: 'right' });
-        doc.setFontSize(9).setFont('helvetica', 'normal'); doc.setTextColor(90);
-        let hy = y + 9;
-        if (dz.showBusiness !== false) {
-            [rc.address, rc.phone, rc.email, rc.rnc ? `RNC/Reg: ${rc.rnc}` : '']
-                .filter(Boolean).forEach((line: string) => { doc.text(String(line), RM, hy, { align: 'right' }); hy += 4.5; });
-        }
-        y = Math.max(y + 20, hy) + 6;
-        doc.setFontSize(22).setFont('helvetica', 'bold'); doc.setTextColor(accent[0], accent[1], accent[2]);
-        doc.text('Estimación de Costos', margin, y);
-        y += 12;
-        doc.setFontSize(11).setFont('helvetica', 'normal'); doc.setTextColor(40);
-        doc.text(`Estimación para: ${client.name} ${client.lastName}`, margin, y);
-        doc.text(`Fecha: ${new Date().toLocaleDateString('es-ES')}`, RM, y, { align: 'right' });
-        y += 8;
-        doc.setTextColor(90);
-        doc.text("Agradecemos la oportunidad de presentarle esta estimación para su consideración.", margin, y);
-        doc.setTextColor(0);
-        y += 8;
-
-        doc.setLineWidth(0.2);
-        doc.line(margin, y - 2, pageWidth - margin, y - 2);
-    
-        const tableHead = [['Cant.', 'Descripción', 'P. Unitario', 'Total']];
-        const tableBody = combinedItems.map(item => [
-            item.quantity.toString(),
-            item.name,
-            `$${formatNumber(item.unitPrice)}`,
-            `$${formatNumber((item.unitPrice * item.quantity))}`
-        ]);
-    
-        autoTable(doc, {
-            head: tableHead,
-            body: tableBody,
-            startY: y,
-            theme: 'striped',
-            headStyles: { fillColor: headerRgb2, textColor: 255 },
-            didDrawPage: (data) => {
-                y = data.cursor?.y || y;
-            }
-        });
-    
-        y = (doc as any).lastAutoTable.finalY + 10;
-    
-        // Totals section
-        const totalsX = pageWidth - margin - 60;
-        doc.setFontSize(11);
-        doc.text("Subtotal:", totalsX, y, { align: 'left' });
-        doc.text(`$${formatNumber(subtotal)}`, pageWidth - margin, y, { align: 'right' });
-        y += 7;
-        doc.text("IVU:", totalsX, y, { align: 'left' });
-        doc.text(`$${formatNumber(ivu)}`, pageWidth - margin, y, { align: 'right' });
-        y += 7;
-        doc.setFont("helvetica", "bold");
-        doc.text("TOTAL ESTIMADO:", totalsX, y, { align: 'left' });
-        doc.text(`$${formatNumber(totalAmount)}`, pageWidth - margin, y, { align: 'right' });
-        y += 15;
-        
-        doc.setFontSize(9);
-        doc.setFont("helvetica", "normal");
-        doc.text("Términos:", margin, y); y += 5;
-        const terms = [
-            "- Esta estimación es válida por 30 días.",
-            "- Los precios no incluyen costos de instalación o envío a menos que se indique explícitamente.",
-            "- Los precios pueden variar según la disponibilidad de los productos."
-        ];
-        terms.forEach(term => {
-            doc.text(term, margin, y);
-            y += 4;
-        });
-    
-        y += 5;
-        doc.setFont("helvetica", "italic");
-        doc.text("¡Esperamos poder servirle!", pageWidth / 2, y, { align: 'center' });
-    
-        const qrText = `Estimado Combinado ppazi\nCliente: ${client.name} ${client.lastName}\nTotal: $${formatNumber(totalAmount)}`;
-        let qrCodeDataUrl = '';
-        if ((window as any).QRCode) {
-            try {
-                qrCodeDataUrl = await (window as any).QRCode.toDataURL(qrText);
-            } catch (err) {
-                console.error("Failed to generate QR code", err);
-            }
-        } else {
-            console.error("QRCode library is not loaded.");
-        }
-    
-        const pageCount = (doc as any).internal.getNumberOfPages();
-        for (let i = 1; i <= pageCount; i++) {
-            doc.setPage(i);
-            
-            if (qrCodeDataUrl) {
-                const qrSize = 20;
-                const qrX = margin;
-                const qrY = pageHeight - margin - qrSize - 5;
-                doc.addImage(qrCodeDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
-                doc.setFontSize(7);
-                doc.setTextColor(150);
-                doc.text("Escanear para detalles", qrX + qrSize / 2, qrY + qrSize + 3, { align: 'center' });
-            }
-            
-            doc.setFont("helvetica", "italic");
-            doc.text("¡Esperamos poder servirle!", pageWidth / 2, pageHeight - margin - 5, { align: 'center' });
-        }
-    
+        // Mismo diseño y plantilla que la factura (Config. Factura).
         const selectedIdsString = selectedEstimateIds.join('_').slice(0, 10);
-        doc.save(`Estimado_${client.name.replace(/\s/g, '_')}_${selectedIdsString}.pdf`);
+        await downloadEstimatePdf({
+            receiptConfig: (globalSettings as any).receiptConfig, fallbackBusinessName: storeSettings.storeName,
+            clientName: `${client.name} ${client.lastName || ''}`.trim(), date: new Date(),
+            items: combinedItems.map(it => ({ name: it.name, quantity: it.quantity, unitPrice: it.unitPrice, unit: (it as any).unit, description: (it as any).description })),
+            subtotal, tax: ivu,
+            taxBreakdown: { enabled: !!globalSettings.taxBreakdownEnabled, stateRate: globalSettings.taxStateRate, municipalRate: globalSettings.taxMunicipalRate },
+            notes: selected.map(e => e.notes).filter(Boolean).join('\n'),
+            fileName: `Estimado_${client.name.replace(/\s/g, '_')}_${selectedIdsString}.pdf`,
+        });
     };
 
     // Subtotal (sin IVU) y Total (con IVU) calculados en vivo desde los ítems + tasa del producto.
