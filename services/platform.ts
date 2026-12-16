@@ -28,6 +28,21 @@ export interface PlatformSettings {
 }
 
 export type PlatformSettingsUpdate = Partial<Omit<PlatformSettings, 'id' | 'agilpayHasSecret' | 'athHasSecret' | 'secretsEncrypted'>> & { agilpayClientSecret?: string; athPrivateToken?: string };
+
+/** App de Meta con la que los negocios conectan su WhatsApp. Los secretos no viajan: solo si existen. */
+export interface PlatformWhatsapp {
+    metaSignupEnabled: boolean;
+    metaAppId: string | null;
+    metaWaConfigId: string | null;
+    hasAppSecret: boolean;
+    hasVerifyToken: boolean;
+    secretsEncrypted: boolean;
+    webhookUrl: string;
+    /** Negocios conectados con el botón. */
+    connected: number;
+}
+export type PlatformWhatsappUpdate = Pick<PlatformWhatsapp, 'metaSignupEnabled' | 'metaAppId' | 'metaWaConfigId'> & { metaAppSecret?: string; metaWebhookVerifyToken?: string };
+
 export type SubscriptionTerm = 'recurring' | 'indefinite' | 'fixed';
 
 export interface Plan {
@@ -142,6 +157,9 @@ const base = '/admin/platform';
 export const platformService = {
     getSettings: () => api.get<PlatformSettings>(`${base}/settings`),
     updateSettings: (data: PlatformSettingsUpdate) => api.put<PlatformSettings>(`${base}/settings`, data),
+    getWhatsapp: () => api.get<PlatformWhatsapp>(`${base}/whatsapp`),
+    updateWhatsapp: (data: PlatformWhatsappUpdate) => api.put<PlatformWhatsapp>(`${base}/whatsapp`, data),
+    checkWhatsapp: () => api.post<{ checks: { ok: boolean; message: string }[] }>(`${base}/whatsapp/check`, {}),
     verifyPayment: (data: { method: 'agilpay' | 'ath_movil'; merchantKey?: string; clientId?: string; clientSecret?: string; publicToken?: string; privateToken?: string; environment?: string }) =>
         api.post<{ valid: boolean; inconclusive?: boolean; message?: string }>(`${base}/settings/verify-payment`, data),
 

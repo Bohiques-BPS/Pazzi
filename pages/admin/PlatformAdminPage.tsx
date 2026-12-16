@@ -17,6 +17,7 @@ import { MoneyInput } from '../../components/ui/MoneyInput';
 import { SecretInput } from '../../components/pos/SecretInput';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSES, TOGGLEABLE_MODULES } from '../../constants';
 import { formatNumber } from '../../utils/numberFormat';
+import { PlatformWhatsappTab } from '../../components/admin/PlatformWhatsappTab';
 
 const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 // Fechas del panel en hora de Puerto Rico: una fecha de fin vale hasta el final de ese día.
@@ -981,6 +982,7 @@ const InvoicesTab: React.FC = () => {
 // ─── Auditoría ───────────────────────────────────────────────────────────────
 const AUDIT_LABEL: Record<string, string> = {
     'settings.update': 'Cambió las reglas de prorrateo',
+    'settings.whatsapp': 'Cambió la configuración de WhatsApp',
     'plan.create': 'Creó un plan',
     'plan.update': 'Editó un plan',
     'business.active': 'Reactivó un negocio',
@@ -994,7 +996,7 @@ const AUDIT_LABEL: Record<string, string> = {
     'manager.create': 'Creó un gerente',
     'manager.resend_invite': 'Reenvió una invitación',
     'manager.reset_2fa': 'Quitó la verificación en dos pasos de un gerente',
-    'settings.reveal_secret': 'Reveló un secreto de cobro',
+    'settings.reveal_secret': 'Reveló un secreto',
 };
 
 const AuditTab: React.FC = () => {
@@ -1023,6 +1025,7 @@ const SECTIONS: Record<string, { title: string; subtitle: string; render: () => 
     plans: { title: 'Planes', subtitle: 'Precios, módulos y límites de cada plan.', render: () => <PlansTab /> },
     billing: { title: 'Prorrateo y cuentas de cobro', subtitle: 'Reglas de los cambios de plan y cuentas de la plataforma.', render: () => <SettingsTab /> },
     invoices: { title: 'Facturas de plataforma', subtitle: 'Lo que los negocios le deben a la plataforma.', render: () => <InvoicesTab /> },
+    whatsapp: { title: 'WhatsApp', subtitle: 'Botón con el que cada negocio conecta su propio número.', render: () => <PlatformWhatsappTab /> },
     audit: { title: 'Auditoría', subtitle: 'Acciones hechas desde este panel.', render: () => <AuditTab /> },
 };
 

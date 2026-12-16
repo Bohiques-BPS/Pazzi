@@ -694,6 +694,7 @@ export const APP_MODULES_CONFIG = [
       { type: 'link', name: 'Planes', path: '/admin/platform/plans', icon: ClipboardDocumentListIcon },
       { type: 'link', name: 'Prorrateo y cuentas de cobro', path: '/admin/platform/billing', icon: Cog6ToothIcon },
       { type: 'link', name: 'Facturas de plataforma', path: '/admin/platform/invoices', icon: DocumentArrowUpIcon },
+      { type: 'link', name: 'WhatsApp', path: '/admin/platform/whatsapp', icon: ChatBubbleLeftRightIcon },
       { type: 'link', name: 'Auditoría', path: '/admin/platform/audit', icon: ClockIcon },
       { type: 'link', name: 'Administradores', path: '/admin/users', icon: UserGroupIcon },
     ] as SidebarItemConfig[],

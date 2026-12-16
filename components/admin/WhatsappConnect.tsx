@@ -42,7 +42,9 @@ export const WhatsappConnect: React.FC<{ cfg: WhatsappConfig; onChanged: () => P
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [importing]);
 
-    if (!signup) return null;
+    // Aunque el botón se deje de ofrecer, quien ya está conectado debe poder ver su estado y desconectarse.
+    const connected = cfg.enabled && cfg.connectedVia === 'embedded';
+    if (!signup && !connected) return null;
 
     const run = async (kind: typeof busy, fn: () => Promise<void>) => {
         if (busy) return;
@@ -53,7 +55,7 @@ export const WhatsappConnect: React.FC<{ cfg: WhatsappConfig; onChanged: () => P
     };
 
     const connect = () => run('connect', async () => {
-        const result = await openMetaSignup(fb, signup);
+        const result = await openMetaSignup(fb, signup!);
         if (!result) { toast.info('No se completó la conexión.'); return; }
         const r = await whatsappService.connect(result);
         toast.success('WhatsApp conectado.');
@@ -62,7 +64,6 @@ export const WhatsappConnect: React.FC<{ cfg: WhatsappConfig; onChanged: () => P
     const disconnect = () => run('disconnect', async () => { await whatsappService.disconnect(); toast.success('WhatsApp desconectado.'); });
     const sync = () => run('sync', async () => { const r = await whatsappService.syncHistory(); (r.ok ? toast.success : toast.error)(r.message); });
 
-    const connected = cfg.enabled && cfg.connectedVia === 'embedded';
     const expires = cfg.tokenExpiresAt ? new Date(cfg.tokenExpiresAt) : null;
     // Se renueva solo 15 días antes; si faltan menos de 7, la renovación no está funcionando.
     const expiring = connected && !!expires && expires.getTime() - Date.now() < 7 * DAY;
@@ -101,7 +102,7 @@ export const WhatsappConnect: React.FC<{ cfg: WhatsappConfig; onChanged: () => P
                     {expiring && (
                         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-amber-700 dark:text-amber-400">
                             <span>{expires!.getTime() < Date.now() ? 'El permiso de Meta venció' : `El permiso de Meta vence el ${expires!.toLocaleDateString()}`}. Vuelve a conectar para no perder mensajes.</span>
-                            {connectButton('Volver a conectar', BUTTON_SECONDARY_SM_CLASSES)}
+                            {signup && connectButton('Volver a conectar', BUTTON_SECONDARY_SM_CLASSES)}
                         </div>
                     )}
                 </>
