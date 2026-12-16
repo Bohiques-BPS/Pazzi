@@ -4,6 +4,7 @@ import { UserRole } from '../../types';
 import { whatsappService, type WhatsappConfig } from '../../services/whatsapp';
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
+import { WhatsappConnect } from './WhatsappConnect';
 import { inputFormStyle, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 
 /**
@@ -17,6 +18,8 @@ export const WhatsappConfiguration: React.FC = () => {
     const [cfg, setCfg] = useState<WhatsappConfig | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [testing, setTesting] = useState(false);
+    const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
 
     // Campos editables
     const [enabled, setEnabled] = useState(false);
@@ -27,8 +30,8 @@ export const WhatsappConfiguration: React.FC = () => {
     const [graphVersion, setGraphVersion] = useState('');
     const [newToken, setNewToken] = useState(''); // vacío = conservar el actual
 
-    const load = async () => {
-        setLoading(true);
+    const load = async (quiet = false) => {
+        if (!quiet) setLoading(true);
         try {
             const c = await whatsappService.getConfig();
             setCfg(c);
@@ -73,6 +76,15 @@ export const WhatsappConfiguration: React.FC = () => {
         }
     };
 
+    const test = async () => {
+        if (testing) return;
+        setTesting(true);
+        setTestResult(null);
+        try { setTestResult(await whatsappService.test()); }
+        catch (err) { setTestResult({ ok: false, message: err instanceof ApiError ? err.message : 'No se pudo probar la conexión.' }); }
+        finally { setTesting(false); }
+    };
+
     const copyWebhook = async () => {
         if (!cfg?.webhookUrl) return;
         try { await navigator.clipboard.writeText(cfg.webhookUrl); toast.success('URL del webhook copiada.'); }
@@ -87,7 +99,7 @@ export const WhatsappConfiguration: React.FC = () => {
                 <span className="mr-2">💬</span> WhatsApp
             </h2>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">
-                Conecta tu número de WhatsApp Business (Meta Cloud API) para el chat de proyectos. Cada negocio usa
+                Conecta tu número de WhatsApp Business para el chat de proyectos. Cada negocio usa
                 su propio número. Los mensajes del chat <strong>solo se envían a WhatsApp si quien escribe lo elige</strong>;
                 los mensajes que el cliente manda por WhatsApp siempre entran al chat.
             </p>
@@ -96,10 +108,24 @@ export const WhatsappConfiguration: React.FC = () => {
                 <p className="text-sm text-neutral-400 py-6">Cargando…</p>
             ) : (
                 <div className="space-y-5">
+                    {cfg && <WhatsappConnect cfg={cfg} onChanged={() => load(true)} />}
+
+                    {/* Probar con Meta: "activo" solo significa que está encendido, no que la conexión sirva. */}
+                    {cfg?.hasAccessToken && cfg.phoneNumberId && (
+                        <div className="flex flex-wrap items-center gap-3">
+                            <button type="button" onClick={test} disabled={testing} className={`${BUTTON_SECONDARY_SM_CLASSES} disabled:opacity-50`}>{testing ? 'Probando…' : 'Probar conexión'}</button>
+                            {testResult && <p className={`text-sm ${testResult.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>{testResult.message}</p>}
+                        </div>
+                    )}
+
+                    {/* Con el botón disponible, los datos a mano quedan como opción avanzada. */}
+                    <details open={!cfg?.signup} className={cfg?.signup ? 'rounded-lg border border-neutral-200 dark:border-neutral-700' : ''}>
+                    <summary className={cfg?.signup ? 'cursor-pointer select-none px-4 py-3 text-sm font-semibold text-neutral-800 dark:text-neutral-100' : 'hidden'}>Configuración manual (avanzado)</summary>
+                    <div className={`space-y-5 ${cfg?.signup ? 'p-4 pt-1' : ''}`}>
                     {/* Activar */}
                     <div className={`flex items-center justify-between gap-4 p-3 rounded-lg border ${enabled ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700' : 'bg-neutral-50 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700'}`}>
                         <div>
-                            <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">{enabled ? '🟢 WhatsApp activo' : 'WhatsApp desactivado'}</p>
+                            <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">{enabled ? 'WhatsApp encendido' : 'WhatsApp desactivado'}</p>
                             <p className="text-xs text-neutral-500 dark:text-neutral-400">Para activar necesitas el Phone Number ID y el token de acceso.</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
@@ -202,9 +228,11 @@ export const WhatsappConfiguration: React.FC = () => {
                     </div>
 
                     <div className="flex justify-end gap-2 pt-1">
-                        <button type="button" onClick={load} disabled={saving} className={BUTTON_SECONDARY_SM_CLASSES}>Restablecer</button>
+                        <button type="button" onClick={() => load()} disabled={saving} className={BUTTON_SECONDARY_SM_CLASSES}>Restablecer</button>
                         <button type="button" onClick={save} disabled={saving} className={`${BUTTON_PRIMARY_SM_CLASSES} disabled:opacity-50`}>{saving ? 'Guardando…' : 'Guardar'}</button>
                     </div>
+                    </div>
+                    </details>
                 </div>
             )}
         </div>
