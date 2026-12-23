@@ -1,0 +1,1 @@
+import{R as o,j as r}from"./index-DQ793Zr7.js";const i=o.forwardRef(({style:t,...e},a)=>r.jsx("input",{ref:a,type:"text",inputMode:"numeric",autoComplete:"off",autoCorrect:"off",autoCapitalize:"off",spellCheck:!1,"data-lpignore":"true","data-1p-ignore":"true","data-form-type":"other",...e,style:{WebkitTextSecurity:"disc",...t}}));i.displayName="PinInput";export{i as P};

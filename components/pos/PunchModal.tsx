@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { PinInput } from '../ui/PinInput';
 import { Modal } from '../Modal';
 import { timeclockService, PUNCH_LABELS, type PunchType, type PunchTips } from '../../services/timeclock';
 import { useGlobalSettings } from '../../contexts/GlobalSettingsContext';
@@ -83,8 +84,8 @@ export const PunchModal: React.FC<PunchModalProps> = ({ isOpen, onClose }) => {
                         <p className="text-xl font-bold text-neutral-800 dark:text-neutral-100">{selected.name} {selected.lastName}</p>
                         <p className="text-xs uppercase tracking-wider text-neutral-400">Ingresa tu PIN para ponchar</p>
                     </div>
-                    <input
-                        type="password" inputMode="numeric" value={pin} autoFocus
+                    <PinInput
+                        value={pin} autoFocus
                         onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
                         placeholder="••••"
                         className="w-full text-3xl tracking-[0.5em] text-center px-3 py-3 border border-neutral-300 dark:border-neutral-600 rounded-md dark:bg-neutral-700"

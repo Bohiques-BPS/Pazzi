@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { PinInput } from './PinInput';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from '../Modal';
 import { Client } from '../../types';
@@ -578,7 +579,7 @@ export const ClientAccountModal: React.FC<ClientAccountModalProps> = ({ isOpen, 
                 </div>
                 <div>
                     <label className="block text-sm text-neutral-600 dark:text-neutral-300 mb-1">PIN de supervisor (gerente)</label>
-                    <input type="password" value={creditPin} onChange={e => setCreditPin(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveCredit(); }} placeholder="••••" className="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-700 text-sm tracking-widest" />
+                    <PinInput value={creditPin} onChange={e => setCreditPin(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveCredit(); }} placeholder="••••" className="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-700 text-sm tracking-widest" />
                 </div>
                 <div className="flex justify-end gap-2 pt-1">
                     <button type="button" onClick={() => setCreditOpen(false)} className="px-4 py-2 rounded-md bg-neutral-200 dark:bg-neutral-700 text-neutral-800 dark:text-neutral-100 text-sm font-semibold">Cancelar</button>
@@ -608,7 +609,7 @@ export const ClientAccountModal: React.FC<ClientAccountModalProps> = ({ isOpen, 
         <Modal isOpen={!!pinAction} onClose={() => setPinAction(null)} title="Autorización requerida" size="sm">
             <div className="space-y-3">
                 <p className="text-sm text-neutral-600 dark:text-neutral-300">No tienes permiso para <b>{pinAction?.label}</b>. Ingresa el <b>PIN del supervisor</b> para autorizarlo.</p>
-                <input type="password" value={pin} onChange={e => setPin(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') confirmPin(); }} placeholder="PIN del supervisor" autoFocus className="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-700 text-sm tracking-widest" />
+                <PinInput value={pin} onChange={e => setPin(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') confirmPin(); }} placeholder="PIN del supervisor" autoFocus className="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-700 text-sm tracking-widest" />
                 <div className="flex justify-end gap-2">
                     <button type="button" onClick={() => setPinAction(null)} className="px-4 py-2 rounded-md bg-neutral-200 dark:bg-neutral-700 text-neutral-800 dark:text-neutral-100 text-sm font-semibold">Cancelar</button>
                     <button type="button" onClick={confirmPin} disabled={pinBusy || !pin.trim()} className="px-4 py-2 rounded-md bg-primary hover:bg-primary/90 text-white text-sm font-semibold disabled:opacity-50">{pinBusy ? 'Verificando…' : 'Autorizar'}</button>

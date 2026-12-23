@@ -1,0 +1,1 @@
+import{b as t}from"./index-DQ793Zr7.js";const a={getConfig:()=>t.get("/whatsapp/config"),updateConfig:p=>t.put("/whatsapp/config",p),connect:p=>t.post("/whatsapp/connect",p),disconnect:()=>t.post("/whatsapp/disconnect",{}),syncHistory:()=>t.post("/whatsapp/sync-history",{}),test:()=>t.post("/whatsapp/test",{}),getEnabled:()=>t.get("/whatsapp/enabled")};export{a as w};

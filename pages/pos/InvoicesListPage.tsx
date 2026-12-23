@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { PinInput } from '../../components/ui/PinInput';
 import { INVOICE_TEMPLATES } from '../../utils/invoiceTemplates';
 import { shortRef } from '../../utils/shortRef';
 import { useSearchParams, useNavigate, useParams, useLocation } from 'react-router-dom';
@@ -1326,8 +1327,8 @@ export const InvoicesListPage: React.FC<{ mode?: 'list' | 'new' | 'edit' }> = ({
                     </p>
                     <div>
                         <label className="block text-sm font-medium mb-1">{t('cmpx.common.supervisor_pin')}</label>
-                        <input
-                            type="password" inputMode="numeric" autoFocus
+                        <PinInput
+                            autoFocus
                             value={pinValue}
                             onChange={e => { setPinValue(e.target.value); setPinErr(''); }}
                             onKeyDown={e => { if (e.key === 'Enter') submitPin(); }}

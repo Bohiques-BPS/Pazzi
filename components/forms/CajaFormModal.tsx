@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PinInput } from '../ui/PinInput';
 import { Caja, CajaFormData, CajaDevice } from '../../types';
 import { useData } from '../../contexts/DataContext';
 import { Modal } from '../Modal';
@@ -312,8 +313,8 @@ export const CajaFormModal: React.FC<CajaFormModalProps> = ({ isOpen, onClose, c
                                 </ul>
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <input type="text" value={deviceName} onChange={e => setDeviceName(e.target.value)} placeholder="Nombre de esta terminal (ej. PC Mostrador)" className={inputFormStyle + ' !text-sm'} />
-                                <input type="password" value={devicePin} onChange={e => setDevicePin(e.target.value)} placeholder="PIN del gerente" className={inputFormStyle + ' !text-sm tracking-widest'} />
+                                <input type="text" value={deviceName} onChange={e => setDeviceName(e.target.value)} placeholder="Nombre de esta terminal (ej. PC Mostrador)" autoComplete="off" className={inputFormStyle + ' !text-sm'} />
+                                <PinInput value={devicePin} onChange={e => setDevicePin(e.target.value)} placeholder="PIN del gerente" className={inputFormStyle + ' !text-sm tracking-widest'} />
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 <button type="button" onClick={handleAssignDevice} disabled={deviceBusy} className={BUTTON_SECONDARY_SM_CLASSES}>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PinInput } from '../ui/PinInput';
 import { Modal } from '../Modal';
 import { inputFormStyle, BUTTON_SECONDARY_SM_CLASSES, BUTTON_PRIMARY_SM_CLASSES } from '../../constants';
 import { authService } from '../../services/auth';
@@ -55,6 +56,7 @@ export const DrawerOpenModal: React.FC<DrawerOpenModalProps> = ({ isOpen, onClos
                         value={reason}
                         onChange={e => setReason(e.target.value)}
                         placeholder={t('posx.drawer.reason_ph')}
+                        autoComplete="off"
                         className={`${inputFormStyle} w-full`}
                         autoFocus
                     />
@@ -62,9 +64,7 @@ export const DrawerOpenModal: React.FC<DrawerOpenModalProps> = ({ isOpen, onClos
 
                 <div>
                     <label className="block text-sm font-medium mb-1">{t('posx.drawer.pin')} <span className="text-red-500">*</span></label>
-                    <input
-                        type="password"
-                        inputMode="numeric"
+                    <PinInput
                         value={pin}
                         onChange={e => setPin(e.target.value)}
                         placeholder="••••"
