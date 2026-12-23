@@ -43,6 +43,9 @@ export const CajaFormModal: React.FC<CajaFormModalProps> = ({ isOpen, onClose, c
     const [deviceName, setDeviceName] = useState('');
     const [devicePin, setDevicePin] = useState('');
     const [deviceBusy, setDeviceBusy] = useState(false);
+    // Se escribió el PIN pero no se pulsó "Agregar ESTA terminal": avisar antes de guardar o salir.
+    const [pendingAction, setPendingAction] = useState<'save' | 'close' | null>(null);
+    const terminalPending = !!cajaToEdit && devicePin.trim() !== '';
     const thisDeviceId = getDeviceId();
     const thisDevice = devices.find(d => d.deviceId === thisDeviceId) || null;
     const isThisDevice = !!thisDevice;
@@ -67,6 +70,7 @@ export const CajaFormModal: React.FC<CajaFormModalProps> = ({ isOpen, onClose, c
         setDeviceName(mine ? mine.deviceName : suggestDeviceName());
         setDevicePin('');
         setError(null);
+        setPendingAction(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cajaToEdit, isOpen]);
 
@@ -90,9 +94,9 @@ export const CajaFormModal: React.FC<CajaFormModalProps> = ({ isOpen, onClose, c
         }
     };
 
-    const handleAssignDevice = async () => {
-        if (!cajaToEdit) return;
-        if (!devicePin.trim()) { toast.error('Ingresa el PIN del gerente.'); return; }
+    const handleAssignDevice = async (): Promise<boolean> => {
+        if (!cajaToEdit) return false;
+        if (!devicePin.trim()) { toast.error('Ingresa el PIN del gerente.'); return false; }
         setDeviceBusy(true);
         try {
             // Genera el par de llaves de firma de ESTA terminal (privada no exportable en IndexedDB).
@@ -106,7 +110,8 @@ export const CajaFormModal: React.FC<CajaFormModalProps> = ({ isOpen, onClose, c
                 ? ({ ...c, devices: r.devices } as any)
                 : ({ ...c, devices: ((c as any).devices || []).filter((d: CajaDevice) => d.deviceId !== thisDeviceId) } as any)));
             toast.success(r.secured ? 'Esta terminal quedó autorizada (firma segura).' : 'Esta terminal quedó autorizada.');
-        } catch (err) { toast.error(err instanceof ApiError ? err.message : 'No se pudo asignar la terminal.'); }
+            return true;
+        } catch (err) { toast.error(err instanceof ApiError ? err.message : 'No se pudo asignar la terminal.'); return false; }
         finally { setDeviceBusy(false); }
     };
 
@@ -125,8 +130,28 @@ export const CajaFormModal: React.FC<CajaFormModalProps> = ({ isOpen, onClose, c
         finally { setDeviceBusy(false); }
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const requestClose = () => {
+        if (terminalPending) setPendingAction('close');
+        else onClose();
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (terminalPending) { setPendingAction('save'); return; }
+        void saveCaja();
+    };
+
+    // Respuesta al aviso de terminal sin agregar.
+    const resolvePending = async (addTerminal: boolean) => {
+        const action = pendingAction;
+        setPendingAction(null);
+        if (addTerminal && !(await handleAssignDevice())) return; // falló (PIN incorrecto…): se queda en el formulario
+        setDevicePin('');
+        if (action === 'save') await saveCaja();
+        else onClose();
+    };
+
+    const saveCaja = async () => {
         setError(null);
 
         if (formData.name.trim() === '') {
@@ -183,7 +208,7 @@ export const CajaFormModal: React.FC<CajaFormModalProps> = ({ isOpen, onClose, c
 
     return (
         <>
-        <Modal isOpen={isOpen} onClose={onClose} title={cajaToEdit ? t('cmpx.cajaform.title_edit') : t('cmpx.cajaform.title_new')} size="lg">
+        <Modal isOpen={isOpen} onClose={requestClose} title={cajaToEdit ? t('cmpx.cajaform.title_edit') : t('cmpx.cajaform.title_new')} size="lg">
             <form onSubmit={handleSubmit} className="space-y-4">
                 {error && (
                     <div className="p-3 rounded-md bg-red-50 border border-red-200 flex items-center text-red-700 text-sm">
@@ -306,12 +331,33 @@ export const CajaFormModal: React.FC<CajaFormModalProps> = ({ isOpen, onClose, c
                 </div>
 
                 <div className="flex justify-end space-x-3 pt-4">
-                    <button type="button" onClick={onClose} className={BUTTON_SECONDARY_SM_CLASSES}>{t('common.cancel')}</button>
+                    <button type="button" onClick={requestClose} className={BUTTON_SECONDARY_SM_CLASSES}>{t('common.cancel')}</button>
                     <button type="submit" className={BUTTON_PRIMARY_SM_CLASSES} disabled={submitting || (activeBranches.length === 0 && !cajaToEdit?.branchId)}>
                         {submitting ? t('common.saving') : t('cmpx.cajaform.submit')}
                     </button>
                 </div>
             </form>
+        </Modal>
+        <Modal isOpen={pendingAction !== null} onClose={() => setPendingAction(null)} title="Terminal sin agregar" size="md">
+            <div className="space-y-4">
+                <div className="flex items-start gap-3 p-3 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-300">
+                    <ExclamationTriangleIcon className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                    <span>
+                        Escribiste el PIN del gerente, pero aún no pulsaste <strong>{isThisDevice ? 'Actualizar esta terminal' : 'Agregar ESTA terminal'}</strong>.
+                        {pendingAction === 'save' ? ' Si guardas sin agregarla, ' : ' Si sales sin agregarla, '}
+                        esta computadora no quedará asignada a la caja.
+                    </span>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" onClick={() => setPendingAction(null)} className={BUTTON_SECONDARY_SM_CLASSES}>Volver</button>
+                    <button type="button" onClick={() => resolvePending(false)} disabled={deviceBusy || submitting} className={BUTTON_SECONDARY_SM_CLASSES}>
+                        {pendingAction === 'save' ? 'Guardar sin agregar' : 'Salir sin agregar'}
+                    </button>
+                    <button type="button" onClick={() => resolvePending(true)} disabled={deviceBusy || submitting} className={BUTTON_PRIMARY_SM_CLASSES}>
+                        {pendingAction === 'save' ? 'Agregar terminal y guardar' : 'Agregar terminal y salir'}
+                    </button>
+                </div>
+            </div>
         </Modal>
         {showCreateBranch && (
             <BranchFormModal
