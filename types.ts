@@ -790,6 +790,28 @@ export interface Supplier {
     phone?: string;
     address?: string;
     storeOwnerId?: string;
+    /** Código del proveedor en el sistema anterior ("Numero"). Llave de la importación masiva. */
+    legacyCode?: string | null;
+    contactName2?: string | null;
+    phone2?: string | null;
+    fax?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zip?: string | null;
+    country?: string | null;
+    /** Nuestro número de cuenta con el proveedor. */
+    accountNumber?: string | null;
+    taxId?: string | null;
+    paymentTerms?: string | null;
+    /** Rubros que surte (ej. "ELECTRICIDAD Y PLOMERIA"). */
+    productTypes?: string | null;
+    isDistributor?: boolean;
+    isActive?: boolean;
+    notes?: string | null;
+    /** Histórico del sistema anterior: informativo, no alimenta Cuentas por Pagar. */
+    legacyBalance?: number | null;
+    legacyPurchasesYTD?: number | null;
+    legacyLastPurchase?: string | null;
 }
 
 export enum SupplierOrderStatus {

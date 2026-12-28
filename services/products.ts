@@ -63,8 +63,8 @@ export const productsService = {
   create: (data: any) =>
     api.post<any>('/products', data),
 
-  bulkImport: (items: any[]) =>
-    api.post<{ created: number; updated?: number; failedCount: number; failed: { row: number; error: string }[] }>('/products/import', { items }),
+  bulkImport: (items: any[], opts?: { allowNumericNames?: boolean }) =>
+    api.post<{ created: number; updated?: number; failedCount: number; failed: { row: number; error: string }[] }>('/products/import', { items, ...(opts?.allowNumericNames ? { allowNumericNames: true } : {}) }),
 
   getReports: (type: string, days?: number) =>
     api.get<ProductReportRow[]>('/products/reports', { type, ...(days ? { days } : {}) } as any),

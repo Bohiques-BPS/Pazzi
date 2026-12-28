@@ -78,11 +78,11 @@ const buildImportFields = (t: TFn): ImportFieldDef[] => [
   { key: 'phone2', label: t('leads.common.phone2'), aliases: ['telefono 2', 'phone 2', 'phone2', 'tel 2', 'segundo telefono', 'otro telefono', 'secondary phone', 'alternate phone'] },
   { key: 'whatsapp', label: t('leads.common.channel.whatsapp'), aliases: ['wa', 'whatsapp'] },
   { key: 'value', label: t('leads.common.value'), type: 'number', aliases: ['monto', 'valor', 'importe', 'amount', 'presupuesto', 'value'] },
-  { key: 'source', label: t('leads.common.source'), aliases: ['origen', 'source', 'canal'] },
+  { key: 'source', label: t('leads.common.source'), createsByName: true, aliases: ['origen', 'source', 'canal'] },
   { key: 'stage', label: t('leads.common.stage'), aliases: ['estado', 'stage', 'status', 'fase'] },
   { key: 'assigneeEmail', label: t('leads.board.import.assignee_email'), aliases: ['responsable', 'vendedor', 'asignado', 'owner', 'owner email', 'assignee', 'assigned to'] },
   { key: 'expectedCloseAt', label: t('leads.common.expected_close'), type: 'date', aliases: ['fecha cierre', 'close date', 'cierre', 'expected close'] },
-  { key: 'tags', label: t('leads.board.import.tags'), aliases: ['etiquetas', 'tags'] },
+  { key: 'tags', label: t('leads.board.import.tags'), createsByName: true, aliases: ['etiquetas', 'tags'] },
   { key: 'notes', label: t('leads.common.notes'), aliases: ['nota', 'notas', 'comentarios', 'observaciones', 'notes'] },
 ];
 

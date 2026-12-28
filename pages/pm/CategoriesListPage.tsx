@@ -20,7 +20,7 @@ import { thumbUrl } from '../../utils/imageThumb';
 // Alias/transformaciones para exportaciones de WordPress (name, description, thumbnail, parent_slug).
 const CATEGORY_IMPORT_FIELDS: ImportFieldDef[] = [
     { key: 'name', label: 'Nombre', required: true, aliases: ['nombre', 'name', 'categoria', 'category', 'title'] },
-    { key: 'departmentName', label: 'Departamento', aliases: ['departamento', 'department', 'division', 'parent_slug', 'parent'], transform: slugToName },
+    { key: 'departmentName', label: 'Departamento', createsByName: true, aliases: ['departamento', 'department', 'division', 'parent_slug', 'parent'], transform: slugToName },
     { key: 'description', label: 'Descripción', aliases: ['descripcion', 'description', 'detalle'], transform: stripHtml },
     { key: 'imageUrl', label: 'Imagen (URL)', aliases: ['imagen', 'image', 'thumbnail', 'foto', 'imageurl'] },
 ];

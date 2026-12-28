@@ -33,9 +33,9 @@ import { thumbUrl } from '../../utils/imageThumb';
 const PRODUCT_IMPORT_FIELDS: ImportFieldDef[] = [
     // Alias/transformaciones incluyen columnas de WooCommerce (post_title, tax:product_cat, images, etc.).
     { key: 'name', label: 'Nombre', required: true, aliases: ['descripcion', 'producto', 'articulo', 'item', 'nombre producto', 'post_title', 'title'] },
-    { key: 'categoryName', label: 'Categoría (por nombre)', aliases: ['categoria', 'category', 'rubro', 'tax:product_cat', 'product_cat'], transform: categoryFromPath },
-    { key: 'departmentName', label: 'División / Departamento', aliases: ['division', 'departamento', 'department', 'tax:product_cat', 'product_cat'], transform: departmentFromPath },
-    { key: 'supplierName', label: 'Proveedor (por nombre)', aliases: ['suplidor1', 'suplidor', 'proveedor', 'supplier', 'tax:product_brand', 'product_brand', 'marca'] },
+    { key: 'categoryName', label: 'Categoría (por nombre)', createsByName: true, aliases: ['categoria', 'category', 'rubro', 'tax:product_cat', 'product_cat'], transform: categoryFromPath },
+    { key: 'departmentName', label: 'División / Departamento', createsByName: true, aliases: ['division', 'departamento', 'department', 'tax:product_cat', 'product_cat'], transform: departmentFromPath },
+    { key: 'supplierName', label: 'Proveedor (por nombre)', createsByName: true, aliases: ['suplidor1', 'suplidor', 'proveedor', 'supplier', 'tax:product_brand', 'product_brand', 'marca'] },
     { key: 'unitPrice', label: 'Precio de venta', type: 'number', aliases: ['precioventa', 'precio venta', 'precio', 'pvp', 'venta', 'price', 'regular_price', 'sale_price'], transform: priceOf },
     { key: 'costPrice', label: 'Costo', type: 'number', aliases: ['costoreal', 'costo real', 'costo', 'cost'] },
     { key: 'initialStock', label: 'Stock inicial', type: 'number', aliases: ['balanceinicial', 'balance inicial', 'stock inicial', 'existencia', 'cantidad', 'stock'] },
@@ -697,13 +697,13 @@ export const ProductsListPage: React.FC = () => {
                     onClose={() => setShowImportModal(false)}
                     title={t('pmx.product.import_modal_title')}
                     fields={PRODUCT_IMPORT_FIELDS}
-                    onImport={async (rows) => {
+                    onImport={async (rows, opts) => {
                         // Mapear a la forma del backend: sku (columna) -> skus (array).
                         const payloads = rows.map(r => {
                             const { sku, ...rest } = r;
                             return { ...rest, skus: sku ? [String(sku)] : [] };
                         });
-                        return productsService.bulkImport(payloads);
+                        return productsService.bulkImport(payloads, opts);
                     }}
                     onDone={() => setRefreshKey(k => k + 1)}
                 />

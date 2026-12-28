@@ -17,6 +17,16 @@ export interface ImportFieldDef {
     /** Transformación inteligente: recibe el valor crudo de la columna mapeada y la fila completa
      *  (por si necesita combinar columnas). Si se define, reemplaza la coerción por tipo. */
     transform?: (rawValue: any, row: Record<string, any>) => any;
+    /** El backend CREA un registro de catálogo con este valor como nombre (categoría, división,
+     *  proveedor…). Si la columna mapeada trae los CÓDIGOS del sistema anterior en vez de los
+     *  nombres, se crea un registro por cada código: así aparecieron 1170 categorías llamadas
+     *  "1", "10", "103". Marcado aquí, el modal lo detecta y avisa ANTES de importar. */
+    createsByName?: boolean;
+}
+
+export interface ImportOptions {
+    /** El usuario vio el aviso de columnas numéricas y aun así quiere crear esos catálogos. */
+    allowNumericNames?: boolean;
 }
 
 export interface ImportResult {
@@ -24,6 +34,9 @@ export interface ImportResult {
     updated?: number;
     failedCount: number;
     failed: { row: number; error: string }[];
+    /** Avisos que NO impidieron importar (stock inválido ignorado, códigos no convertidos en
+     *  catálogo…). El backend ya los devolvía; aquí se muestran al terminar. */
+    warnings?: { row: number; warning: string }[];
 }
 
 interface ImportModalProps {
@@ -33,7 +46,7 @@ interface ImportModalProps {
     /** Definición de los campos destino y sus alias para el auto-mapeo. */
     fields: ImportFieldDef[];
     /** Recibe las filas ya mapeadas (por key) y las envía al backend. */
-    onImport: (rows: Record<string, any>[]) => Promise<ImportResult>;
+    onImport: (rows: Record<string, any>[], opts?: ImportOptions) => Promise<ImportResult>;
     /** Se llama al terminar con éxito (para refrescar la lista del padre). */
     onDone?: () => void;
 }
@@ -115,11 +128,15 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, title
     const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
     const [result, setResult] = useState<ImportResult | null>(null);
     const [error, setError] = useState<string | null>(null);
+    /** Firma del aviso numérico que el usuario ya aceptó. Es la firma y no un booleano para que
+     *  cambiar el mapeo invalide la aceptación anterior y el aviso vuelva a salir. */
+    const [numericAck, setNumericAck] = useState('');
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const reset = () => {
         setStep('upload'); setFileName(''); setHeaders([]); setRows([]);
         setMapping({}); setImporting(false); setParsing(false); setResult(null); setError(null); setProgress(null);
+        setNumericAck('');
     };
 
     const handleClose = () => { reset(); onClose(); };
@@ -171,9 +188,53 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, title
 
     const missingRequired = fields.filter(f => f.required && !mapping[f.key]);
 
+    // ── Aviso: columna de catálogo que trae CÓDIGOS en vez de nombres ─────────────────────────
+    // Los campos createsByName hacen que el backend cree un registro por cada valor distinto.
+    // Si la columna es casi toda numérica, casi seguro son los códigos del sistema anterior y
+    // la importación llenaría el catálogo de registros llamados "1", "10", "103".
+    const numericWarnings = useMemo(() => {
+        const out: { key: string; label: string; column: string; distinct: number; samples: string[] }[] = [];
+        for (const f of fields) {
+            if (!f.createsByName) continue;
+            const src = mapping[f.key];
+            if (!src) continue;
+            const values: string[] = [];
+            for (const r of rows) {
+                const v = String(r[src] ?? '').trim();
+                if (v !== '') values.push(v);
+            }
+            if (values.length === 0) continue;
+            // Puramente numérico (incluye códigos con ceros a la izquierda como "0000000001").
+            const numeric = values.filter(v => /^\d+([.,]\d+)?$/.test(v)).length;
+            if (numeric < values.length * 0.8) continue; // mayoría numérica: si no, son nombres
+            const distinct = [...new Set(values)];
+            out.push({ key: f.key, label: f.label, column: src, distinct: distinct.length, samples: distinct.slice(0, 5) });
+        }
+        return out;
+    }, [rows, mapping, fields]);
+
+    /** Identifica ESTE aviso concreto: si cambia el mapeo, la aceptación anterior ya no vale. */
+    const warnSignature = numericWarnings.map(w => `${w.key}=${w.column}`).join('|');
+    const numericBlocked = numericWarnings.length > 0 && numericAck !== warnSignature;
+
+    /** Atajo del aviso: deja esas columnas en «No importar» y sigue sin ellas. */
+    const ignoreNumericColumns = () => {
+        setMapping(m => {
+            const next = { ...m };
+            for (const w of numericWarnings) next[w.key] = '';
+            return next;
+        });
+        setNumericAck('');
+        setError(null);
+    };
+
     const handleImport = async () => {
         if (missingRequired.length > 0) {
             setError(t('cmpx.import.missing_required', { fields: missingRequired.map(f => f.label).join(', ') }));
+            return;
+        }
+        if (numericBlocked) {
+            setError(t('cmpx.import.numeric_blocked'));
             return;
         }
         setImporting(true); setError(null);
@@ -181,15 +242,22 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, title
         try {
             // Importar por lotes: evita "payload too large" y timeouts con miles de filas.
             const CHUNK = 400;
-            const agg: ImportResult = { created: 0, updated: 0, failedCount: 0, failed: [] };
+            const agg: ImportResult = { created: 0, updated: 0, failedCount: 0, failed: [], warnings: [] };
+            // Los avisos de resumen se repiten en cada lote: se guarda uno solo de cada texto.
+            const seenWarnings = new Set<string>();
             for (let i = 0; i < mappedRows.length; i += CHUNK) {
                 const chunk = mappedRows.slice(i, i + CHUNK);
-                const res = await onImport(chunk);
+                const res = await onImport(chunk, { allowNumericNames: numericWarnings.length > 0 });
                 agg.created += res.created || 0;
                 agg.updated = (agg.updated || 0) + (res.updated || 0);
                 agg.failedCount += res.failedCount || 0;
                 if (res.failed?.length && agg.failed.length < 300) {
                     agg.failed.push(...res.failed.map(f => ({ row: f.row + i, error: f.error })));
+                }
+                for (const w of res.warnings || []) {
+                    if (seenWarnings.has(w.warning) || seenWarnings.size >= 50) continue;
+                    seenWarnings.add(w.warning);
+                    agg.warnings!.push({ row: w.row ? w.row + i : 0, warning: w.warning });
                 }
                 setProgress({ done: Math.min(i + CHUNK, mappedRows.length), total: mappedRows.length });
             }
@@ -259,6 +327,38 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, title
                         <strong>{fields.filter(f => mapping[f.key]).length}</strong> {t('cmpx.import.fields_mapped', { total: fields.length })}{' '}
                         {t('cmpx.import.confirm_mapping')}
                     </p>
+                    {numericWarnings.length > 0 && (
+                        <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700">
+                            <div className="flex items-start">
+                                <ExclamationTriangleIcon className="w-5 h-5 mr-2 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+                                <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-sm text-amber-800 dark:text-amber-300">{t('cmpx.import.numeric_title')}</p>
+                                    <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">{t('cmpx.import.numeric_body')}</p>
+                                    <ul className="mt-2 space-y-1 text-sm text-amber-800 dark:text-amber-300 list-disc list-inside">
+                                        {numericWarnings.map(w => (
+                                            <li key={w.key}>
+                                                {t('cmpx.import.numeric_item', { field: w.label, column: w.column, count: w.distinct, samples: w.samples.join(', ') })}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                                        <button type="button" onClick={ignoreNumericColumns} className={BUTTON_SECONDARY_SM_CLASSES}>
+                                            {t('cmpx.import.numeric_ignore')}
+                                        </button>
+                                        <label className="flex items-center text-sm text-amber-800 dark:text-amber-300 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={numericAck === warnSignature}
+                                                onChange={(e) => { setNumericAck(e.target.checked ? warnSignature : ''); setError(null); }}
+                                                className="mr-2 h-4 w-4 rounded border-amber-400"
+                                            />
+                                            {t('cmpx.import.numeric_ack')}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     <div className="max-h-[62vh] overflow-y-auto border rounded-md dark:border-neutral-700">
                         <table className="min-w-full text-sm">
                             <thead className="bg-neutral-100 dark:bg-neutral-900 sticky top-0">
@@ -296,7 +396,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, title
                     </div>
                     <div className="flex justify-between pt-2">
                         <button type="button" onClick={() => setStep('upload')} className={BUTTON_SECONDARY_SM_CLASSES}>{t('cmpx.import.back')}</button>
-                        <button type="button" onClick={handleImport} disabled={importing} className={BUTTON_PRIMARY_SM_CLASSES}>
+                        <button type="button" onClick={handleImport} disabled={importing || numericBlocked} className={`${BUTTON_PRIMARY_SM_CLASSES} disabled:opacity-50 disabled:cursor-not-allowed`}>
                             {importing ? t('cmpx.import.importing_short') : t('cmpx.import.import_n', { count: rows.length })}
                         </button>
                     </div>
@@ -314,6 +414,16 @@ export const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, title
                             <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">{t('cmpx.import.failed_n', { count: result.failedCount })}</p>
                         )}
                     </div>
+                    {(result.warnings?.length ?? 0) > 0 && (
+                        <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700">
+                            <p className="font-semibold text-sm text-amber-800 dark:text-amber-300 mb-1">{t('cmpx.import.warnings_title')}</p>
+                            <ul className="space-y-1 text-sm text-amber-700 dark:text-amber-400 list-disc list-inside">
+                                {result.warnings!.map((w, idx) => (
+                                    <li key={idx}>{w.row > 0 ? `${t('cmpx.import.col_row')} ${w.row}: ` : ''}{w.warning}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                     {result.failed.length > 0 && (
                         <div className="max-h-56 overflow-y-auto border rounded-md dark:border-neutral-700">
                             <table className="min-w-full text-sm">
