@@ -125,7 +125,9 @@ export interface ClientSummary {
   topProducts: ClientTopProduct[];
 }
 
-export interface PaymentReceiptAllocation { saleId: string; saleNumber: number | null; amount: number; balanceAfter: number; }
+/** Una línea del recibo de abono. `saleId` es el id del documento, sea venta o factura;
+ *  `kind`/`invoiceNumber` solo vienen en los recibos nuevos (los viejos son todos de venta). */
+export interface PaymentReceiptAllocation { saleId: string; saleNumber: number | null; amount: number; balanceAfter: number; kind?: 'sale' | 'invoice'; invoiceNumber?: number | null; }
 export interface PaymentReceipt {
   id: string;
   receiptNumber: number;

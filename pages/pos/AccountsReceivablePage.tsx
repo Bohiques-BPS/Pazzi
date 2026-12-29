@@ -702,7 +702,7 @@ export const AccountsReceivablePage: React.FC = () => {
                                         </td>}
                                         {colChooser.visible('date') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{new Date(sale.date).toLocaleDateString()}</td>}
                                         {colChooser.visible('dueDate') && vencimiento()}
-                                        {colChooser.visible('client') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{sale.clientId && getClientById(sale.clientId) ? <ClientNameLink clientId={sale.clientId} name={getClientById(sale.clientId)?.name || t('posx.receivable.walk_in')} /> : ((sale as any).clientName || getClientById(sale.clientId || '')?.name || t('posx.receivable.walk_in'))}</td>}
+                                        {colChooser.visible('client') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">{sale.clientId && getClientById(sale.clientId) ? <ClientNameLink clientId={sale.clientId} name={clientDocName(getClientById(sale.clientId)) || t('posx.receivable.walk_in')} /> : ((sale as any).clientName || getClientById(sale.clientId || '')?.name || t('posx.receivable.walk_in'))}</td>}
                                         {colChooser.visible('total') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${formatNumber(sale.totalAmount)}</td>}
                                         {colChooser.visible('paid') && <td className="px-4 py-2 whitespace-nowrap text-base text-neutral-700 dark:text-neutral-200">${formatNumber(sale.totalPaid)}</td>}
                                         {colChooser.visible('balance') && <td className="px-4 py-2 whitespace-nowrap text-base"><span className="font-semibold text-red-600 dark:text-red-400">${formatNumber(sale.balance)}</span></td>}
@@ -791,7 +791,9 @@ export const AccountsReceivablePage: React.FC = () => {
                 clientName={creditClient ? clientDocName(creditClient) : undefined}
                 onPaid={(info) => {
                     const name = creditClient ? `${creditClient.name} ${creditClient.lastName || ''}`.trim() : 'Cliente';
+                    // El abono puede haber tocado ventas Y facturas: hay que refrescar las dos listas.
                     reloadSales();
+                    reloadInvoices();
                     // Recibo de pago con folio + balance (inmutable). Si no vino, cae al comprobante simple.
                     if (info.receipt) {
                         printPaymentReceipt(info.receipt, { businessName: (settings as any)?.receiptConfig?.businessName, address: (settings as any)?.receiptConfig?.address, phone: (settings as any)?.receiptConfig?.phone });

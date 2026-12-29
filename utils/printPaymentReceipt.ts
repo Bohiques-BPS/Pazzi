@@ -15,7 +15,7 @@ const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;',
 export function printPaymentReceipt(receipt: PaymentReceipt, store: StoreInfo = {}) {
     const rows = (receipt.allocations || []).map(a => `
         <tr>
-          <td style="padding:2px 6px;">${a.saleNumber != null ? `#${esc(a.saleNumber)}` : esc(a.saleId).slice(-6)}</td>
+          <td style="padding:2px 6px;">${a.kind === 'invoice' ? `F#${a.invoiceNumber != null ? esc(a.invoiceNumber) : esc(a.saleId).slice(-6)}` : (a.saleNumber != null ? `#${esc(a.saleNumber)}` : esc(a.saleId).slice(-6))}</td>
           <td style="padding:2px 6px;">${esc(receipt.method)}</td>
           <td style="padding:2px 6px;text-align:right;">${money(a.amount)}</td>
         </tr>`).join('');

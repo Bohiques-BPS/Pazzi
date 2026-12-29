@@ -171,6 +171,8 @@ export const invoicesService = {
     list: (deleted?: boolean) => api.get<Invoice[]>(`/invoices${deleted ? '?deleted=1' : ''}`),
     /** Facturas de un proyecto (pestaña Facturación del proyecto). */
     listByProject: (projectId: string) => api.get<Invoice[]>('/invoices', { projectId }),
+    /** Facturas de un cliente (abono multi-factura desde Cuentas por Cobrar). */
+    listByClient: (clientId: string) => api.get<Invoice[]>('/invoices', { clientId }),
     create: (data: CreateInvoiceInput) => api.post<Invoice>('/invoices', data),
     update: (id: string, data: UpdateInvoiceInput) => api.put<Invoice>(`/invoices/${id}`, data),
     /** El correo tal como lo recibiría el cliente (no envía nada). */

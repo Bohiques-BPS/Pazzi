@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../Modal';
 import { INPUT_SM_CLASSES, BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { salesService } from '../../services/sales';
+import { invoicesService, type Invoice } from '../../services/invoices';
 import type { PaymentReceipt } from '../../services/clients';
 import { ApiError } from '../../services/api';
 import { toast } from '../../hooks/useToast';
@@ -13,9 +14,13 @@ const money = (n: number) => `$${formatNumber((Number(n) || 0))}`;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const METHODS = ['Efectivo', 'Tarjeta', 'ATH Móvil', 'Cheque', 'Transferencia'];
 
-interface PendingSale {
+/** Un documento con saldo del cliente: una venta a crédito o una factura del módulo Facturas.
+ *  En Cuentas por Cobrar salen en la misma lista, así que aquí también. */
+interface PendingDoc {
+    kind: 'sale' | 'invoice';
     id: string;
-    saleNumber?: number | null;
+    /** Folio: nº de venta o nº de factura. */
+    number?: number | null;
     date: string;
     totalAmount: number;
     balance: number;
@@ -36,7 +41,8 @@ interface ClientCreditPaymentModalProps {
 export const ClientCreditPaymentModal: React.FC<ClientCreditPaymentModalProps> = ({ isOpen, onClose, clientId, clientName, cajaId, onPaid }) => {
     const { t } = useTranslation();
     const [loading, setLoading] = useState(false);
-    const [sales, setSales] = useState<PendingSale[]>([]);
+    /** Ventas a crédito Y facturas con saldo, mezcladas y ordenadas por fecha. */
+    const [sales, setSales] = useState<PendingDoc[]>([]);
     const [amounts, setAmounts] = useState<Record<string, string>>({});
     const [selected, setSelected] = useState<Record<string, boolean>>({});
     const [method, setMethod] = useState('Efectivo');
@@ -56,19 +62,32 @@ export const ClientCreditPaymentModal: React.FC<ClientCreditPaymentModalProps> =
         // Mismo criterio que "Cuentas por Cobrar": pendiente = SALDO > 0 (total − pagos), no el
         // campo paymentStatus exacto (que puede diferir). Así siempre coincide con lo que ve el
         // usuario en CxC. Excluimos anuladas y devoluciones.
-        salesService.getAll({ clientId, isReturn: false })
-            .then((data: any[]) => {
+        // Y como en CxC, entran los DOS tipos de documento: ventas a crédito y facturas del módulo
+        // Facturas. Cuando esto solo miraba las ventas, a un cliente que solo debía facturas el
+        // modal le decía "no tiene facturas pendientes" aunque la lista de atrás las mostrara.
+        Promise.all([
+            salesService.getAll({ clientId, isReturn: false }),
+            // Sin permiso del módulo Facturas se sigue con las ventas, como hace la pantalla de CxC.
+            invoicesService.listByClient(clientId).catch(() => [] as Invoice[]),
+        ])
+            .then(([saleData, invoiceData]: [any[], Invoice[]]) => {
                 if (cancelled) return;
-                const rows: PendingSale[] = (Array.isArray(data) ? data : [])
+                const saleRows: PendingDoc[] = (Array.isArray(saleData) ? saleData : [])
                     .filter(s => s.paymentStatus !== 'Anulado' && !s.isReturn)
                     .map(s => {
                         const paid = (s.payments || []).reduce((a: number, p: any) => a + (Number(p.amountPaid) || 0), 0);
                         // Total en centavos: ventas viejas guardaron fracciones de centavo (residuos de $0.01–0.02).
-                        return { id: s.id, saleNumber: s.saleNumber, date: s.date, totalAmount: Number(s.totalAmount) || 0, balance: r2(r2(Number(s.totalAmount) || 0) - paid) };
-                    })
-                    .filter(s => s.balance >= 0.01)
-                    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()); // más antiguas primero
-                setSales(rows);
+                        return { kind: 'sale' as const, id: s.id, number: s.saleNumber ?? null, date: s.date, totalAmount: Number(s.totalAmount) || 0, balance: r2(r2(Number(s.totalAmount) || 0) - paid) };
+                    });
+                const invoiceRows: PendingDoc[] = (Array.isArray(invoiceData) ? invoiceData : [])
+                    .filter(inv => !inv.deletedAt && (inv.status === 'pending' || inv.status === 'partial'))
+                    .map(inv => {
+                        const paid = inv.amountPaid ?? (inv.payments || []).reduce((a: number, pm: any) => a + (Number(pm.amount) || 0), 0);
+                        return { kind: 'invoice' as const, id: inv.id, number: inv.number ?? null, date: inv.createdAt, totalAmount: Number(inv.total) || 0, balance: r2(r2(Number(inv.total) || 0) - paid) };
+                    });
+                setSales([...saleRows, ...invoiceRows]
+                    .filter(d => d.balance >= 0.01)
+                    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())); // más antiguos primero
             })
             .catch(err => { if (!cancelled && err instanceof ApiError) toast.error(err.message); })
             .finally(() => { if (!cancelled) setLoading(false); });
@@ -93,7 +112,7 @@ export const ClientCreditPaymentModal: React.FC<ClientCreditPaymentModalProps> =
     const accountCredit = effectiveAction === 'credit' ? excess : 0;
 
     // Marca/desmarca una factura: al marcarla, autocompleta su saldo (editable); al desmarcar, limpia.
-    const toggleSelect = (s: PendingSale, on: boolean) => {
+    const toggleSelect = (s: PendingDoc, on: boolean) => {
         setSelected(prev => ({ ...prev, [s.id]: on }));
         setAmounts(prev => ({ ...prev, [s.id]: on ? s.balance.toFixed(2) : '' }));
     };
@@ -127,14 +146,17 @@ export const ClientCreditPaymentModal: React.FC<ClientCreditPaymentModalProps> =
     const canSubmit = assigned > 0.001 && !saving;
 
     const submit = async () => {
-        const allocations = sales
-            .map(s => ({ saleId: s.id, amount: Math.min(num(amounts[s.id]), s.balance) }))
-            .filter(a => a.amount > 0.001)
-            .map(a => ({ saleId: a.saleId, amount: r2(a.amount) }));
-        if (allocations.length === 0) return toast.error(t('cmpx.credit.enter_amount'));
+        const picked = sales
+            .map(d => ({ doc: d, amount: r2(Math.min(num(amounts[d.id]), d.balance)) }))
+            .filter(a => a.amount > 0.001);
+        if (picked.length === 0) return toast.error(t('cmpx.credit.enter_amount'));
+        // Cada tipo de documento va por su llave: el backend registra un SalePayment o un
+        // InvoicePayment según corresponda, todo en la misma transacción y con un solo recibo.
+        const allocations = picked.filter(a => a.doc.kind === 'sale').map(a => ({ saleId: a.doc.id, amount: a.amount }));
+        const invoiceAllocations = picked.filter(a => a.doc.kind === 'invoice').map(a => ({ invoiceId: a.doc.id, amount: a.amount }));
         setSaving(true);
         try {
-            const res = await salesService.bulkPayment({ clientId, method, reference: reference.trim() || undefined, allocations, accountCredit: accountCredit > 0 ? accountCredit : undefined, cajaId: cajaId || undefined });
+            const res = await salesService.bulkPayment({ clientId, method, reference: reference.trim() || undefined, allocations, invoiceAllocations, accountCredit: accountCredit > 0 ? accountCredit : undefined, cajaId: cajaId || undefined });
             toast.success(t('cmpx.credit.payment_ok', { amount: money(res.total), count: res.count }));
             if (accountCredit > 0) toast.success(t('cmpx.credit.credit_added', { amount: money(accountCredit) }));
             // Recibo que muestra cada abono y la deuda final (se imprime en el padre vía onPaid).
@@ -151,10 +173,14 @@ export const ClientCreditPaymentModal: React.FC<ClientCreditPaymentModalProps> =
                 accountCredit: accountCredit || null,
                 balanceAfter: r2(totalBalance - res.total),
                 cashierName: null,
-                allocations: allocations.map(a => {
-                    const s = sales.find(x => x.id === a.saleId);
-                    return { saleId: a.saleId, saleNumber: s?.saleNumber ?? null, amount: a.amount, balanceAfter: r2((s?.balance || 0) - a.amount) };
-                }),
+                allocations: picked.map(a => ({
+                    saleId: a.doc.id,
+                    kind: a.doc.kind,
+                    saleNumber: a.doc.kind === 'sale' ? (a.doc.number ?? null) : null,
+                    invoiceNumber: a.doc.kind === 'invoice' ? (a.doc.number ?? null) : null,
+                    amount: a.amount,
+                    balanceAfter: r2(a.doc.balance - a.amount),
+                })),
             };
             onPaid?.({ total: res.total, method, reference: reference.trim() || undefined, receipt: (res as any).receipt || built });
             onClose();
@@ -211,11 +237,18 @@ export const ClientCreditPaymentModal: React.FC<ClientCreditPaymentModalProps> =
                                 {sales.map(s => (
                                     <tr key={s.id} className={selected[s.id] ? 'bg-primary/5 dark:bg-primary/10' : ''}>
                                         <td className="p-2 text-center">
-                                            <input type="checkbox" aria-label={`#${s.saleNumber ?? s.id.slice(0, 6)}`}
+                                            <input type="checkbox" aria-label={`#${s.number ?? s.id.slice(0, 6)}`}
                                                 checked={!!selected[s.id]}
                                                 onChange={e => toggleSelect(s, e.target.checked)} className="h-4 w-4" />
                                         </td>
-                                        <td className="p-2 font-medium">#{s.saleNumber ?? s.id.slice(0, 6)}</td>
+                                        <td className="p-2 font-medium whitespace-nowrap">
+                                            {s.kind === 'invoice' && (
+                                                <span className="mr-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 font-medium align-middle">
+                                                    {t('cmpx.credit.invoice_badge')}
+                                                </span>
+                                            )}
+                                            #{s.number ?? s.id.slice(0, 6)}
+                                        </td>
                                         <td className="p-2 text-neutral-500">{new Date(s.date).toLocaleDateString()}</td>
                                         <td className="p-2 text-right tabular-nums">{money(s.balance)}</td>
                                         <td className="p-2 text-right">
