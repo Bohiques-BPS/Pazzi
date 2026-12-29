@@ -16,6 +16,7 @@ import { ImportModal, type ImportFieldDef, type ImportResult } from '../../compo
 import { BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { stripHtml, slugToName } from '../../utils/wpImport';
 import { thumbUrl } from '../../utils/imageThumb';
+import { NumericCatalogBanner, countCodeLike } from '../../components/ui/NumericCatalogBanner';
 
 // Alias/transformaciones para exportaciones de WordPress (name, description, thumbnail, parent_slug).
 const CATEGORY_IMPORT_FIELDS: ImportFieldDef[] = [
@@ -152,6 +153,8 @@ export const CategoriesListPage: React.FC = () => {
                     </button>
                 </div>
             </div>
+
+            <NumericCatalogBanner count={countCodeLike(categories)} entity="category" />
 
             {loadingData && (
                 <div className="flex justify-center items-center py-12">

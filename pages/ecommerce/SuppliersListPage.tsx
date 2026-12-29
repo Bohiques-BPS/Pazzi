@@ -14,6 +14,7 @@ import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from 'react-hot-toast';
 import { API_URL } from '../../services/api';
 import { usePermissions } from '../../hooks/usePermissions';
+import { NumericCatalogBanner, countCodeLike } from '../../components/ui/NumericCatalogBanner';
 
 /** "S"/"N" del sistema anterior, "true"/"false", 1/0. undefined si la columna viene vacía. */
 const legacyBool = (raw: any): boolean | undefined => {
@@ -154,6 +155,9 @@ export const SuppliersListPage: React.FC = () => {
                     </div>
                 )}
             </div>
+
+            <NumericCatalogBanner count={countCodeLike(suppliers)} entity="supplier" />
+
             {loadingData && (
                 <div className="flex justify-center items-center py-12">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

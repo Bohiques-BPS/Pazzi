@@ -12,6 +12,7 @@ import { BUTTON_PRIMARY_SM_CLASSES } from '../../constants';
 import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from 'react-hot-toast';
 import { API_URL } from '../../services/api';
+import { NumericCatalogBanner, countCodeLike } from '../../components/ui/NumericCatalogBanner';
 
 export const DepartmentsListPage: React.FC = () => {
     const { t } = useTranslation();
@@ -108,6 +109,9 @@ export const DepartmentsListPage: React.FC = () => {
                     </button>
                 </div>
             </div>
+
+            <NumericCatalogBanner count={countCodeLike(departments)} entity="department" />
+
             {loadingData && (
                 <div className="flex justify-center items-center py-12">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

@@ -557,6 +557,7 @@ export const APP_MODULES_CONFIG = [
         { type: 'link', name: 'Productos', path: '/tienda/products', icon: Squares2X2Icon, permission: 'products.view' },
         { type: 'link', name: 'Categorías', path: '/tienda/categories', icon: ListBulletIcon, permission: 'categories.manage' },
         { type: 'link', name: 'Departamentos', path: '/tienda/departments', icon: FolderIcon, permission: 'departments.manage' },
+        { type: 'link', name: 'Limpieza de catálogos', path: '/tienda/catalog-cleanup', icon: ListBulletIcon, permission: ['categories.manage', 'departments.manage', 'suppliers.manage'] },
       ] },
       { type: 'link', name: 'Inventario', path: '/tienda/inventory', icon: CubeIcon, permission: 'inventory.view' },
       { type: 'link', name: 'Clientes', path: '/tienda/clients', icon: UserGroupIcon, permission: 'clients.view' },

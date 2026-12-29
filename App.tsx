@@ -109,6 +109,7 @@ const MyOrdersPage = lazyNamed(() => import('./pages/ecommerce/MyOrdersPage'), '
 const ProjectsDashboardPage = lazyNamed(() => import('./pages/pm/ProjectsDashboardPage'), 'ProjectsDashboardPage');
 const ProductsListPage = lazyNamed(() => import('./pages/pm/ProductsListPage'), 'ProductsListPage');
 const CategoriesListPage = lazyNamed(() => import('./pages/pm/CategoriesListPage'), 'CategoriesListPage');
+const CatalogCleanupPage = lazyNamed(() => import('./pages/pm/CatalogCleanupPage'), 'CatalogCleanupPage');
 const DepartmentsListPage = lazyNamed(() => import('./pages/pm/DepartmentsListPage'), 'DepartmentsListPage');
 const ClientsListPage = lazyNamed(() => import('./pages/pm/ClientsListPage'), 'ClientsListPage');
 const EmployeesListPage = lazyNamed(() => import('./pages/pm/EmployeesListPage'), 'EmployeesListPage');
@@ -587,6 +588,7 @@ const AppContent: React.FC = () => {
                 <Route path="/tienda/products" element={<ProductsListPage />} />
                 <Route path="/tienda/categories" element={<CategoriesListPage />} />
                 <Route path="/tienda/departments" element={<DepartmentsListPage />} />
+                <Route path="/tienda/catalog-cleanup" element={<CatalogCleanupPage />} />
                 <Route path="/tienda/clients" element={<ClientsListPage />} />
                 <Route path="/tienda/employees" element={<EmployeesListPage />} />
                 <Route path="/tienda/roles" element={<RolesListPage />} />
