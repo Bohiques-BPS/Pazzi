@@ -83,6 +83,8 @@ export const ClientDetailViewModal: React.FC<ClientDetailViewModalProps> = ({ is
                      <h3 className="text-lg font-semibold text-primary border-b dark:border-neutral-600 mb-2 mt-4">{t('cmpx.client_detail.financial_info')}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
                          <DetailItem label={t('cmpx.client_detail.tax_id')} value={client.taxId} />
+                         {/* Código del sistema anterior: sirve para casar esta ficha con el archivo viejo. */}
+                         {client.legacyCode && <DetailItem label={t('cmpx.client_detail.legacy_code')} value={client.legacyCode} />}
                          <DetailItem label={t('cmpx.client_detail.credit_limit')} value={client.creditLimit ? `${formatNumber(client.creditLimit)}` : 'N/A'} />
                          <DetailItem label={t('cmpx.client_detail.payment_terms')} value={client.paymentTerms} />
                          <DetailItem label={t('cmpx.client_detail.price_level')} value={client.priceLevel} />

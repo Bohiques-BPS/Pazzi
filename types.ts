@@ -440,6 +440,12 @@ export interface Client {
     businessType?: string;
     zone?: string;
     balance?: number;
+    /** Traído del sistema anterior por la importación masiva. `legacyCode` es la llave que evita
+     *  duplicar al volver a correr el archivo; balance y última compra son solo informativos
+     *  (Cuentas por Cobrar se calcula desde las ventas y facturas de Pazzi). */
+    legacyCode?: string | null;
+    legacyBalance?: number | null;
+    legacyLastPurchase?: string | null;
     specialInvoiceMessageEnabled?: boolean;
     chargeType?: 'discountOnPrice' | 'markupOnCost';
     chargeValueType?: 'percentage' | 'fixed';

@@ -12,19 +12,51 @@ import { ClientStatementModal } from '../../components/ui/ClientStatementModal';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES } from '../../constants';
 import { ImportModal, type ImportFieldDef } from '../../components/ui/ImportModal';
 import { firstName as wpFirstName, lastName as wpLastName } from '../../utils/wpImport';
+import { legacyBool } from '../../utils/legacyImport';
 
 // Alias/transformaciones incluyen columnas de WordPress/WooCommerce (user_email, billing_*, etc.).
 const CLIENT_IMPORT_FIELDS: ImportFieldDef[] = [
+    // La LLAVE: el "Numero" del sistema anterior. Sin él, el correo haría de llave y 461 de los
+    // 673 clientes del archivo heredado (que no tienen correo) se crearían otra vez en cada
+    // corrida; peor, el sistema viejo cortaba el correo y uno repetido pisaba a 9 negocios.
+    { key: 'legacyCode', label: 'Código del cliente', aliases: ['numero', 'numerocliente', 'numero de cliente', 'customer_code', 'client_code'] },
     { key: 'name', label: 'Nombre', required: true, aliases: ['nombre', 'name', 'first_name', 'billing_first_name', 'display_name', 'cliente'], transform: wpFirstName },
+    // El archivo heredado trae el apellido cortado a 10 caracteres y repitiendo un trozo del
+    // nombre ("ALEX TORRES" + "TORRES (HI"). El backend descarta esa copia; en un archivo normal
+    // (WordPress) el apellido no está dentro del nombre y sí se guarda.
     { key: 'lastName', label: 'Apellido', aliases: ['apellido', 'last_name', 'billing_last_name', 'lastname'], transform: wpLastName },
     { key: 'email', label: 'Email', aliases: ['email', 'correo', 'user_email', 'billing_email', 'e-mail'] },
     { key: 'phone', label: 'Teléfono', aliases: ['telefono', 'phone', 'billing_phone', 'tel', 'celular'] },
-    { key: 'companyName', label: 'Empresa', aliases: ['empresa', 'company', 'billing_company', 'compania'] },
-    { key: 'address', label: 'Dirección', aliases: ['direccion', 'address', 'billing_address_1', 'billing_address'] },
-    { key: 'city', label: 'Ciudad', aliases: ['ciudad', 'city', 'billing_city'] },
+    { key: 'phone2', label: 'Teléfono 2', aliases: ['telefono2', 'phone2', 'tel2'] },
+    { key: 'fax', label: 'Fax', aliases: ['fax'] },
+    { key: 'address', label: 'Dirección', aliases: ['direccion1', 'direccion', 'address', 'billing_address_1', 'billing_address'] },
+    { key: 'address2', label: 'Dirección (línea 2)', aliases: ['direccion2', 'address2', 'billing_address_2'] },
+    { key: 'city', label: 'Ciudad', aliases: ['pueblo', 'ciudad', 'city', 'billing_city'] },
     { key: 'country', label: 'País', aliases: ['pais', 'country', 'billing_country'] },
-    { key: 'zip', label: 'Código postal', aliases: ['zip', 'codigo postal', 'postcode', 'billing_postcode', 'cp'] },
-    { key: 'taxId', label: 'ID fiscal / RNC', aliases: ['taxid', 'rnc', 'nif', 'cif', 'tax id'] },
+    { key: 'zip', label: 'Código postal', aliases: ['zipcode', 'zip', 'codigo postal', 'postcode', 'billing_postcode', 'cp'] },
+    { key: 'contactPersonName', label: 'Persona de contacto', aliases: ['personacontacto', 'contacto', 'contact_name'] },
+    { key: 'companyName', label: 'Empresa', aliases: ['empresa', 'company', 'billing_company', 'compania'] },
+    { key: 'taxId', label: 'ID fiscal / RNC', aliases: ['rnccli', 'taxid', 'rnc', 'nif', 'cif', 'tax id'] },
+    { key: 'businessType', label: 'Tipo de cliente / giro', aliases: ['tipodecliente', 'tipo de cliente', 'giro', 'businesstype'] },
+    { key: 'zone', label: 'Zona', aliases: ['zona', 'zone'] },
+    { key: 'creditLimit', label: 'Límite de crédito', type: 'number', aliases: ['limitecredito', 'limite de credito', 'creditlimit'] },
+    { key: 'isActive', label: 'Activo', type: 'boolean', aliases: ['activo', 'active'], transform: legacyBool },
+    { key: 'clientNotes', label: 'Comentario', aliases: ['comentario', 'notas', 'comment'] },
+    { key: 'socialSecurity', label: 'Seguro social', aliases: ['segsocial', 'seguro social', 'ssn'] },
+    { key: 'dateOfBirth', label: 'Fecha de nacimiento', type: 'date', aliases: ['fechacumpleano', 'fecha de nacimiento', 'birthday', 'dob'] },
+    { key: 'createdDate', label: 'Cliente desde', type: 'date', aliases: ['fechacreado', 'fecha creado', 'createdate'] },
+
+    // Dirección de envío
+    { key: 'shippingContactName', label: 'Envío: nombre', aliases: ['shipname', 'ship_name'] },
+    { key: 'shippingStreet', label: 'Envío: dirección', aliases: ['shipto1', 'shipto', 'shipping_address_1'] },
+    { key: 'shippingStreet2', label: 'Envío: dirección 2', aliases: ['shipto2', 'shipping_address_2'] },
+    { key: 'shippingCity', label: 'Envío: ciudad', aliases: ['shippueblo', 'shipping_city'] },
+    { key: 'shippingZip', label: 'Envío: código postal', aliases: ['shipzipcod', 'shipping_postcode'] },
+
+    // Histórico del sistema anterior: INFORMATIVO. Cuentas por Cobrar se calcula desde las
+    // ventas y facturas de Pazzi, nunca desde este balance.
+    { key: 'legacyBalance', label: 'Balance (sistema anterior)', type: 'number', aliases: ['balance', 'saldo'] },
+    { key: 'legacyLastPurchase', label: 'Última compra', type: 'date', aliases: ['ultimacompra', 'ultima compra', 'last_purchase'] },
 ];
 import { ClientAccountModal } from '../../components/ui/ClientAccountModal';
 import { ClientDetailViewModal } from '../../components/ui/ClientDetailViewModal';

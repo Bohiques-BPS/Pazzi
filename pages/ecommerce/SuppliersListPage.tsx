@@ -14,16 +14,8 @@ import { useTranslation } from '../../contexts/GlobalSettingsContext';
 import { toast } from 'react-hot-toast';
 import { API_URL } from '../../services/api';
 import { usePermissions } from '../../hooks/usePermissions';
+import { legacyBool } from '../../utils/legacyImport';
 import { NumericCatalogBanner, countCodeLike } from '../../components/ui/NumericCatalogBanner';
-
-/** "S"/"N" del sistema anterior, "true"/"false", 1/0. undefined si la columna viene vacía. */
-const legacyBool = (raw: any): boolean | undefined => {
-    const v = String(raw ?? '').trim().toLowerCase();
-    if (!v) return undefined;
-    if (['s', 'si', 'sí', 'y', 'yes', 'true', '1', 'x', 'verdadero', 'activo'].includes(v)) return true;
-    if (['n', 'no', 'false', '0', 'falso', 'inactivo'].includes(v)) return false;
-    return undefined;
-};
 
 /** Descarta las máscaras vacías que deja el sistema anterior: "(   )   -     ". */
 const legacyPhone = (raw: any): string | undefined => {
