@@ -7,7 +7,9 @@ import { invoicePdfBusinessFromSettings } from '../pos/InvoiceModals';
 import { statementPdfBlobUrl, downloadStatementPdf, statementPdfBase64, statementPeriodLabel } from '../../utils/clientStatementPdf';
 import { toast } from '../../hooks/useToast';
 import { BUTTON_PRIMARY_SM_CLASSES, BUTTON_SECONDARY_SM_CLASSES, INPUT_SM_CLASSES } from '../../constants';
-import { PrinterIcon, EnvelopeIcon } from '../icons';
+import { PrinterIcon, EnvelopeIcon, BanknotesIcon } from '../icons';
+import { ClientCreditPaymentModal } from './ClientCreditPaymentModal';
+import { printPaymentReceipt } from '../../utils/printPaymentReceipt';
 import { formatDate } from '../../utils/dateFormat';
 import { formatNumber } from '../../utils/numberFormat';
 
@@ -66,6 +68,10 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
     const [error, setError] = useState<string | null>(null);
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const reqRef = useRef(0);
+    // Abonar sin salir del estado de cuenta. reloadKey vuelve a pedir el estado y la lista de
+    // documentos después de cobrar, para que el saldo de la vista previa baje al momento.
+    const [payOpen, setPayOpen] = useState(false);
+    const [reloadKey, setReloadKey] = useState(0);
 
     // Al abrir: modo según lo que llegó marcado y la lista de documentos del cliente.
     useEffect(() => {
@@ -79,6 +85,14 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
             .then(st => setAllDocs(st.documents.slice().reverse()))
             .catch(() => setAllDocs([]));
     }, [isOpen, clientId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Después de un abono: refresca la lista de documentos sin tocar lo que el usuario marcó.
+    useEffect(() => {
+        if (!isOpen || !clientId || reloadKey === 0) return;
+        clientsService.getStatement(clientId)
+            .then(st => setAllDocs(st.documents.slice().reverse()))
+            .catch(() => { /* la vista previa de abajo ya avisa si falla */ });
+    }, [reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const range = preset === 'custom' ? { from: customFrom || undefined, to: customTo || undefined } : presetRange(preset);
     const selectedKeys = useMemo(() => [...selected].sort(), [selected]);
@@ -100,7 +114,7 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
             }
         }, 300);
         return () => clearTimeout(t);
-    }, [isOpen, clientId, mode, selectedKeys.join(','), range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [isOpen, clientId, mode, selectedKeys.join(','), range.from, range.to, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // PDF de la vista previa.
     useEffect(() => {
@@ -132,7 +146,7 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
     const [emailTo, setEmailTo] = useState('');
     const [emailMsg, setEmailMsg] = useState('');
     const [sending, setSending] = useState(false);
-    useEffect(() => { if (!isOpen) { setEmailOpen(false); setEmailMsg(''); setEmailTo(''); } }, [isOpen]);
+    useEffect(() => { if (!isOpen) { setEmailOpen(false); setEmailMsg(''); setEmailTo(''); setPayOpen(false); setReloadKey(0); } }, [isOpen]);
     const openEmail = () => {
         if (!emailTo) setEmailTo(statement?.client.email || '');
         setEmailOpen(o => !o);
@@ -159,6 +173,7 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
     };
 
     return (
+      <>
         <Modal isOpen={isOpen} onClose={onClose} title={`Estado de cuenta${clientName ? ` — ${clientName}` : ''}`} size="7xl">
             <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-4 min-h-[70vh]">
                 {/* Opciones */}
@@ -251,6 +266,13 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
                             className={`${BUTTON_SECONDARY_SM_CLASSES} flex items-center justify-center gap-1.5 disabled:opacity-50 ${emailOpen ? 'ring-1 ring-primary text-primary' : ''}`}>
                             <EnvelopeIcon className="w-4 h-4" /> Correo
                         </button>
+                        {/* Abonar a lo que el estado de cuenta acaba de mostrar, sin tener que ir a
+                            Cuentas por Cobrar: el mismo modal de pagos cubre ventas a crédito y facturas. */}
+                        <button type="button" disabled={!clientId || loading || due <= 0.009} onClick={() => setPayOpen(true)}
+                            title={due <= 0.009 ? 'El cliente no tiene saldo pendiente' : 'Registrar un abono'}
+                            className={`${BUTTON_SECONDARY_SM_CLASSES} col-span-2 flex items-center justify-center gap-1.5 disabled:opacity-50`}>
+                            <BanknotesIcon className="w-4 h-4" /> Abonar
+                        </button>
                     </div>
                     {emailOpen && statement && (
                         <div className="rounded-md border border-neutral-200 dark:border-neutral-700 p-3 space-y-2 bg-neutral-50 dark:bg-neutral-900">
@@ -288,6 +310,31 @@ export const ClientStatementModal: React.FC<Props> = ({ isOpen, onClose, clientI
                 </div>
             </div>
         </Modal>
+
+        {/* El mismo modal de abonos de Cuentas por Cobrar. Sin cajaId: desde aquí no se está
+            cobrando en una caja abierta, así que el abono no entra al cuadre (igual que antes
+            pasaba con los pagos de facturas). */}
+        {payOpen && clientId && (
+            <ClientCreditPaymentModal
+                isOpen={payOpen}
+                onClose={() => setPayOpen(false)}
+                clientId={clientId}
+                clientName={clientName}
+                onPaid={(info) => {
+                    setPayOpen(false);
+                    setReloadKey(k => k + 1);
+                    toast.success(`Abono de ${money(info.total)} registrado.`);
+                    if (info.receipt) {
+                        printPaymentReceipt(info.receipt, {
+                            businessName: (settings as any)?.receiptConfig?.businessName,
+                            address: (settings as any)?.receiptConfig?.address,
+                            phone: (settings as any)?.receiptConfig?.phone,
+                        });
+                    }
+                }}
+            />
+        )}
+      </>
     );
 };
 
